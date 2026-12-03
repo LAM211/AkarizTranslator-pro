@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AkarizTranslator-pro v1.0.0.1</title>
+  <title>AkarizTranslator-pro v1.0.0.6</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Padauk:wght@400;700&family=Pyidaungsu:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -121,13 +121,15 @@
       color: var(--gold-pro);
       text-shadow: 0 0 12px var(--gold-glow);
       font-weight: 800;
+      cursor: pointer;
     }
 
     .page-subtitle-bar {
       padding: 6px 2px 10px;
       display: flex;
       align-items: center;
-      justify-content: flex-start;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .current-page-label {
@@ -136,6 +138,12 @@
       color: var(--text-secondary);
       letter-spacing: 0.35px;
       text-align: left;
+    }
+
+    .tap-hint-badge {
+      font-size: 10.5px;
+      color: var(--gold-pro);
+      min-height: 15px;
     }
 
     .drawer-backdrop {
@@ -265,6 +273,12 @@
       border-color: var(--accent-cool);
     }
 
+    .input-control.compact-input {
+      padding: 6px 8px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+
     .textarea-control {
       min-height: 76px;
       resize: vertical;
@@ -289,6 +303,12 @@
       transition: all 0.18s ease;
       white-space: nowrap;
       flex-shrink: 0;
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 11px;
+      border-radius: 8px;
     }
 
     .btn:hover:not(:disabled) {
@@ -359,6 +379,115 @@
     .link-row .input-control {
       min-width: 0;
       flex: 1;
+    }
+
+    .queue-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .queue-summary-text {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .queue-summary-text.over-limit {
+      color: var(--err-red);
+      font-weight: 600;
+    }
+
+    .queue-list-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 9px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .queue-item-card {
+      background: rgba(8, 12, 19, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 10px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .queue-item-card.active-item {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(14, 165, 233, 0.08);
+    }
+
+    .queue-item-card.done-item {
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .queue-item-card.skipped-item {
+      opacity: 0.72;
+      border-style: dashed;
+    }
+
+    .queue-item-card.error-item {
+      border-color: rgba(248, 113, 113, 0.55);
+    }
+
+    .queue-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .queue-idx-badge {
+      font-weight: 700;
+      color: var(--accent-cool);
+    }
+
+    .queue-status-pill {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-secondary);
+    }
+
+    .queue-status-pill.done {
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--status-green);
+    }
+
+    .queue-status-pill.running {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+    }
+
+    .queue-status-pill.error {
+      background: rgba(248, 113, 113, 0.2);
+      color: var(--err-red);
+    }
+
+    .queue-status-pill.skipped {
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--gold-pro);
+    }
+
+    .queue-item-inputs {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .queue-dur-input {
+      width: 74px;
+      flex-shrink: 0;
+      text-align: center;
     }
 
     .player-top-actions {
@@ -497,7 +626,6 @@
       transition: transform 0.25s ease;
     }
 
-    /* Hide native fullscreen button so Full View button is the single fullscreen control */
     video::-webkit-media-controls-fullscreen-button {
       display: none !important;
       -webkit-appearance: none;
@@ -597,9 +725,11 @@
     }
 
     .outside-error-space {
-      min-height: 68px;
+      min-height: 76px;
       margin-top: 8px;
-      padding: 4px 6px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.45);
     }
 
     .error-blink-text {
@@ -612,6 +742,32 @@
 
     .error-blink-text.visible {
       display: block;
+    }
+
+    .error-sub-note {
+      display: none;
+      font-size: 11px;
+      color: #fca5a5;
+      margin-top: 4px;
+    }
+
+    .error-sub-note.visible {
+      display: block;
+    }
+
+    .skip-countdown-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--gold-pro);
+      flex-wrap: wrap;
+    }
+
+    .skip-countdown-bar.visible {
+      display: flex;
     }
 
     @keyframes redBlinkPulse {
@@ -810,7 +966,7 @@
   <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
   <aside id="drawerPanel" class="drawer-panel" aria-label="Options Menu">
     <div class="drawer-header">
-      <span class="brand-title" style="font-size: 15px;">AkarizTranslator-<span class="pro-gold">pro</span></span>
+      <span class="brand-title" style="font-size: 15px;">AkarizTranslator-<span id="drawerProSecretTap" class="pro-gold" role="button" tabindex="0" onclick="handleProSecretTap(event)">pro</span></span>
       <button type="button" class="drawer-close" onclick="toggleDrawer(false)" aria-label="Close Menu">✕</button>
     </div>
     <button type="button" class="nav-item active" data-page="player" onclick="switchPage('player')">Player</button>
@@ -832,24 +988,35 @@
     <header class="top-bar">
       <div class="top-bar-left">
         <button type="button" id="menuBtn" class="menu-btn" onclick="toggleDrawer(true)" aria-label="Open Options">≡</button>
-        <div class="brand-title">AkarizTranslator-<span class="pro-gold">pro</span></div>
+        <div class="brand-title">AkarizTranslator-<span id="proSecretTap" class="pro-gold" role="button" tabindex="0" title="Secret gesture (5 taps within 1.8s)" onclick="handleProSecretTap(event)">pro</span></div>
       </div>
-      <span class="version-tag">1.0.0.1</span>
+      <span class="version-tag">1.0.0.6</span>
     </header>
 
     <div class="page-subtitle-bar">
       <span id="currentPageLabel" class="current-page-label">Player</span>
+      <span id="tapHintBadge" class="tap-hint-badge"></span>
     </div>
 
     <!-- PAGE 1: PLAYER -->
     <main id="page-player" class="page-view active">
       <section class="glass-card">
+        <div class="queue-toolbar">
+          <span id="queueSummaryText" class="queue-summary-text">Queue: 0/10 links · Total 0:00 / 25:00 (Max 10:00/link)</span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" id="addQueueLinkBtn" class="btn btn-sm" onclick="addQueueSlot()">+ Add Link</button>
+            <button type="button" id="clearQueueBtn" class="btn btn-sm" onclick="clearQueueSlots()">Clear</button>
+          </div>
+        </div>
+
+        <div id="queueListBox" class="queue-list-box"></div>
+
         <div class="link-row">
           <input
             id="videoUrlInput"
             type="url"
             class="input-control"
-            placeholder="Paste video link (TikTok / FB)..."
+            placeholder="Single link or active queue link (TikTok / FB)..."
             oninput="handleLinkInputChange()"
           />
           <button type="button" id="aiTranslateBtn" class="btn btn-primary" onclick="handleAiTranslate()">AI Translate</button>
@@ -890,6 +1057,15 @@
 
       <div id="outsideErrorSpace" class="outside-error-space">
         <div id="errorBlinkText" class="error-blink-text"></div>
+        <div id="errorSubNote" class="error-sub-note"></div>
+        <div id="skipCountdownBar" class="skip-countdown-bar">
+          <span id="skipCountdownText"></span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" id="pauseSkipBtn" class="btn btn-sm" onclick="pauseSkipCountdownForEdit()">Edit / Pause</button>
+            <button type="button" id="retryErrorItemBtn" class="btn btn-sm btn-primary" onclick="retryErrorQueueItem()">Retry</button>
+            <button type="button" id="skipNowBtn" class="btn btn-sm" onclick="skipErrorQueueItemNow()">Skip Now</button>
+          </div>
+        </div>
       </div>
     </main>
 
@@ -993,8 +1169,11 @@
     <!-- PAGE 4: EXTRACTOR & COOKIES -->
     <section id="page-extractor" class="page-view">
       <div class="glass-card">
-        <div class="range-group">
-          <label class="field-label" for="extractorEndpointInput">Extractor Endpoint URL</label>
+        <div id="hiddenEndpointSection" class="range-group" style="display: none;">
+          <div class="range-header">
+            <label class="field-label" for="extractorEndpointInput" style="margin-bottom: 0;">Extractor Endpoint URL</label>
+            <button type="button" class="mini-player-btn" onclick="lockEndpointSection()">Hide</button>
+          </div>
           <input
             id="extractorEndpointInput"
             type="url"
@@ -1024,16 +1203,41 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'akariz_translator_pro_v1_0_0_1';
+    const STORAGE_KEY = 'akariz_translator_pro_v1_0_0_6';
     const DEFAULT_EXTRACTOR_URL = 'https://tiktok-extractor.onrender.com/extract';
 
+    // Cost & Time Optimization Constants
+    const DIRECT_SEND_MAX_BYTES = 24 * 1024 * 1024; // <= 24MB sent directly without audio re-encoding (Whisper limit 25MB)
+    const AUDIO_TARGET_BITRATE = 32000; // 32kbps mono speech audio (~4.3MB for 18 mins)
+    const PREFERRED_COMPRESS_SPEED = 1.5; // Accelerated audio extraction rate (scaled back to true timestamps)
+    const GEMINI_BATCH_SIZE = 55; // Larger merged batches reduce Gemini requests and repeated prompt overhead
+
+    // Smart Segment Merging Constants (reduces Gemini token usage & improves subtitle readability)
+    const MERGE_MAX_GAP_SEC = 0.45;
+    const MERGE_MAX_DURATION_SEC = 6.5;
+    const MERGE_MAX_CHARS = 115;
+
+    // 5-Tap Secret Gesture on Golden "pro" within 1.8s timeout
+    const PRO_TAP_TARGET = 5;
+    const PRO_TAP_TIMEOUT_MS = 1800;
+    let proTapCount = 0;
+    let proTapTimer = null;
+    let tapHintTimer = null;
+    let endpointUnlocked = false;
+
+    // Advance Queue Constraints
+    const MAX_QUEUE_LINKS = 10;
+    const MAX_PER_VIDEO_SEC = 10 * 60; // 10 minutes max per video
+    const MAX_TOTAL_QUEUE_SEC = 25 * 60; // 25 minutes max total queue duration
+    const AUTO_SKIP_SECONDS = 15;
+
     const GEMINI_TRANSLATE_MODELS = [
+      { name: 'gemini-3.5-flash-lite', paid: false },
+      { name: 'gemini-3.5-flash', paid: false },
       { name: 'gemini-2.5-flash', paid: false },
       { name: 'gemini-2.5-flash-lite', paid: false },
       { name: 'gemini-2.0-flash', paid: false },
       { name: 'gemini-2.5-pro', paid: true },
-      { name: 'gemini-3.5-flash', paid: false },
-      { name: 'gemini-3.5-flash-lite', paid: false },
       { name: 'gemini-3.1-flash-lite-preview', paid: false },
       { name: 'gemini-3.1-pro-preview', paid: true },
       { name: 'gemini-4-hydrogen', paid: false },
@@ -1042,7 +1246,6 @@
       { name: 'gemini-4-argon', paid: true }
     ];
 
-    // Voice Gender permanently removed (2 stages only)
     const AI_CONFIG = [
       {
         id: 'whisper',
@@ -1084,6 +1287,18 @@
     let activeCues = [];
     let isTranslating = false;
 
+    // Cache map keyed by media signature so repeated queue/language runs skip Whisper
+    const mediaCacheStore = new Map();
+
+    // Advance Queue State (up to 10 links, <=10m each, <=25m total)
+    let queueItems = [];
+    let queueRunActive = false;
+    let activeQueueIndex = -1;
+    let errorQueueIndex = -1;
+    let skipTimerId = null;
+    let skipRemainingSec = 0;
+    let skipPausedForEdit = false;
+
     let state = {
       targetLang: 'Burmese',
       fontFamily: "'Pyidaungsu', 'Noto Sans Myanmar', sans-serif",
@@ -1103,12 +1318,376 @@
         },
         gemini: {
           mainKey: '',
-          mainModel: 'gemini-2.5-flash',
+          mainModel: 'gemini-3.5-flash-lite',
           backupKey: '',
-          backupModel: 'gemini-2.5-flash-lite'
+          backupModel: 'gemini-2.5-flash'
         }
       }
     };
+
+    function setTapHint(msg) {
+      const el = document.getElementById('tapHintBadge');
+      if (!el) return;
+      el.textContent = msg || '';
+      if (tapHintTimer) {
+        clearTimeout(tapHintTimer);
+        tapHintTimer = null;
+      }
+      if (msg) {
+        tapHintTimer = setTimeout(() => {
+          if (el) el.textContent = '';
+        }, 1900);
+      }
+    }
+
+    function syncEndpointVisibility() {
+      const sec = document.getElementById('hiddenEndpointSection');
+      if (sec) {
+        sec.style.display = endpointUnlocked ? 'block' : 'none';
+      }
+    }
+
+    function lockEndpointSection() {
+      endpointUnlocked = false;
+      proTapCount = 0;
+      if (proTapTimer) {
+        clearTimeout(proTapTimer);
+        proTapTimer = null;
+      }
+      syncEndpointVisibility();
+      setTapHint('Endpoint hidden');
+      setChipStatus('extractorSaveStatus', 'warn', 'Endpoint hidden.');
+    }
+
+    function handleProSecretTap(event) {
+      if (event) event.stopPropagation();
+      proTapCount += 1;
+      if (proTapTimer) {
+        clearTimeout(proTapTimer);
+      }
+
+      if (proTapCount >= PRO_TAP_TARGET) {
+        proTapCount = 0;
+        proTapTimer = null;
+        endpointUnlocked = true;
+        syncEndpointVisibility();
+        switchPage('extractor');
+        setTapHint('Endpoint unlocked');
+        setChipStatus('extractorSaveStatus', 'ok', 'Endpoint unlocked (5 taps within 1.8s).');
+        return;
+      }
+
+      setTapHint(`${proTapCount}/${PRO_TAP_TARGET}`);
+      proTapTimer = setTimeout(() => {
+        proTapCount = 0;
+        proTapTimer = null;
+        setTapHint('');
+      }, PRO_TAP_TIMEOUT_MS);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+      const val = bytes / Math.pow(1024, idx);
+      return `${val >= 10 || idx === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[idx]}`;
+    }
+
+    function formatClock(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${m}:${String(rem).padStart(2, '0')}`;
+    }
+
+    // Parses "mm:ss", "m:ss", or numeric seconds/minutes into seconds
+    function parseDurationToSeconds(raw) {
+      if (raw === null || raw === undefined) return 0;
+      const str = String(raw).trim();
+      if (!str) return 0;
+      if (str.includes(':')) {
+        const parts = str.split(':').map(p => Number(p.trim()));
+        if (parts.length === 2 && !parts.some(Number.isNaN)) {
+          return Math.max(0, Math.round(parts[0] * 60 + parts[1]));
+        }
+        if (parts.length === 3 && !parts.some(Number.isNaN)) {
+          return Math.max(0, Math.round(parts[0] * 3600 + parts[1] * 60 + parts[2]));
+        }
+      }
+      const n = Number(str);
+      if (Number.isNaN(n) || n <= 0) return 0;
+      // Treat small decimal numbers (e.g. "1.5" or "5") as minutes only if requested via mm:ss, or seconds if whole
+      return Math.round(n);
+    }
+
+    function getTotalQueueSeconds(excludeIdx = -1) {
+      return queueItems.reduce((sum, item, idx) => {
+        if (idx === excludeIdx) return sum;
+        return sum + (Number(item.durationSec) || 0);
+      }, 0);
+    }
+
+    function updateQueueSummaryUI() {
+      const sumEl = document.getElementById('queueSummaryText');
+      const addBtn = document.getElementById('addQueueLinkBtn');
+      const totalSec = getTotalQueueSeconds(-1);
+      const count = queueItems.length;
+      const overTotal = totalSec > MAX_TOTAL_QUEUE_SEC;
+      const anyOverItem = queueItems.some(it => (Number(it.durationSec) || 0) > MAX_PER_VIDEO_SEC);
+
+      if (sumEl) {
+        sumEl.textContent = `Queue: ${count}/${MAX_QUEUE_LINKS} links · Total ${formatClock(totalSec)} / 25:00 (Max 10:00/link)`;
+        sumEl.classList.toggle('over-limit', overTotal || anyOverItem);
+      }
+      if (addBtn) {
+        addBtn.disabled = count >= MAX_QUEUE_LINKS || queueRunActive;
+      }
+    }
+
+    function renderQueueList() {
+      const box = document.getElementById('queueListBox');
+      if (!box) return;
+
+      if (!queueItems.length) {
+        box.innerHTML = '';
+        updateQueueSummaryUI();
+        return;
+      }
+
+      box.innerHTML = queueItems.map((item, idx) => {
+        const durSec = Number(item.durationSec) || 0;
+        const perExceeded = durSec > MAX_PER_VIDEO_SEC;
+        const statusClass = item.status || 'pending';
+        const cardClasses = [
+          'queue-item-card',
+          idx === activeQueueIndex ? 'active-item' : '',
+          statusClass === 'done' ? 'done-item' : '',
+          statusClass === 'skipped' ? 'skipped-item' : '',
+          statusClass === 'error' ? 'error-item' : ''
+        ].filter(Boolean).join(' ');
+
+        return `
+          <div class="${cardClasses}">
+            <div class="queue-item-top">
+              <span class="queue-idx-badge">#${idx + 1} · ${formatClock(durSec)}${perExceeded ? ' (>10:00!)' : ''}</span>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="queue-status-pill ${statusClass}">${escapeHtml(statusClass.toUpperCase())}</span>
+                <button type="button" class="mini-player-btn" onclick="removeQueueSlot(${idx})" ${queueRunActive ? 'disabled' : ''}>✕</button>
+              </div>
+            </div>
+            <div class="queue-item-inputs">
+              <input
+                type="url"
+                class="input-control compact-input"
+                placeholder="Paste TikTok / video link #${idx + 1}..."
+                value="${escapeAttr(item.url || '')}"
+                oninput="handleQueueItemUrlChange(${idx}, this.value)"
+                onfocus="handleQueueItemFocus(${idx})"
+              />
+              <input
+                type="text"
+                class="input-control compact-input queue-dur-input"
+                title="Duration (mm:ss, max 10:00)"
+                placeholder="mm:ss"
+                value="${escapeAttr(item.durationText || '')}"
+                oninput="handleQueueItemDurationChange(${idx}, this.value)"
+              />
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateQueueSummaryUI();
+    }
+
+    function addQueueSlot(initialUrl = '', initialDurText = '') {
+      if (queueRunActive) return false;
+      if (queueItems.length >= MAX_QUEUE_LINKS) {
+        showOutsideError(`Queue တွင် အများဆုံး ${MAX_QUEUE_LINKS} ခုအထိသာ ထည့်သွင်းနိုင်ပါသည်။`);
+        return false;
+      }
+      const nextSec = parseDurationToSeconds(initialDurText);
+      if (nextSec > MAX_PER_VIDEO_SEC) {
+        showOutsideError(`ဗီဒီယိုတစ်ခုချင်းစီသည် 10 မိနစ် (10:00) ထက် မကျော်ရပါ။`);
+        return false;
+      }
+      if (getTotalQueueSeconds(-1) + nextSec > MAX_TOTAL_QUEUE_SEC) {
+        showOutsideError(`Queue စုစုပေါင်းကြာချိန်သည် 25 မိနစ် (25:00) ထက် မကျော်ရပါ။`);
+        return false;
+      }
+
+      queueItems.push({
+        url: initialUrl,
+        durationText: initialDurText,
+        durationSec: nextSec,
+        status: 'pending'
+      });
+      clearOutsideError();
+      renderQueueList();
+      return true;
+    }
+
+    function removeQueueSlot(idx) {
+      if (queueRunActive) return;
+      if (idx < 0 || idx >= queueItems.length) return;
+      queueItems.splice(idx, 1);
+      renderQueueList();
+    }
+
+    function clearQueueSlots() {
+      if (queueRunActive) return;
+      clearSkipTimer();
+      queueItems = [];
+      activeQueueIndex = -1;
+      errorQueueIndex = -1;
+      clearOutsideError();
+      renderQueueList();
+    }
+
+    function handleQueueItemUrlChange(idx, val) {
+      if (!queueItems[idx]) return;
+      queueItems[idx].url = val.trim();
+      if (queueItems[idx].status === 'error') {
+        queueItems[idx].status = 'pending';
+      }
+      const mainInp = document.getElementById('videoUrlInput');
+      if (mainInp && (idx === activeQueueIndex || idx === errorQueueIndex)) {
+        mainInp.value = val.trim();
+        activeInputMode = 'link';
+      }
+    }
+
+    function handleQueueItemDurationChange(idx, val) {
+      if (!queueItems[idx]) return;
+      const parsedSec = parseDurationToSeconds(val);
+      if (parsedSec > MAX_PER_VIDEO_SEC) {
+        showOutsideError(`#${idx + 1} ကြာချိန်သည် 10:00 ထက် ကျော်လွန်နေပါသည်။`);
+      } else if (getTotalQueueSeconds(idx) + parsedSec > MAX_TOTAL_QUEUE_SEC) {
+        showOutsideError(`Queue စုစုပေါင်းကြာချိန် 25:00 ထက် ကျော်လွန်နေပါသည်။`);
+      } else {
+        clearOutsideError();
+      }
+      queueItems[idx].durationText = val;
+      queueItems[idx].durationSec = parsedSec;
+      updateQueueSummaryUI();
+    }
+
+    function handleQueueItemFocus(idx) {
+      if (skipTimerId && (idx === errorQueueIndex || idx === activeQueueIndex)) {
+        pauseSkipCountdownForEdit();
+      }
+    }
+
+    function clearSkipTimer() {
+      if (skipTimerId) {
+        clearInterval(skipTimerId);
+        skipTimerId = null;
+      }
+      skipRemainingSec = 0;
+      const bar = document.getElementById('skipCountdownBar');
+      if (bar) bar.classList.remove('visible');
+    }
+
+    function pauseSkipCountdownForEdit() {
+      if (skipTimerId) {
+        clearInterval(skipTimerId);
+        skipTimerId = null;
+      }
+      skipPausedForEdit = true;
+      const cdText = document.getElementById('skipCountdownText');
+      if (cdText) {
+        cdText.textContent = `Auto-skip paused for editing #${errorQueueIndex + 1}. Edit link and press Retry or Skip Now.`;
+      }
+      setCompactStatus(`Paused on #${errorQueueIndex + 1} for link edit`);
+    }
+
+    async function retryErrorQueueItem() {
+      if (errorQueueIndex < 0 || !queueItems[errorQueueIndex]) return;
+      clearSkipTimer();
+      skipPausedForEdit = false;
+
+      const targetIdx = errorQueueIndex;
+      const mainInp = document.getElementById('videoUrlInput');
+      if (mainInp && mainInp.value.trim()) {
+        queueItems[targetIdx].url = mainInp.value.trim();
+      }
+      queueItems[targetIdx].status = 'pending';
+      errorQueueIndex = -1;
+      clearOutsideError();
+      renderQueueList();
+
+      await runQueueFromIndex(targetIdx);
+    }
+
+    async function skipErrorQueueItemNow() {
+      if (errorQueueIndex < 0 || !queueItems[errorQueueIndex]) return;
+      clearSkipTimer();
+      skipPausedForEdit = false;
+
+      const skippedIdx = errorQueueIndex;
+      queueItems[skippedIdx].status = 'skipped';
+      errorQueueIndex = -1;
+      clearOutsideError();
+      renderQueueList();
+
+      await runQueueFromIndex(skippedIdx + 1);
+    }
+
+    function startErrorSkipCountdown(itemIndex, errMessage) {
+      clearSkipTimer();
+      errorQueueIndex = itemIndex;
+      skipPausedForEdit = false;
+      skipRemainingSec = AUTO_SKIP_SECONDS;
+
+      if (queueItems[itemIndex]) {
+        queueItems[itemIndex].status = 'error';
+      }
+      renderQueueList();
+
+      const mainInp = document.getElementById('videoUrlInput');
+      if (mainInp && queueItems[itemIndex]) {
+        mainInp.value = queueItems[itemIndex].url || '';
+        activeInputMode = 'link';
+      }
+
+      const subNote = document.getElementById('errorSubNote');
+      const bar = document.getElementById('skipCountdownBar');
+      const cdText = document.getElementById('skipCountdownText');
+
+      showOutsideError(errMessage || `Link #${itemIndex + 1} တွင် error တက်နေပါသည်။`);
+      if (subNote) {
+        subNote.textContent = `#${itemIndex + 1} တွင် error တက်နေကြောင်း သတိပေးချက် — Link ပြင်လိုပါက Edit / Pause နှိပ်ပြီး Retry လုပ်နိုင်ပါသည်။`;
+        subNote.classList.add('visible');
+      }
+      if (bar) bar.classList.add('visible');
+
+      const updateCountdownLabel = () => {
+        if (cdText) {
+          cdText.textContent = `15s Auto-Skip: ${skipRemainingSec}s ကျန်ရှိသည် (မနှိပ်ပါက #${itemIndex + 2} သို့ အလိုအလျောက် ဆက်သွားမည်)`;
+        }
+      };
+
+      updateCountdownLabel();
+      setCompactStatus(`#${itemIndex + 1} Error · Auto-skip in ${skipRemainingSec}s`);
+
+      skipTimerId = setInterval(async () => {
+        if (skipPausedForEdit) return;
+        skipRemainingSec -= 1;
+        if (skipRemainingSec <= 0) {
+          clearSkipTimer();
+          if (queueItems[itemIndex]) {
+            queueItems[itemIndex].status = 'skipped';
+          }
+          errorQueueIndex = -1;
+          clearOutsideError();
+          renderQueueList();
+          await runQueueFromIndex(itemIndex + 1);
+        } else {
+          updateCountdownLabel();
+          setCompactStatus(`#${itemIndex + 1} Error · Auto-skip in ${skipRemainingSec}s`);
+        }
+      }, 1000);
+    }
 
     function isPaidModel(stageId, modelName) {
       const stage = AI_CONFIG.find(s => s.id === stageId);
@@ -1155,9 +1734,19 @@
 
     function clearOutsideError() {
       const el = document.getElementById('errorBlinkText');
-      if (!el) return;
-      el.textContent = '';
-      el.classList.remove('visible');
+      const subNote = document.getElementById('errorSubNote');
+      const bar = document.getElementById('skipCountdownBar');
+      if (el) {
+        el.textContent = '';
+        el.classList.remove('visible');
+      }
+      if (subNote) {
+        subNote.textContent = '';
+        subNote.classList.remove('visible');
+      }
+      if (!skipTimerId && bar) {
+        bar.classList.remove('visible');
+      }
     }
 
     function isFullscreenActive() {
@@ -1593,9 +2182,14 @@
 
       applyPlayerSettings();
       renderAIStages();
+      syncEndpointVisibility();
+      renderQueueList();
     }
 
     function handleLinkInputChange() {
+      if (skipTimerId) {
+        pauseSkipCountdownForEdit();
+      }
       clearOutsideError();
       const linkVal = document.getElementById('videoUrlInput').value.trim();
       if (linkVal) {
@@ -1610,6 +2204,7 @@
     function handleLocalVideoSelect(event) {
       const file = event.target.files?.[0];
       if (!file) return;
+      clearSkipTimer();
       clearOutsideError();
       selectedLocalFile = file;
       activeInputMode = 'local';
@@ -1625,9 +2220,9 @@
 
       const video = document.getElementById('mainVideo');
       video.pause();
-      video.removeAttribute('src');
+      video.src = pendingLocalObjectUrl;
       video.load();
-      setCompactStatus(`Local selected: ${file.name} (Press AI Translate)`);
+      setCompactStatus(`Local: ${file.name} (${formatBytes(file.size)}) — Press AI Translate`);
     }
 
     function clearLocalVideo() {
@@ -1652,6 +2247,318 @@
       clearOutsideError();
     }
 
+    function pickSupportedAudioMimeType() {
+      if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+        return '';
+      }
+      const candidates = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4;codecs=mp4a.40.2',
+        'audio/mp4',
+        'audio/ogg;codecs=opus'
+      ];
+      for (const mime of candidates) {
+        if (MediaRecorder.isTypeSupported(mime)) {
+          return mime;
+        }
+      }
+      return '';
+    }
+
+    function audioExtensionFromMime(mime) {
+      const m = (mime || '').toLowerCase();
+      if (m.includes('mp4') || m.includes('m4a') || m.includes('aac')) return 'm4a';
+      if (m.includes('ogg')) return 'ogg';
+      if (m.includes('wav')) return 'wav';
+      if (m.includes('mpeg') || m.includes('mp3')) return 'mp3';
+      return 'webm';
+    }
+
+    async function probeBlobDurationSec(blob) {
+      if (!blob) return 0;
+      const url = URL.createObjectURL(blob);
+      const el = document.createElement('video');
+      el.preload = 'metadata';
+      el.src = url;
+      try {
+        const dur = await new Promise((resolve) => {
+          const onLoaded = () => {
+            cleanup();
+            resolve(Number.isFinite(el.duration) && el.duration > 0 ? Math.round(el.duration) : 0);
+          };
+          const onErr = () => {
+            cleanup();
+            resolve(0);
+          };
+          const cleanup = () => {
+            el.removeEventListener('loadedmetadata', onLoaded);
+            el.removeEventListener('error', onErr);
+          };
+          el.addEventListener('loadedmetadata', onLoaded, { once: true });
+          el.addEventListener('error', onErr, { once: true });
+          el.load();
+        });
+        return dur;
+      } finally {
+        try {
+          el.removeAttribute('src');
+          el.load();
+        } catch (e) {}
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    async function compressMediaToAudioBlob(sourceBlob, onProgress) {
+      if (!sourceBlob) {
+        throw new Error('Media file မရှိပါ။');
+      }
+
+      if ((sourceBlob.type || '').startsWith('audio/') && sourceBlob.size <= DIRECT_SEND_MAX_BYTES) {
+        return {
+          blob: sourceBlob,
+          ext: audioExtensionFromMime(sourceBlob.type),
+          compressed: false,
+          timeScale: 1
+        };
+      }
+
+      if (sourceBlob.size <= DIRECT_SEND_MAX_BYTES) {
+        const isWebm = (sourceBlob.type || '').toLowerCase().includes('webm');
+        return {
+          blob: sourceBlob,
+          ext: isWebm ? 'webm' : 'mp4',
+          compressed: false,
+          timeScale: 1
+        };
+      }
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const mimeType = pickSupportedAudioMimeType();
+
+      if (!AudioCtx || typeof MediaRecorder === 'undefined' || !mimeType) {
+        return {
+          blob: sourceBlob,
+          ext: 'mp4',
+          compressed: false,
+          timeScale: 1
+        };
+      }
+
+      const tempUrl = URL.createObjectURL(sourceBlob);
+      const hiddenAudioEl = document.createElement('audio');
+      hiddenAudioEl.preload = 'auto';
+      hiddenAudioEl.playsInline = true;
+      hiddenAudioEl.crossOrigin = 'anonymous';
+      hiddenAudioEl.src = tempUrl;
+
+      let audioCtx = null;
+      let recorder = null;
+
+      try {
+        await new Promise((resolve, reject) => {
+          const onLoaded = () => {
+            cleanup();
+            resolve();
+          };
+          const onErr = () => {
+            cleanup();
+            reject(new Error('Audio track ကို ဖတ်၍ မရပါ။'));
+          };
+          const cleanup = () => {
+            hiddenAudioEl.removeEventListener('loadedmetadata', onLoaded);
+            hiddenAudioEl.removeEventListener('error', onErr);
+          };
+          hiddenAudioEl.addEventListener('loadedmetadata', onLoaded, { once: true });
+          hiddenAudioEl.addEventListener('error', onErr, { once: true });
+          hiddenAudioEl.load();
+        });
+
+        const duration = Number.isFinite(hiddenAudioEl.duration) && hiddenAudioEl.duration > 0
+          ? hiddenAudioEl.duration
+          : 0;
+
+        let appliedRate = 1.0;
+        try {
+          hiddenAudioEl.playbackRate = PREFERRED_COMPRESS_SPEED;
+          if (Math.abs((hiddenAudioEl.playbackRate || 1) - PREFERRED_COMPRESS_SPEED) < 0.15) {
+            appliedRate = hiddenAudioEl.playbackRate;
+          } else {
+            hiddenAudioEl.playbackRate = 1.0;
+            appliedRate = 1.0;
+          }
+        } catch (e) {
+          hiddenAudioEl.playbackRate = 1.0;
+          appliedRate = 1.0;
+        }
+
+        audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume();
+        }
+
+        const sourceNode = audioCtx.createMediaElementSource(hiddenAudioEl);
+        const destNode = audioCtx.createMediaStreamDestination();
+
+        if (destNode.stream && destNode.stream.getAudioTracks().length > 0) {
+          try {
+            destNode.channelCount = 1;
+            destNode.channelCountMode = 'explicit';
+          } catch (e) {}
+        }
+
+        sourceNode.connect(destNode);
+
+        hiddenAudioEl.muted = false;
+        hiddenAudioEl.volume = 0.01;
+
+        const chunks = [];
+        recorder = new MediaRecorder(destNode.stream, {
+          mimeType,
+          audioBitsPerSecond: AUDIO_TARGET_BITRATE
+        });
+
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) {
+            chunks.push(ev.data);
+          }
+        };
+
+        const rateLabel = appliedRate > 1.05 ? ` (${appliedRate.toFixed(1)}x)` : '';
+        const progressTimer = setInterval(() => {
+          if (typeof onProgress === 'function') {
+            const cur = hiddenAudioEl.currentTime || 0;
+            if (duration > 0) {
+              const pct = Math.min(99, Math.round((cur / duration) * 100));
+              onProgress(`Compressing audio${rateLabel} ${pct}% (${formatClock(cur)}/${formatClock(duration)})...`);
+            } else {
+              onProgress(`Compressing audio${rateLabel} (${formatClock(cur)})...`);
+            }
+          }
+        }, 650);
+
+        const compressedBlob = await new Promise((resolve, reject) => {
+          let settled = false;
+          const finish = (err, blob) => {
+            if (settled) return;
+            settled = true;
+            clearInterval(progressTimer);
+            if (err) reject(err);
+            else resolve(blob);
+          };
+
+          recorder.onerror = () => finish(new Error('Audio compression error occurred.'));
+          recorder.onstop = () => {
+            const outType = recorder.mimeType || mimeType || 'audio/webm';
+            finish(null, new Blob(chunks, { type: outType }));
+          };
+
+          hiddenAudioEl.onended = () => {
+            if (recorder && recorder.state === 'recording') {
+              try {
+                recorder.requestData();
+                recorder.stop();
+              } catch (e) {
+                finish(null, new Blob(chunks, { type: mimeType }));
+              }
+            }
+          };
+
+          hiddenAudioEl.onerror = () => {
+            if (recorder && recorder.state === 'recording') {
+              try { recorder.stop(); } catch (e) {}
+            }
+            finish(new Error('Media decoding error during audio compression.'));
+          };
+
+          recorder.start(1000);
+          hiddenAudioEl.play().catch((playErr) => {
+            if (recorder && recorder.state === 'recording') {
+              try { recorder.stop(); } catch (e) {}
+            }
+            finish(playErr);
+          });
+        });
+
+        if (!compressedBlob || compressedBlob.size === 0) {
+          throw new Error('Compressed audio output is empty.');
+        }
+
+        if (compressedBlob.size < sourceBlob.size) {
+          return {
+            blob: compressedBlob,
+            ext: audioExtensionFromMime(compressedBlob.type || mimeType),
+            compressed: true,
+            timeScale: appliedRate > 0 ? appliedRate : 1
+          };
+        }
+
+        return {
+          blob: sourceBlob,
+          ext: 'mp4',
+          compressed: false,
+          timeScale: 1
+        };
+      } catch (err) {
+        return {
+          blob: sourceBlob,
+          ext: 'mp4',
+          compressed: false,
+          timeScale: 1
+        };
+      } finally {
+        try {
+          hiddenAudioEl.pause();
+          hiddenAudioEl.removeAttribute('src');
+          hiddenAudioEl.load();
+        } catch (e) {}
+        try {
+          if (audioCtx && audioCtx.state !== 'closed') {
+            audioCtx.close().catch(() => {});
+          }
+        } catch (e) {}
+        URL.revokeObjectURL(tempUrl);
+      }
+    }
+
+    function mergeSpeechSegments(rawSegments) {
+      if (!Array.isArray(rawSegments) || !rawSegments.length) return [];
+
+      const merged = [];
+      for (const seg of rawSegments) {
+        const text = (seg.text || '').trim().replace(/\s+/g, ' ');
+        if (!text) continue;
+
+        const start = typeof seg.start === 'number' ? seg.start : 0;
+        const end = typeof seg.end === 'number' ? Math.max(start + 0.6, seg.end) : start + 2.0;
+
+        if (!merged.length) {
+          merged.push({ start, end, text });
+          continue;
+        }
+
+        const prev = merged[merged.length - 1];
+        const gap = Math.max(0, start - prev.end);
+        const combinedDuration = end - prev.start;
+        const combinedText = `${prev.text} ${text}`.trim();
+
+        const shouldMerge =
+          gap <= MERGE_MAX_GAP_SEC &&
+          combinedDuration <= MERGE_MAX_DURATION_SEC &&
+          combinedText.length <= MERGE_MAX_CHARS &&
+          !/[.!?…。؟]$/.test(prev.text);
+
+        if (shouldMerge) {
+          prev.end = end;
+          prev.text = combinedText;
+        } else {
+          merged.push({ start, end, text });
+        }
+      }
+
+      return merged;
+    }
+
     function toAudioEndpoint(rawEndpoint) {
       const clean = (rawEndpoint || DEFAULT_EXTRACTOR_URL).trim();
       if (/\/audio\/?$/i.test(clean)) return clean;
@@ -1670,7 +2577,12 @@
       const res = await fetch(audioUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: videoUrl, cookies: rawCookies || '' })
+        body: JSON.stringify({
+          url: videoUrl,
+          cookies: rawCookies || '',
+          audioOnly: true,
+          format: 'audio'
+        })
       });
 
       if (!res.ok) {
@@ -1681,10 +2593,13 @@
       return await res.blob();
     }
 
-    async function transcribeSingleAttempt(blob, groqKey, groqModel) {
+    async function transcribeSingleAttempt(mediaPayload, groqKey, groqModel) {
+      const blob = mediaPayload.blob;
+      const ext = mediaPayload.ext || ((blob.type || '').includes('audio') ? 'webm' : 'mp4');
+      const scale = mediaPayload.timeScale && mediaPayload.timeScale > 0 ? mediaPayload.timeScale : 1;
+
       const formData = new FormData();
-      const ext = (blob.type || '').includes('audio') ? 'm4a' : 'mp4';
-      formData.append('file', blob, 'media.' + ext);
+      formData.append('file', blob, 'speech.' + ext);
       formData.append('model', groqModel);
       formData.append('response_format', 'verbose_json');
 
@@ -1702,12 +2617,13 @@
       const rawSegments = Array.isArray(data.segments) ? data.segments : [];
       const segments = rawSegments
         .map(s => {
-          const start = typeof s.start === 'number' ? s.start : 0;
-          const rawEnd = typeof s.end === 'number' ? s.end : start + 2.5;
-          const duration = Math.max(0.8, Math.min(8.0, rawEnd - start));
+          const rawStart = typeof s.start === 'number' ? s.start : 0;
+          const rawEnd = typeof s.end === 'number' ? s.end : rawStart + 2.5;
+          const start = rawStart / scale;
+          const end = Math.max(start + 0.8, rawEnd / scale);
           return {
             start,
-            end: start + duration,
+            end,
             text: (s.text || '').trim()
           };
         })
@@ -1719,7 +2635,7 @@
       return fullText ? [{ start: 0, end: 8, text: fullText }] : [];
     }
 
-    async function transcribeWithFailover(blob) {
+    async function transcribeWithFailover(mediaPayload) {
       const candidates = getStageCandidates('whisper');
       if (!candidates.length) {
         throw new Error('1. Groq Whisper အတွက် Main သို့မဟုတ် Backup API Key ထည့်ပါ။');
@@ -1728,8 +2644,8 @@
       let lastErr = null;
       for (const item of candidates) {
         try {
-          setCompactStatus(`Whisper (${item.slot}: ${item.model})...`);
-          const segments = await transcribeSingleAttempt(blob, item.key, item.model);
+          setCompactStatus(`Whisper (${item.slot}: ${item.model}, ${formatBytes(mediaPayload.blob.size)})...`);
+          const segments = await transcribeSingleAttempt(mediaPayload, item.key, item.model);
           if (segments.length) return segments;
           lastErr = new Error('စကားသံ စာသား မတွေ့ရှိပါ။');
         } catch (err) {
@@ -1749,16 +2665,14 @@
       return val;
     }
 
-    async function translateSingleAttempt(segments, targetLang, geminiKey, geminiModel) {
-      const lines = segments.map((s, idx) => `${idx + 1}|${s.text}`).join('\n');
-      const prompt = [
-        `Translate each numbered line below ONLY into ${targetLang}.`,
-        'Output ONLY the translated text in the target language for each line.',
-        'NEVER include the original/source text, NEVER use pipe "|" characters, NEVER add notes or markdown.',
-        'Keep exact format: index|only_translated_text',
-        '',
-        lines
-      ].join('\n');
+    async function translateBatchSingleAttempt(batchSegments, targetLang, geminiKey, geminiModel) {
+      const lines = batchSegments.map((s, idx) => `${idx + 1}|${s.text}`).join('\n');
+
+      const systemInstruction = [
+        `Polish Whisper speech-to-text typos/names and translate into natural, concise ${targetLang} subtitles.`,
+        `Output ONLY ${targetLang} subtitle text per line. No source text, no "|", no notes, no markdown.`,
+        `Return exact ${batchSegments.length} lines in format: index|text`
+      ].join(' ');
 
       const endpoint =
         'https://generativelanguage.googleapis.com/v1beta/models/' +
@@ -1770,7 +2684,10 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
+          systemInstruction: {
+            parts: [{ text: systemInstruction }]
+          },
+          contents: [{ parts: [{ text: lines }] }]
         })
       });
 
@@ -1793,7 +2710,7 @@
         }
       });
 
-      return segments.map((seg, idx) => ({
+      return batchSegments.map((seg, idx) => ({
         start: seg.start,
         end: seg.end,
         text: sanitizeTranslatedLine(mapByIndex.get(idx + 1), seg.text)
@@ -1806,20 +2723,284 @@
         throw new Error('2. Gemini Final Subtitle အတွက် Main သို့မဟုတ် Backup API Key ထည့်ပါ။');
       }
 
-      let lastErr = null;
-      for (const item of candidates) {
-        try {
-          setCompactStatus(`Gemini (${item.slot}: ${item.model})...`);
-          return await translateSingleAttempt(segments, targetLang, item.key, item.model);
-        } catch (err) {
-          lastErr = err;
+      const totalBatches = Math.ceil(segments.length / GEMINI_BATCH_SIZE);
+      const polishedCues = [];
+
+      for (let b = 0; b < totalBatches; b++) {
+        const startIdx = b * GEMINI_BATCH_SIZE;
+        const batch = segments.slice(startIdx, startIdx + GEMINI_BATCH_SIZE);
+
+        let lastErr = null;
+        let batchDone = false;
+
+        for (const item of candidates) {
+          try {
+            const batchLabel = totalBatches > 1 ? ` [${b + 1}/${totalBatches}]` : '';
+            setCompactStatus(`Gemini Final Subtitle${batchLabel} (${item.slot}: ${item.model})...`);
+            const translatedBatch = await translateBatchSingleAttempt(batch, targetLang, item.key, item.model);
+            polishedCues.push(...translatedBatch);
+            batchDone = true;
+            break;
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+
+        if (!batchDone) {
+          throw lastErr || new Error('Gemini final subtitle generation failed.');
         }
       }
-      throw lastErr || new Error('Gemini subtitle translation failed.');
+
+      return polishedCues;
+    }
+
+    function buildMediaSignature(mode, linkUrl, file) {
+      if (mode === 'local' && file) {
+        return `local:${file.name}:${file.size}:${file.lastModified || 0}`;
+      }
+      return `link:${linkUrl}`;
+    }
+
+    async function executeSingleMediaPipeline(options) {
+      const {
+        mode,
+        linkUrl,
+        localFile,
+        localObjectUrl,
+        queueIndex = -1,
+        declaredDurationSec = 0
+      } = options;
+
+      const video = document.getElementById('mainVideo');
+      const mediaSig = buildMediaSignature(mode, linkUrl, localFile);
+
+      let entry = mediaCacheStore.get(mediaSig);
+      if (!entry) {
+        entry = {
+          playbackUrl: '',
+          mergedSegments: null,
+          translations: new Map(),
+          sizeNote: ''
+        };
+      }
+
+      const hasCachedTranscript = Boolean(entry.mergedSegments);
+      const hasCachedTranslation = Boolean(hasCachedTranscript && entry.translations.has(state.targetLang));
+
+      if (!hasCachedTranslation && (!hasCachedTranscript && !getStageCandidates('whisper').length || !getStageCandidates('gemini').length)) {
+        video.pause();
+        throw new Error('AI Pipeline ထဲတွင် Groq Whisper နှင့် Gemini Final Subtitle အတွက် API Key ထည့်ပါ။');
+      }
+
+      if (declaredDurationSec > MAX_PER_VIDEO_SEC) {
+        throw new Error(`#${queueIndex + 1} ကြာချိန် (${formatClock(declaredDurationSec)}) သည် 10:00 ထက် ကျော်လွန်နေပါသည်။`);
+      }
+
+      let rawMediaBlob = null;
+
+      if (mode === 'local') {
+        entry.playbackUrl = localObjectUrl || URL.createObjectURL(localFile);
+        rawMediaBlob = localFile;
+      } else {
+        if (!entry.playbackUrl) {
+          const rawCookies = (document.getElementById('cookiesInput')?.value || state.cookies || '').trim();
+          if (rawCookies) {
+            const cookieCheck = checkCookiesValidity(rawCookies);
+            if (!cookieCheck.ok) {
+              throw new Error(cookieCheck.reason);
+            }
+          }
+
+          const qTag = queueIndex >= 0 ? `#${queueIndex + 1} ` : '';
+          setCompactStatus(`${qTag}Fetching media via /audio...`);
+          const fetchedBlob = await fetchMediaBlobFromLink(linkUrl, rawCookies);
+          if (!fetchedBlob || fetchedBlob.size === 0) {
+            throw new Error(`${qTag}Link မှ video/audio data ရယူ၍ မရပါ။`);
+          }
+
+          if (queueIndex >= 0 && queueItems[queueIndex] && !queueItems[queueIndex].durationSec) {
+            const probedSec = await probeBlobDurationSec(fetchedBlob);
+            if (probedSec > 0) {
+              if (probedSec > MAX_PER_VIDEO_SEC) {
+                throw new Error(`#${queueIndex + 1} ဗီဒီယိုကြာချိန် (${formatClock(probedSec)}) သည် 10:00 ထက် ကျော်လွန်နေပါသည်။`);
+              }
+              const newTotal = getTotalQueueSeconds(queueIndex) + probedSec;
+              if (newTotal > MAX_TOTAL_QUEUE_SEC) {
+                throw new Error(`Queue စုစုပေါင်းကြာချိန် (${formatClock(newTotal)}) သည် 25:00 ထက် ကျော်လွန်နေပါသည်။`);
+              }
+              queueItems[queueIndex].durationSec = probedSec;
+              queueItems[queueIndex].durationText = formatClock(probedSec);
+              renderQueueList();
+            }
+          }
+
+          if (activeStreamObjectUrl) {
+            URL.revokeObjectURL(activeStreamObjectUrl);
+          }
+          activeStreamObjectUrl = URL.createObjectURL(fetchedBlob);
+          entry.playbackUrl = activeStreamObjectUrl;
+          rawMediaBlob = fetchedBlob;
+          selectedLocalFile = null;
+        }
+      }
+
+      if (!entry.mergedSegments) {
+        if (!rawMediaBlob && entry.playbackUrl) {
+          const resp = await fetch(entry.playbackUrl);
+          rawMediaBlob = await resp.blob();
+        }
+        const qTag = queueIndex >= 0 ? `#${queueIndex + 1} ` : '';
+        setCompactStatus(`${qTag}Preparing audio (${formatBytes(rawMediaBlob.size)})...`);
+        const mediaPayload = await compressMediaToAudioBlob(rawMediaBlob, (progressMsg) => {
+          setCompactStatus(`${qTag}${progressMsg}`);
+        });
+
+        if (mediaPayload.compressed) {
+          entry.sizeNote = ` · Audio ${formatBytes(mediaPayload.blob.size)}`;
+        }
+
+        const rawSegments = await transcribeWithFailover(mediaPayload);
+        if (!rawSegments.length) {
+          throw new Error(`${qTag}စကားသံ စာသား မတွေ့ရှိပါ။`);
+        }
+
+        entry.mergedSegments = mergeSpeechSegments(rawSegments);
+      }
+
+      let cuesForLang;
+      if (entry.translations.has(state.targetLang)) {
+        cuesForLang = entry.translations.get(state.targetLang);
+        setCompactStatus(`Using cached ${state.targetLang} subtitles...`);
+      } else {
+        cuesForLang = await translateWithFailover(entry.mergedSegments, state.targetLang);
+        entry.translations.set(state.targetLang, cuesForLang);
+      }
+
+      mediaCacheStore.set(mediaSig, entry);
+
+      activeCues = cuesForLang;
+      video.src = entry.playbackUrl;
+      video.currentTime = 0;
+      clearOutsideError();
+      syncSubtitleAtCurrentTime();
+
+      const qLabel = queueIndex >= 0 ? `#${queueIndex + 1}/${queueItems.length} ` : '';
+      setCompactStatus(`${qLabel}Ready · Playing (${state.targetLang})${entry.sizeNote}`);
+
+      await new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          video.removeEventListener('ended', done);
+          resolve();
+        };
+
+        if (queueIndex < 0) {
+          done();
+          return;
+        }
+
+        video.addEventListener('ended', done, { once: true });
+        video.play().catch(() => {
+          // If autoplay is blocked by browser, resolve after brief preview window so queue progresses
+          setTimeout(done, 1500);
+        });
+      });
+    }
+
+    async function runQueueFromIndex(startIdx) {
+      if (queueRunActive) return;
+      if (!queueItems.length) return;
+
+      if (queueItems.length > MAX_QUEUE_LINKS) {
+        showOutsideError(`Queue တွင် အများဆုံး ${MAX_QUEUE_LINKS} ခုအထိသာ ရပါသည်။`);
+        return;
+      }
+
+      const totalSec = getTotalQueueSeconds(-1);
+      if (totalSec > MAX_TOTAL_QUEUE_SEC) {
+        showOutsideError(`Queue စုစုပေါင်းကြာချိန် (${formatClock(totalSec)}) သည် 25:00 ထက် ကျော်လွန်နေပါသည်။`);
+        return;
+      }
+
+      for (let i = 0; i < queueItems.length; i++) {
+        if ((Number(queueItems[i].durationSec) || 0) > MAX_PER_VIDEO_SEC) {
+          showOutsideError(`#${i + 1} ကြာချိန်သည် 10:00 ထက် ကျော်လွန်နေပါသည်။`);
+          return;
+        }
+      }
+
+      queueRunActive = true;
+      isTranslating = true;
+      const btn = document.getElementById('aiTranslateBtn');
+      if (btn) btn.disabled = true;
+      updateQueueSummaryUI();
+
+      try {
+        for (let idx = Math.max(0, startIdx); idx < queueItems.length; idx++) {
+          const item = queueItems[idx];
+          if (!item || !item.url || !item.url.trim()) {
+            item.status = 'skipped';
+            renderQueueList();
+            continue;
+          }
+          if (item.status === 'skipped') {
+            continue;
+          }
+
+          activeQueueIndex = idx;
+          item.status = 'running';
+          renderQueueList();
+
+          const mainInp = document.getElementById('videoUrlInput');
+          if (mainInp) mainInp.value = item.url.trim();
+          activeInputMode = 'link';
+
+          activeCues = [];
+          setSubtitleOverlay(`#${idx + 1} ပြင်ဆင်နေပါတယ်...`);
+
+          try {
+            await executeSingleMediaPipeline({
+              mode: 'link',
+              linkUrl: item.url.trim(),
+              queueIndex: idx,
+              declaredDurationSec: Number(item.durationSec) || 0
+            });
+            item.status = 'done';
+            renderQueueList();
+          } catch (err) {
+            item.status = 'error';
+            activeQueueIndex = idx;
+            renderQueueList();
+            queueRunActive = false;
+            isTranslating = false;
+            if (btn) btn.disabled = false;
+            updateQueueSummaryUI();
+            startErrorSkipCountdown(idx, err && err.message ? err.message : `#${idx + 1} တွင် error တက်နေပါသည်။`);
+            return;
+          }
+        }
+
+        activeQueueIndex = -1;
+        setCompactStatus(`Queue completed (${queueItems.length} links)`);
+      } finally {
+        queueRunActive = false;
+        isTranslating = false;
+        if (btn) btn.disabled = false;
+        renderQueueList();
+      }
     }
 
     async function handleAiTranslate() {
       if (isTranslating) return;
+
+      // If queue items exist and user presses AI Translate, run sequential queue
+      if (queueItems.length > 0 && activeInputMode !== 'local') {
+        const nextPending = queueItems.findIndex(q => q.status === 'pending' || q.status === 'error');
+        await runQueueFromIndex(nextPending >= 0 ? nextPending : 0);
+        return;
+      }
 
       const linkUrl = document.getElementById('videoUrlInput').value.trim();
       const video = document.getElementById('mainVideo');
@@ -1835,61 +3016,23 @@
         return;
       }
 
-      if (!getStageCandidates('whisper').length || !getStageCandidates('gemini').length) {
-        video.pause();
-        setCompactStatus('Pipeline keys required');
-        showOutsideError('AI Pipeline ထဲတွင် Groq Whisper နှင့် Gemini Final Subtitle အတွက် API Key ထည့်ပါ။');
-        return;
-      }
-
       isTranslating = true;
       if (btn) btn.disabled = true;
       clearOutsideError();
       activeCues = [];
-      setSubtitleOverlay('ဘာသာပြန်နေပါတယ်...');
+      setSubtitleOverlay('ပြင်ဆင်နေပါတယ်...');
       video.pause();
       setCompactStatus(`Processing (${state.targetLang})...`);
 
       try {
-        let mediaBlob = null;
-        let playbackUrl = '';
-
-        if (mode === 'local') {
-          mediaBlob = selectedLocalFile;
-          playbackUrl = pendingLocalObjectUrl || URL.createObjectURL(selectedLocalFile);
-        } else {
-          const rawCookies = (document.getElementById('cookiesInput')?.value || state.cookies || '').trim();
-          if (rawCookies) {
-            const cookieCheck = checkCookiesValidity(rawCookies);
-            if (!cookieCheck.ok) {
-              throw new Error(cookieCheck.reason);
-            }
-          }
-
-          setCompactStatus('Fetching media via /audio...');
-          mediaBlob = await fetchMediaBlobFromLink(linkUrl, rawCookies);
-          if (!mediaBlob || mediaBlob.size === 0) {
-            throw new Error('Link မှ video/audio data ရယူ၍ မရပါ။');
-          }
-          if (activeStreamObjectUrl) {
-            URL.revokeObjectURL(activeStreamObjectUrl);
-          }
-          activeStreamObjectUrl = URL.createObjectURL(mediaBlob);
-          playbackUrl = activeStreamObjectUrl;
-        }
-
-        const segments = await transcribeWithFailover(mediaBlob);
-        if (!segments.length) {
-          throw new Error('စကားသံ စာသား မတွေ့ရှိပါ။');
-        }
-
-        activeCues = await translateWithFailover(segments, state.targetLang);
-
-        video.src = playbackUrl;
-        video.currentTime = 0;
-        clearOutsideError();
-        syncSubtitleAtCurrentTime();
-        setCompactStatus(`Ready · Playing (${state.targetLang})`);
+        await executeSingleMediaPipeline({
+          mode,
+          linkUrl,
+          localFile: selectedLocalFile,
+          localObjectUrl: pendingLocalObjectUrl,
+          queueIndex: -1,
+          declaredDurationSec: 0
+        });
         await video.play().catch(() => {});
       } catch (err) {
         activeCues = [];
