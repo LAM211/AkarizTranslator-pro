@@ -473,13 +473,16 @@
 
     .video-stage:fullscreen,
     .video-stage:-webkit-full-screen {
-      width: 100vw;
-      height: 100vh;
-      max-width: none;
-      aspect-ratio: auto;
-      border-radius: 0;
-      border: none;
-      background: #000000;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      border: none !important;
+      background: #000000 !important;
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 2147483640 !important;
     }
 
     .video-stage.rotated video {
@@ -501,6 +504,14 @@
       display: flex;
       gap: 5px;
       z-index: 2147483646;
+    }
+
+    .video-stage:fullscreen .player-overlay-controls,
+    .video-stage:-webkit-full-screen .player-overlay-controls {
+      position: fixed !important;
+      top: 14px !important;
+      right: 14px !important;
+      z-index: 2147483646 !important;
     }
 
     .mini-player-btn {
@@ -535,6 +546,17 @@
 
     .subtitle-overlay.visible {
       display: flex;
+    }
+
+    .video-stage:fullscreen .subtitle-overlay.visible,
+    .video-stage:-webkit-full-screen .subtitle-overlay.visible {
+      display: flex !important;
+      position: fixed !important;
+      left: 12px !important;
+      right: 12px !important;
+      bottom: calc(var(--sub-bottom) + 34px) !important;
+      z-index: 2147483647 !important;
+      pointer-events: none !important;
     }
 
     .subtitle-pill {
@@ -602,9 +624,17 @@
     .range-header {
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      gap: 8px;
       font-size: 12px;
       color: var(--text-secondary);
       margin-bottom: 6px;
+    }
+
+    .range-hint {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
     }
 
     .range-slider {
@@ -926,8 +956,8 @@
 
         <div class="range-group" style="margin-bottom: 4px;">
           <div class="range-header">
-            <span>စာတန်း အထက်အောက် (Vertical Position)</span>
-            <span id="subPosVal">14px</span>
+            <span>စာတန်း အထက်အောက် (↑ အပေါ် / ↓ အောက်)</span>
+            <span id="subPosVal">14px ↑</span>
           </div>
           <input
             id="subPosSlider"
@@ -939,6 +969,7 @@
             class="range-slider"
             oninput="applyPlayerSettings()"
           />
+          <div class="range-hint">တန်ဖိုးတိုးလေ ↑ အပေါ်တက်လေ · တန်ဖိုးလျှော့လေ ↓ အောက်ဆင်းလေ</div>
         </div>
       </div>
 
@@ -1123,6 +1154,46 @@
       el.classList.remove('visible');
     }
 
+    function isFullscreenActive() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function syncFullscreenOverlayStyles() {
+      const overlay = document.getElementById('subtitleOverlay');
+      const controls = document.querySelector('.player-overlay-controls');
+      const activeFs = isFullscreenActive();
+
+      if (overlay) {
+        if (activeFs) {
+          overlay.style.position = 'fixed';
+          overlay.style.left = '12px';
+          overlay.style.right = '12px';
+          overlay.style.bottom = `${Number(state.subBottom || 14) + 36}px`;
+          overlay.style.zIndex = '2147483647';
+        } else {
+          overlay.style.position = 'absolute';
+          overlay.style.left = '10px';
+          overlay.style.right = '10px';
+          overlay.style.bottom = `${Number(state.subBottom || 14)}px`;
+          overlay.style.zIndex = '2147483647';
+        }
+      }
+
+      if (controls) {
+        if (activeFs) {
+          controls.style.position = 'fixed';
+          controls.style.top = '14px';
+          controls.style.right = '14px';
+          controls.style.zIndex = '2147483646';
+        } else {
+          controls.style.position = 'absolute';
+          controls.style.top = '8px';
+          controls.style.right = '8px';
+          controls.style.zIndex = '2147483646';
+        }
+      }
+    }
+
     function setSubtitleOverlay(text) {
       const wrap = document.getElementById('subtitleOverlay');
       const pill = document.getElementById('subtitleText');
@@ -1135,6 +1206,7 @@
       }
       pill.textContent = clean;
       wrap.classList.add('visible');
+      syncFullscreenOverlayStyles();
     }
 
     function syncSubtitleAtCurrentTime() {
@@ -1154,6 +1226,14 @@
         video.addEventListener('timeupdate', syncSubtitleAtCurrentTime);
         video.addEventListener('seeked', syncSubtitleAtCurrentTime);
       }
+      document.addEventListener('fullscreenchange', () => {
+        syncFullscreenOverlayStyles();
+        syncSubtitleAtCurrentTime();
+      });
+      document.addEventListener('webkitfullscreenchange', () => {
+        syncFullscreenOverlayStyles();
+        syncSubtitleAtCurrentTime();
+      });
     });
 
     function toggleDrawer(open) {
@@ -1429,7 +1509,9 @@
       const spVal = document.getElementById('subPosVal');
       if (bgVal) bgVal.textContent = `${state.bgOpacity}%`;
       if (fsVal) fsVal.textContent = `${state.fontSize}px`;
-      if (spVal) spVal.textContent = `${state.subBottom}px`;
+      if (spVal) spVal.textContent = `${state.subBottom}px ↑`;
+
+      syncFullscreenOverlayStyles();
     }
 
     function saveAllSettings() {
@@ -1636,12 +1718,23 @@
       throw lastErr || new Error('Groq Whisper transcription failed.');
     }
 
+    function sanitizeTranslatedLine(rawVal, fallbackText) {
+      let val = (rawVal || '').trim();
+      if (!val) return fallbackText;
+      if (val.includes('|')) {
+        const parts = val.split('|');
+        val = parts[parts.length - 1].trim() || fallbackText;
+      }
+      return val;
+    }
+
     async function translateSingleAttempt(segments, targetLang, geminiKey, geminiModel) {
       const lines = segments.map((s, idx) => `${idx + 1}|${s.text}`).join('\n');
       const prompt = [
-        `Translate each numbered line below into ${targetLang}.`,
-        'Keep the exact same line count and format: index|translated_text',
-        'Do not include original text, notes, or markdown code fences.',
+        `Translate each numbered line below ONLY into ${targetLang}.`,
+        'Output ONLY the translated text in the target language for each line.',
+        'NEVER include the original/source text, NEVER use pipe "|" characters, NEVER add notes or markdown.',
+        'Keep exact format: index|only_translated_text',
         '',
         lines
       ].join('\n');
@@ -1682,7 +1775,7 @@
       return segments.map((seg, idx) => ({
         start: seg.start,
         end: seg.end,
-        text: mapByIndex.get(idx + 1) || seg.text
+        text: sanitizeTranslatedLine(mapByIndex.get(idx + 1), seg.text)
       }));
     }
 
@@ -1794,7 +1887,7 @@
 
     function toggleFullView() {
       const stage = document.getElementById('videoStage');
-      if (document.fullscreenElement || document.webkitFullscreenElement) {
+      if (isFullscreenActive()) {
         if (document.exitFullscreen) {
           document.exitFullscreen().catch(() => {});
         } else if (document.webkitExitFullscreen) {
