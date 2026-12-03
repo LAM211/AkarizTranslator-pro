@@ -66,8 +66,8 @@
     }
 
     .menu-btn {
-      width: 29px;
-      height: 29px;
+      width: 28px;
+      height: 28px;
       border-radius: 8px;
       border: 1px solid var(--border-subtle);
       background: var(--bg-glass);
@@ -76,7 +76,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 13.5px;
+      font-size: 13px;
       line-height: 1;
       transition: border-color 0.2s ease, background 0.2s ease;
       flex-shrink: 0;
@@ -111,7 +111,7 @@
     }
 
     .current-page-label {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-secondary);
       letter-spacing: 0.35px;
@@ -303,6 +303,29 @@
       background: rgba(15, 23, 42, 0.9);
     }
 
+    .btn-trash {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: #cbd5e1;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .btn-trash:hover {
+      border-color: rgba(248, 113, 113, 0.5);
+      color: var(--err-red);
+      background: rgba(127, 29, 29, 0.25);
+    }
+
     .link-row {
       display: flex;
       gap: 8px;
@@ -316,30 +339,92 @@
       gap: 8px;
     }
 
-    /* Small, light/transparent-style Target Language selector */
-    .lang-compact-select {
-      background: rgba(15, 23, 42, 0.26);
+    .local-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .local-badge-name {
+      font-size: 11px;
+      color: var(--text-secondary);
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Small, transparent-style Target Language picker & compact floating popover (not full-screen) */
+    .lang-picker-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .lang-trigger-btn {
+      background: rgba(15, 23, 42, 0.22);
       backdrop-filter: blur(6px);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 999px;
       color: var(--text-primary);
       font-family: inherit;
       font-size: 11px;
       font-weight: 500;
       padding: 4px 10px;
-      outline: none;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       transition: border-color 0.18s ease, background 0.18s ease;
     }
 
-    .lang-compact-select:hover, .lang-compact-select:focus {
-      background: rgba(15, 23, 42, 0.46);
+    .lang-trigger-btn:hover {
+      background: rgba(15, 23, 42, 0.42);
       border-color: var(--border-hover);
     }
 
-    .lang-compact-select option {
-      background: #0d121b;
+    .lang-popover {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 5px);
+      min-width: 156px;
+      background: rgba(12, 17, 26, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      padding: 4px;
+      z-index: 35;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+      display: none;
+    }
+
+    .lang-popover.open {
+      display: block;
+    }
+
+    .lang-option-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 9px;
       color: var(--text-primary);
+      font-family: inherit;
+      font-size: 11.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .lang-option-btn:hover {
+      background: rgba(148, 163, 184, 0.12);
+    }
+
+    .lang-option-btn.selected {
+      color: var(--accent-cool);
+      font-weight: 600;
     }
 
     /* Video Stage */
@@ -438,9 +523,9 @@
       flex-shrink: 0;
     }
 
-    /* Dedicated spacious area OUTSIDE the player frame/card for small blinking red error text */
+    /* Dedicated spacious area OUTSIDE the player frame for small blinking red error text */
     .outside-error-space {
-      min-height: 64px;
+      min-height: 68px;
       margin-top: 8px;
       padding: 4px 6px;
     }
@@ -679,23 +764,33 @@
             type="url"
             class="input-control"
             placeholder="Paste video link (TikTok / FB)..."
-            oninput="clearBottomError()"
+            oninput="handleLinkInputChange()"
           />
           <button class="btn btn-primary" onclick="handleAiTranslate()">AI Translate</button>
         </div>
 
         <div class="player-top-actions">
-          <button class="btn" onclick="document.getElementById('localVideoInput').click()">Local Video</button>
-          <input id="localVideoInput" type="file" accept="video/*" style="display: none;" onchange="handleLocalVideoSelect(event)" />
+          <div class="local-group">
+            <button class="btn" onclick="document.getElementById('localVideoInput').click()">Local Video</button>
+            <button type="button" class="btn-trash" onclick="clearLocalVideo()" title="Remove Local Video" aria-label="Remove Local Video">🗑</button>
+            <span id="localFileBadge" class="local-badge-name"></span>
+            <input id="localVideoInput" type="file" accept="video/*" style="display: none;" onchange="handleLocalVideoSelect(event)" />
+          </div>
 
-          <select id="targetLangSelect" class="lang-compact-select" aria-label="Target Language" onchange="saveTargetLang()">
-            <option value="Burmese">မြန်မာ (Burmese)</option>
-            <option value="Thai">ไทย (Thai)</option>
-            <option value="English">English</option>
-            <option value="Japanese">日本語 (Japanese)</option>
-            <option value="Chinese">中文 (Chinese)</option>
-            <option value="Korean">한국어 (Korean)</option>
-          </select>
+          <div class="lang-picker-wrap">
+            <button type="button" id="langTriggerBtn" class="lang-trigger-btn" onclick="toggleLangPopover(event)">
+              <span id="langSelectedLabel">မြန်မာ (Burmese)</span>
+              <span>▾</span>
+            </button>
+            <div id="langPopover" class="lang-popover">
+              <button type="button" class="lang-option-btn selected" data-lang="Burmese" onclick="selectTargetLang('Burmese', 'မြန်မာ (Burmese)')">မြန်မာ (Burmese)</button>
+              <button type="button" class="lang-option-btn" data-lang="Thai" onclick="selectTargetLang('Thai', 'ไทย (Thai)')">ไทย (Thai)</button>
+              <button type="button" class="lang-option-btn" data-lang="English" onclick="selectTargetLang('English', 'English')">English</button>
+              <button type="button" class="lang-option-btn" data-lang="Japanese" onclick="selectTargetLang('Japanese', '日本語 (Japanese)')">日本語 (Japanese)</button>
+              <button type="button" class="lang-option-btn" data-lang="Chinese" onclick="selectTargetLang('Chinese', '中文 (Chinese)')">中文 (Chinese)</button>
+              <button type="button" class="lang-option-btn" data-lang="Korean" onclick="selectTargetLang('Korean', '한국어 (Korean)')">한국어 (Korean)</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -783,13 +878,13 @@
     <section id="page-extractor" class="page-view">
       <div class="glass-card">
         <div class="range-group">
-          <label class="field-label" for="extractorUrlInput">Extractor Endpoint URL</label>
+          <label class="field-label" for="extractorUrlInput">Test Link</label>
           <div class="key-test-row" style="margin-bottom: 0;">
             <input
               id="extractorUrlInput"
               type="url"
               class="input-control"
-              placeholder="https://your-extractor-endpoint..."
+              placeholder="TikTok video link"
             />
             <button class="btn btn-test" onclick="testExtractor()">Test</button>
           </div>
@@ -816,7 +911,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'akariz_translator_pro_v3';
+    const STORAGE_KEY = 'akariz_translator_pro_v4';
 
     const GEMINI_TRANSLATE_MODELS = [
       { name: 'gemini-2.0-flash', paid: false },
@@ -866,8 +961,18 @@
       'extractor': 'Extractor & Cookies'
     };
 
+    const LANG_LABELS = {
+      'Burmese': 'မြန်မာ (Burmese)',
+      'Thai': 'ไทย (Thai)',
+      'English': 'English',
+      'Japanese': '日本語 (Japanese)',
+      'Chinese': '中文 (Chinese)',
+      'Korean': '한국어 (Korean)'
+    };
+
     let selectedLocalFile = null;
-    let pendingVideoUrl = '';
+    let pendingLocalObjectUrl = '';
+    let activeInputMode = null; // 'link' or 'local'
 
     let state = {
       targetLang: 'Burmese',
@@ -890,6 +995,17 @@
         if (found) return Boolean(found.paid);
       }
       return /pro|paid|neon|carbon|argon|ultra|plus/i.test(modelName);
+    }
+
+    function hasAnyConfiguredApiKey() {
+      const w = state.ai.whisper;
+      const g = state.ai.gender;
+      const t = state.ai.gemini;
+      return Boolean(
+        (w.mainKey && w.mainKey.trim()) || (w.backupKey && w.backupKey.trim()) ||
+        (g.mainKey && g.mainKey.trim()) || (g.backupKey && g.backupKey.trim()) ||
+        (t.mainKey && t.mainKey.trim()) || (t.backupKey && t.backupKey.trim())
+      );
     }
 
     function setCompactStatus(text) {
@@ -927,7 +1043,31 @@
 
       document.getElementById('currentPageLabel').textContent = PAGE_TITLES[pageKey] || 'Player';
       closeAllDropdowns();
+      closeLangPopover();
       toggleDrawer(false);
+    }
+
+    function toggleLangPopover(event) {
+      event.stopPropagation();
+      const pop = document.getElementById('langPopover');
+      const open = !pop.classList.contains('open');
+      closeAllDropdowns();
+      pop.classList.toggle('open', open);
+    }
+
+    function closeLangPopover() {
+      const pop = document.getElementById('langPopover');
+      if (pop) pop.classList.remove('open');
+    }
+
+    function selectTargetLang(langCode, labelText) {
+      state.targetLang = langCode;
+      document.getElementById('langSelectedLabel').textContent = labelText;
+      document.querySelectorAll('.lang-option-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.lang === langCode);
+      });
+      closeLangPopover();
+      persistState();
     }
 
     function closeAllDropdowns() {
@@ -937,6 +1077,9 @@
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.model-picker-box')) {
         closeAllDropdowns();
+      }
+      if (!e.target.closest('.lang-picker-wrap')) {
+        closeLangPopover();
       }
     });
 
@@ -1067,10 +1210,10 @@
     async function testExtractor() {
       const url = document.getElementById('extractorUrlInput').value.trim();
       if (!url) {
-        setChipStatus('extractorTestStatus', 'err', 'Extractor URL ထည့်ပါ။');
+        setChipStatus('extractorTestStatus', 'err', 'TikTok video link ထည့်ပါ။');
         return;
       }
-      setChipStatus('extractorTestStatus', 'warn', 'Testing endpoint...');
+      setChipStatus('extractorTestStatus', 'warn', 'Testing link...');
       try {
         const res = await fetch(url, { method: 'GET' });
         setChipStatus('extractorTestStatus', res.ok ? 'ok' : 'warn', `Response: ${res.status}`);
@@ -1106,13 +1249,7 @@
       document.getElementById('fontSizeVal').textContent = `${state.fontSize}px`;
     }
 
-    function saveTargetLang() {
-      state.targetLang = document.getElementById('targetLangSelect').value;
-      persistState();
-    }
-
     function saveAllSettings() {
-      state.targetLang = document.getElementById('targetLangSelect').value;
       state.extractorUrl = document.getElementById('extractorUrlInput').value.trim();
       state.cookies = document.getElementById('cookiesInput').value.trim();
       applyPlayerSettings();
@@ -1147,7 +1284,7 @@
         }
       } catch (e) {}
 
-      document.getElementById('targetLangSelect').value = state.targetLang;
+      selectTargetLang(state.targetLang, LANG_LABELS[state.targetLang] || 'မြန်မာ (Burmese)');
       document.getElementById('extractorUrlInput').value = state.extractorUrl;
       document.getElementById('cookiesInput').value = state.cookies;
       document.getElementById('myanmarFontSelect').value = state.fontFamily;
@@ -1158,123 +1295,150 @@
       renderAIStages();
     }
 
+    function handleLinkInputChange() {
+      clearOutsideError();
+      const linkVal = document.getElementById('videoUrlInput').value.trim();
+      if (linkVal) {
+        activeInputMode = 'link';
+      } else if (selectedLocalFile) {
+        activeInputMode = 'local';
+      } else {
+        activeInputMode = null;
+      }
+    }
+
     /* Select local video without auto-playing; waits until 'AI Translate' completes subtitles */
     function handleLocalVideoSelect(event) {
       const file = event.target.files?.[0];
       if (!file) return;
       clearOutsideError();
       selectedLocalFile = file;
-      if (pendingVideoUrl) {
-        URL.revokeObjectURL(pendingVideoUrl);
-        pendingVideoUrl = '';
+      activeInputMode = 'local';
+      document.getElementById('localFileBadge').textContent = file.name;
+
+      if (pendingLocalObjectUrl) {
+        URL.revokeObjectURL(pendingLocalObjectUrl);
+        pendingLocalObjectUrl = '';
       }
-      pendingVideoUrl = URL.createObjectURL(file);
+      pendingLocalObjectUrl = URL.createObjectURL(file);
+
       const video = document.getElementById('mainVideo');
       video.pause();
       video.removeAttribute('src');
       video.load();
-      setCompactStatus(`Selected local video: ${file.name} (Click AI Translate)`);
+      setCompactStatus(`Local selected: ${file.name} (Press AI Translate)`);
     }
 
-    /* Starts processing only when 'AI Translate' is clicked, and starts video only once subtitle is ready */
+    function clearLocalVideo() {
+      selectedLocalFile = null;
+      document.getElementById('localVideoInput').value = '';
+      document.getElementById('localFileBadge').textContent = '';
+      if (pendingLocalObjectUrl) {
+        URL.revokeObjectURL(pendingLocalObjectUrl);
+        pendingLocalObjectUrl = '';
+      }
+      const linkVal = document.getElementById('videoUrlInput').value.trim();
+      activeInputMode = linkVal ? 'link' : null;
+      if (!linkVal) {
+        const video = document.getElementById('mainVideo');
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        setCompactStatus('Ready');
+      }
+      clearOutsideError();
+    }
+
+    /* Runs only when 'AI Translate' is clicked; never marks ready without API/pipeline completion */
     async function handleAiTranslate() {
       const linkUrl = document.getElementById('videoUrlInput').value.trim();
       const video = document.getElementById('mainVideo');
       const subEl = document.getElementById('subtitleText');
 
-      if (!selectedLocalFile && !linkUrl) {
+      // Prioritize link when user entered a link unless user explicitly switched to local after editing link
+      const mode = linkUrl && activeInputMode !== 'local'
+        ? 'link'
+        : (selectedLocalFile ? 'local' : (linkUrl ? 'link' : null));
+
+      if (!mode) {
         setCompactStatus('Waiting for input');
-        showOutsideError('Local Video ရွေးပါ သို့မဟုတ် Video link ထည့်ပါ။');
+        showOutsideError('Video link ထည့်ပါ သို့မဟုတ် Local Video ရွေးပါ။');
+        return;
+      }
+
+      if (!hasAnyConfiguredApiKey()) {
+        video.pause();
+        setCompactStatus('API Key required');
+        showOutsideError('AI Pipeline ထဲတွင် API Key အရင်ထည့်ပါ — API Key မပါဘဲ ဘာသာပြန်/စာတန်း အဆင်သင့်မဖြစ်နိုင်ပါ။');
+        return;
+      }
+
+      const endpoint = (document.getElementById('extractorUrlInput').value || state.extractorUrl || '').trim();
+      if (!endpoint) {
+        video.pause();
+        setCompactStatus('Endpoint missing');
+        showOutsideError('Extractor & Cookies ထဲတွင် Test Link / Endpoint URL ထည့်ပါ။');
         return;
       }
 
       clearOutsideError();
       video.pause();
-      setCompactStatus(`Processing subtitles (${state.targetLang})...`);
+      setCompactStatus(`Translating (${state.targetLang})...`);
 
       try {
-        if (selectedLocalFile) {
-          // Prepare local video source first, but do NOT play until subtitles are ready
-          video.src = pendingVideoUrl || URL.createObjectURL(selectedLocalFile);
-          video.currentTime = 0;
+        let payload = {
+          mode,
+          targetLang: state.targetLang,
+          cookies: state.cookies,
+          pipeline: state.ai
+        };
 
-          // If extractor/pipeline endpoint is configured, run subtitle processing before starting playback
-          const extractor = (document.getElementById('extractorUrlInput').value || state.extractorUrl || '').trim();
-          if (extractor) {
-            const res = await fetch(extractor, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                mode: 'local',
-                fileName: selectedLocalFile.name,
-                targetLang: state.targetLang,
-                cookies: state.cookies,
-                pipeline: state.ai
-              })
-            });
-            if (!res.ok) {
-              setCompactStatus('Subtitle processing failed');
-              showOutsideError(`Subtitle error: HTTP ${res.status}`);
-              return;
-            }
-            const data = await res.json();
-            if (data.subtitle) {
-              subEl.textContent = data.subtitle;
-            }
-          } else {
-            subEl.textContent = `စာတန်း အဆင်သင့်ဖြစ်ပါပြီ (${state.targetLang})။`;
-          }
-
-          clearOutsideError();
-          setCompactStatus(`Subtitles ready · Playing (${state.targetLang})`);
-          await video.play().catch(() => {});
-          return;
+        if (mode === 'link') {
+          payload.url = linkUrl;
+        } else {
+          payload.fileName = selectedLocalFile.name;
         }
 
-        // Remote link processing: requires Extractor Endpoint URL
-        const extractor = (document.getElementById('extractorUrlInput').value || state.extractorUrl || '').trim();
-        if (!extractor) {
-          setCompactStatus('Extractor URL missing');
-          showOutsideError('Extractor & Cookies တွင် Extractor Endpoint URL ထည့်ပါ။');
-          return;
-        }
-
-        const res = await fetch(extractor, {
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            url: linkUrl,
-            targetLang: state.targetLang,
-            cookies: state.cookies,
-            pipeline: state.ai
-          })
+          body: JSON.stringify(payload)
         });
 
         if (!res.ok) {
-          setCompactStatus('Extraction / translation failed');
-          showOutsideError(`Extractor error: HTTP ${res.status}`);
+          setCompactStatus('Translation failed');
+          showOutsideError(`Processing error: HTTP ${res.status}`);
           return;
         }
 
         const data = await res.json();
-        if (!data.videoUrl) {
-          setCompactStatus('Stream unavailable');
-          showOutsideError('ဗီဒီယို stream လိပ်စာ ပြန်မရပါ။');
+
+        if (!data || !data.subtitle) {
+          setCompactStatus('Subtitles not ready');
+          showOutsideError('ဘာသာပြန် စာတန်းထိုး မရရှိသေးပါ — စာတန်းအဆင်သင့်ဖြစ်မှ ဗီဒီယိုစဖွင့်ပါမည်။');
           return;
         }
 
-        if (data.subtitle) {
-          subEl.textContent = data.subtitle;
+        if (mode === 'local') {
+          const srcUrl = data.videoUrl || pendingLocalObjectUrl || URL.createObjectURL(selectedLocalFile);
+          video.src = srcUrl;
+        } else {
+          if (!data.videoUrl) {
+            setCompactStatus('Stream not ready');
+            showOutsideError('ဗီဒီယို stream လိပ်စာ ပြန်မရရှိပါ။');
+            return;
+          }
+          video.src = data.videoUrl;
         }
 
-        video.src = data.videoUrl;
+        subEl.textContent = data.subtitle;
         video.currentTime = 0;
         clearOutsideError();
-        setCompactStatus(`Subtitles ready · Playing (${state.targetLang})`);
+        setCompactStatus(`Ready · Playing (${state.targetLang})`);
         await video.play().catch(() => {});
       } catch (err) {
-        setCompactStatus('Error occurred');
-        showOutsideError('လုပ်ဆောင်နေစဉ် ချိတ်ဆက်မှု သို့မဟုတ် စာတန်းပြင်ဆင်မှု အမှားဖြစ်ပွားပါသည်။');
+        setCompactStatus('Error');
+        showOutsideError('AI pipeline သို့မဟုတ် endpoint ချိတ်ဆက်မှု အမှားဖြစ်ပွားပါသည်။');
       }
     }
 
