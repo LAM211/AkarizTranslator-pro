@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AkarizTranslator-pro</title>
+  <title>AkarizTranslator-pro v1.0.0.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Padauk:wght@400;700&family=Pyidaungsu:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -26,6 +26,8 @@
 
       --sub-font: 'Pyidaungsu', 'Noto Sans Myanmar', sans-serif;
       --sub-size: 17px;
+      --sub-color: #ffffff;
+      --sub-bg-rgb: 5, 8, 13;
       --sub-bg-alpha: 0.65;
       --sub-bottom: 14px;
     }
@@ -60,11 +62,29 @@
     .top-bar {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 10px;
       padding: 6px 2px 10px;
       border-bottom: 1px solid var(--border-subtle);
       position: relative;
       z-index: 20;
+    }
+
+    .top-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .version-tag {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-muted);
+      letter-spacing: 0.3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      flex-shrink: 0;
+      user-select: none;
     }
 
     .menu-btn {
@@ -341,7 +361,6 @@
       flex: 1;
     }
 
-    /* Fixed clean single-row layout without breaking language button */
     .player-top-actions {
       display: flex;
       align-items: center;
@@ -452,6 +471,17 @@
       border: 1px solid var(--border-subtle);
     }
 
+    .video-stage:fullscreen,
+    .video-stage:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      aspect-ratio: auto;
+      border-radius: 0;
+      border: none;
+      background: #000000;
+    }
+
     .video-stage.rotated video {
       transform: rotate(90deg) scale(1.22);
     }
@@ -470,7 +500,7 @@
       right: 8px;
       display: flex;
       gap: 5px;
-      z-index: 6;
+      z-index: 2147483646;
     }
 
     .mini-player-btn {
@@ -491,7 +521,6 @@
       color: #ffffff;
     }
 
-    /* Vertical position controlled by --sub-bottom */
     .subtitle-overlay {
       position: absolute;
       left: 10px;
@@ -500,7 +529,7 @@
       display: none;
       justify-content: center;
       pointer-events: none;
-      z-index: 5;
+      z-index: 2147483647;
       transition: bottom 0.12s ease;
     }
 
@@ -513,8 +542,8 @@
       max-width: 96%;
       padding: 5px 11px;
       border-radius: 9px;
-      background: rgba(5, 8, 13, var(--sub-bg-alpha));
-      color: #f8fafc;
+      background: rgba(var(--sub-bg-rgb), var(--sub-bg-alpha));
+      color: var(--sub-color);
       font-family: var(--sub-font);
       font-size: var(--sub-size);
       text-align: center;
@@ -765,8 +794,11 @@
 
   <div class="app-shell">
     <header class="top-bar">
-      <button type="button" id="menuBtn" class="menu-btn" onclick="toggleDrawer(true)" aria-label="Open Options">≡</button>
-      <div class="brand-title">AkarizTranslator-<span class="pro-gold">pro</span></div>
+      <div class="top-bar-left">
+        <button type="button" id="menuBtn" class="menu-btn" onclick="toggleDrawer(true)" aria-label="Open Options">≡</button>
+        <div class="brand-title">AkarizTranslator-<span class="pro-gold">pro</span></div>
+      </div>
+      <span class="version-tag">1.0.0.1</span>
     </header>
 
     <div class="page-subtitle-bar">
@@ -839,6 +871,28 @@
         </div>
 
         <div class="range-group">
+          <label class="field-label" for="fontColorSelect">စာလုံး အရောင် (Font Color)</label>
+          <select id="fontColorSelect" class="select-control" onchange="applyPlayerSettings()">
+            <option value="#ffffff">အဖြူ (White)</option>
+            <option value="#fde047">အဝါ (Yellow)</option>
+            <option value="#86efac">အစိမ်းနု (Light Green)</option>
+            <option value="#7dd3fc">အပြာနု (Sky Blue)</option>
+            <option value="#fda4af">ပန်းရောင်နု (Soft Pink)</option>
+          </select>
+        </div>
+
+        <div class="range-group">
+          <label class="field-label" for="bgColorSelect">နောက်ခံ အရောင် (Background Color)</label>
+          <select id="bgColorSelect" class="select-control" onchange="applyPlayerSettings()">
+            <option value="5, 8, 13">အမည်းရင့် (Obsidian Black)</option>
+            <option value="15, 23, 42">အပြာရင့် (Dark Slate)</option>
+            <option value="20, 83, 45">အစိမ်းရင့် (Dark Green)</option>
+            <option value="127, 29, 29">အနီရင့် (Dark Red)</option>
+            <option value="88, 28, 135">ခရမ်းရင့် (Dark Purple)</option>
+          </select>
+        </div>
+
+        <div class="range-group">
           <div class="range-header">
             <span>Background Opacity (မှိန် / ဖျော့)</span>
             <span id="bgOpacityVal">65%</span>
@@ -879,7 +933,7 @@
             id="subPosSlider"
             type="range"
             min="6"
-            max="150"
+            max="180"
             step="2"
             value="14"
             class="range-slider"
@@ -892,7 +946,7 @@
       <div id="playerSettingSaveStatus" class="status-chip"></div>
     </section>
 
-    <!-- PAGE 3: AI PIPELINE (2 Stages Only: Groq Whisper + Gemini Final Subtitle, Voice Gender Removed) -->
+    <!-- PAGE 3: AI PIPELINE (2 Stages Only: Groq Whisper + Gemini Final Subtitle) -->
     <section id="page-ai-pipeline" class="page-view">
       <div id="aiStagesContainer"></div>
       <button type="button" class="btn btn-save" onclick="saveAllSettings()">Save AI Pipeline</button>
@@ -933,7 +987,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'akariz_translator_pro_v8_clean';
+    const STORAGE_KEY = 'akariz_translator_pro_v1_0_0_1';
     const DEFAULT_EXTRACTOR_URL = 'https://tiktok-extractor.onrender.com/extract';
 
     const GEMINI_TRANSLATE_MODELS = [
@@ -996,6 +1050,8 @@
     let state = {
       targetLang: 'Burmese',
       fontFamily: "'Pyidaungsu', 'Noto Sans Myanmar', sans-serif",
+      fontColor: '#ffffff',
+      bgColorRgb: '5, 8, 13',
       bgOpacity: 65,
       fontSize: 17,
       subBottom: 14,
@@ -1346,18 +1402,24 @@
 
     function applyPlayerSettings() {
       const fontSelect = document.getElementById('myanmarFontSelect');
+      const fontColorSelect = document.getElementById('fontColorSelect');
+      const bgColorSelect = document.getElementById('bgColorSelect');
       const opacitySlider = document.getElementById('bgOpacitySlider');
       const sizeSlider = document.getElementById('fontSizeSlider');
       const posSlider = document.getElementById('subPosSlider');
       if (!fontSelect || !opacitySlider || !sizeSlider) return;
 
       state.fontFamily = fontSelect.value;
+      state.fontColor = fontColorSelect ? fontColorSelect.value : '#ffffff';
+      state.bgColorRgb = bgColorSelect ? bgColorSelect.value : '5, 8, 13';
       state.bgOpacity = Number(opacitySlider.value);
       state.fontSize = Number(sizeSlider.value);
       state.subBottom = posSlider ? Number(posSlider.value) : 14;
 
       const alpha = (state.bgOpacity / 100).toFixed(2);
       document.documentElement.style.setProperty('--sub-font', state.fontFamily);
+      document.documentElement.style.setProperty('--sub-color', state.fontColor);
+      document.documentElement.style.setProperty('--sub-bg-rgb', state.bgColorRgb);
       document.documentElement.style.setProperty('--sub-bg-alpha', alpha);
       document.documentElement.style.setProperty('--sub-size', `${state.fontSize}px`);
       document.documentElement.style.setProperty('--sub-bottom', `${state.subBottom}px`);
@@ -1411,6 +1473,8 @@
       const ck = document.getElementById('cookiesInput');
       const ep = document.getElementById('extractorEndpointInput');
       const mf = document.getElementById('myanmarFontSelect');
+      const fc = document.getElementById('fontColorSelect');
+      const bc = document.getElementById('bgColorSelect');
       const bo = document.getElementById('bgOpacitySlider');
       const fs = document.getElementById('fontSizeSlider');
       const sp = document.getElementById('subPosSlider');
@@ -1418,6 +1482,8 @@
       if (ck) ck.value = state.cookies || '';
       if (ep) ep.value = state.extractorEndpoint || DEFAULT_EXTRACTOR_URL;
       if (mf) mf.value = state.fontFamily;
+      if (fc) fc.value = state.fontColor || '#ffffff';
+      if (bc) bc.value = state.bgColorRgb || '5, 8, 13';
       if (bo) bo.value = state.bgOpacity;
       if (fs) fs.value = state.fontSize;
       if (sp) sp.value = state.subBottom;
@@ -1728,10 +1794,16 @@
 
     function toggleFullView() {
       const stage = document.getElementById('videoStage');
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
       } else if (stage.requestFullscreen) {
         stage.requestFullscreen().catch(() => {});
+      } else if (stage.webkitRequestFullscreen) {
+        stage.webkitRequestFullscreen();
       }
     }
 
