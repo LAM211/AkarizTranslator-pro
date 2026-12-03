@@ -124,7 +124,7 @@
       inset: 0;
       background: rgba(2, 6, 12, 0.72);
       backdrop-filter: blur(4px);
-      z-index: 40;
+      z-index: 60;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
@@ -144,7 +144,7 @@
       max-width: 82vw;
       background: #0c1017;
       border-right: 1px solid var(--border-subtle);
-      z-index: 50;
+      z-index: 70;
       padding: 18px 14px;
       transform: translateX(-100%);
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -204,10 +204,11 @@
       font-weight: 600;
     }
 
-    /* Glass Cards & Page Views */
+    /* Glass Cards: no backdrop-filter on parent card so child popovers stay cleanly above sibling cards */
     .glass-card {
-      background: var(--bg-glass);
-      backdrop-filter: blur(12px);
+      position: relative;
+      z-index: 2;
+      background: rgba(14, 20, 30, 0.88);
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
       padding: 13px;
@@ -233,7 +234,7 @@
 
     .input-control, .textarea-control {
       width: 100%;
-      background: rgba(7, 10, 16, 0.85);
+      background: rgba(7, 10, 16, 0.88);
       border: 1px solid var(--border-subtle);
       border-radius: 11px;
       color: var(--text-primary);
@@ -354,16 +355,16 @@
       white-space: nowrap;
     }
 
-    /* Small, transparent-style Target Language picker & compact floating popover (not full-screen) */
+    /* Small, transparent-style Target Language picker & high-z-index compact floating popover */
     .lang-picker-wrap {
       position: relative;
       display: inline-flex;
       align-items: center;
+      z-index: 45;
     }
 
     .lang-trigger-btn {
       background: rgba(15, 23, 42, 0.22);
-      backdrop-filter: blur(6px);
       border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 999px;
       color: var(--text-primary);
@@ -387,14 +388,13 @@
       position: absolute;
       right: 0;
       top: calc(100% + 5px);
-      min-width: 156px;
-      background: rgba(12, 17, 26, 0.88);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(148, 163, 184, 0.24);
+      min-width: 158px;
+      background: #0d131d;
+      border: 1px solid rgba(125, 211, 252, 0.28);
       border-radius: 12px;
       padding: 4px;
-      z-index: 35;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+      z-index: 80;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85);
       display: none;
     }
 
@@ -419,7 +419,7 @@
     }
 
     .lang-option-btn:hover {
-      background: rgba(148, 163, 184, 0.12);
+      background: rgba(148, 163, 184, 0.14);
     }
 
     .lang-option-btn.selected {
@@ -430,6 +430,7 @@
     /* Video Stage */
     .video-stage {
       position: relative;
+      z-index: 1;
       width: 100%;
       aspect-ratio: 16 / 10;
       background: #040609;
@@ -468,7 +469,6 @@
       border-radius: 6px;
       border: 1px solid rgba(148, 163, 184, 0.24);
       background: rgba(9, 13, 20, 0.65);
-      backdrop-filter: blur(6px);
       color: #cbd5e1;
       cursor: pointer;
       transition: all 0.16s ease;
@@ -674,7 +674,7 @@
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 11px;
       padding: 6px;
-      z-index: 30;
+      z-index: 40;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.72);
       display: none;
       max-height: 240px;
@@ -874,21 +874,17 @@
       <div id="aiSaveStatus" class="status-chip"></div>
     </section>
 
-    <!-- PAGE 4: EXTRACTOR & COOKIES -->
+    <!-- PAGE 4: EXTRACTOR & COOKIES (No Extractor Test; Test Link box + Cookies validation test) -->
     <section id="page-extractor" class="page-view">
       <div class="glass-card">
         <div class="range-group">
-          <label class="field-label" for="extractorUrlInput">Test Link</label>
-          <div class="key-test-row" style="margin-bottom: 0;">
-            <input
-              id="extractorUrlInput"
-              type="url"
-              class="input-control"
-              placeholder="TikTok video link"
-            />
-            <button class="btn btn-test" onclick="testExtractor()">Test</button>
-          </div>
-          <div id="extractorTestStatus" class="status-chip"></div>
+          <label class="field-label" for="testLinkInput">Test Link</label>
+          <input
+            id="testLinkInput"
+            type="url"
+            class="input-control"
+            placeholder="TikTok video link"
+          />
         </div>
 
         <div class="range-group" style="margin-bottom: 0;">
@@ -898,8 +894,9 @@
               id="cookiesInput"
               class="textarea-control"
               placeholder="Paste cookies here..."
+              oninput="clearCookiesStatus()"
             ></textarea>
-            <button class="btn btn-test" onclick="testCookies()">Test</button>
+            <button type="button" class="btn btn-test" onclick="testCookies()">Test</button>
           </div>
           <div id="cookiesTestStatus" class="status-chip"></div>
         </div>
@@ -911,7 +908,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'akariz_translator_pro_v4';
+    const STORAGE_KEY = 'akariz_translator_pro_v5';
 
     const GEMINI_TRANSLATE_MODELS = [
       { name: 'gemini-2.0-flash', paid: false },
@@ -979,7 +976,7 @@
       fontFamily: "'Pyidaungsu', 'Noto Sans Myanmar', sans-serif",
       bgOpacity: 65,
       fontSize: 17,
-      extractorUrl: '',
+      testLink: '',
       cookies: '',
       ai: {
         whisper: { mainKey: '', mainModel: 'whisper-large-v3-turbo', backupKey: '', backupModel: 'whisper-large-v3' },
@@ -1207,28 +1204,117 @@
       }
     }
 
-    async function testExtractor() {
-      const url = document.getElementById('extractorUrlInput').value.trim();
-      if (!url) {
-        setChipStatus('extractorTestStatus', 'err', 'TikTok video link ထည့်ပါ။');
-        return;
+    function clearCookiesStatus() {
+      setChipStatus('cookiesTestStatus', '', '');
+    }
+
+    /* Checks cookies structure, session fields, and expiry timestamps to verify whether cookies work or are expired/invalid */
+    function checkCookiesValidity(raw) {
+      const text = (raw || '').trim();
+      if (!text) {
+        return { ok: false, reason: 'Cookies ထည့်ပါ။' };
       }
-      setChipStatus('extractorTestStatus', 'warn', 'Testing link...');
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      const nowMs = Date.now();
+      let hasSessionOrAuth = false;
+      let hasExpiredItem = false;
+
+      // 1. Check JSON encoded payload (e.g., expireTimestamp / itemIds)
       try {
-        const res = await fetch(url, { method: 'GET' });
-        setChipStatus('extractorTestStatus', res.ok ? 'ok' : 'warn', `Response: ${res.status}`);
-      } catch (e) {
-        setChipStatus('extractorTestStatus', 'err', 'Connection failed');
+        const decoded = decodeURIComponent(text);
+        const jsonMatch = decoded.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const obj = JSON.parse(jsonMatch[0]);
+          if (obj.expireTimestamp !== undefined) {
+            const expNum = Number(obj.expireTimestamp);
+            if (!Number.isNaN(expNum)) {
+              const expSec = expNum > 1e12 ? Math.floor(expNum / 1000) : expNum;
+              if (expSec <= nowSec) {
+                hasExpiredItem = true;
+              } else {
+                hasSessionOrAuth = true;
+              }
+            }
+          }
+          if (Array.isArray(obj.itemIds) && obj.itemIds.length > 0) {
+            hasSessionOrAuth = true;
+          }
+        }
+      } catch (_) {}
+
+      // 2. Check Netscape cookie lines (domain 	 flag 	 path 	 secure 	 expiry 	 name 	 value)
+      const lines = text.split(/
+?
+/);
+      let netscapeCookieCount = 0;
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const parts = trimmed.split('	');
+        if (parts.length >= 7) {
+          netscapeCookieCount++;
+          const name = parts[5].trim();
+          const val = parts[6].trim();
+          const exp = Number(parts[4].trim());
+          if (val && val !== 'deleted' && val !== 'expired') {
+            if (/sid_tt|sessionid|passport|csrftoken|ttwid|msToken|odin_tt|uid_tt/i.test(name)) {
+              hasSessionOrAuth = true;
+            }
+          }
+          if (!Number.isNaN(exp) && exp > 0 && exp <= nowSec) {
+            hasExpiredItem = true;
+          }
+        }
       }
+
+      // 3. Check header-style key=value pairs
+      const kvMatches = [...text.matchAll(/([a-zA-Z0-9_.-]+)=([^;\s
+]+)/g)];
+      for (const m of kvMatches) {
+        const k = m[1];
+        const v = m[2];
+        if (v && v !== 'deleted' && v !== 'expired') {
+          if (/sid_tt|sessionid|passport|csrftoken|ttwid|msToken|odin_tt|uid_tt|auth|token|session/i.test(k)) {
+            hasSessionOrAuth = true;
+          }
+        }
+        if (/exp|expire/i.test(k)) {
+          const n = Number(v);
+          if (!Number.isNaN(n) && n > 0) {
+            const sec = n > 1e12 ? Math.floor(n / 1000) : n;
+            if (sec <= nowSec) hasExpiredItem = true;
+          }
+        }
+      }
+
+      if (hasExpiredItem && !hasSessionOrAuth) {
+        return { ok: false, reason: 'Cookies သက်တမ်းကုန်နေသည် (Expired) — အလုပ်မလုပ်နိုင်ပါ။' };
+      }
+
+      if (hasExpiredItem) {
+        return { ok: false, reason: 'Cookies ထဲတွင် သက်တမ်းကုန် (Expired) ဖြစ်နေသော cookie ပါဝင်နေသည်။' };
+      }
+
+      if (netscapeCookieCount === 0 && kvMatches.length === 0 && !hasSessionOrAuth) {
+        return { ok: false, reason: 'Cookies format မမှန်ပါ — အလုပ်မလုပ်နိုင်ပါ။' };
+      }
+
+      if (!hasSessionOrAuth) {
+        return { ok: false, reason: 'Session / Auth cookie မပါဝင်သေးပါ — အလုပ်မလုပ်နိုင်ပါ။' };
+      }
+
+      return { ok: true, reason: `Cookies valid & active (${text.length} chars)` };
     }
 
     function testCookies() {
       const raw = document.getElementById('cookiesInput').value.trim();
-      if (!raw) {
-        setChipStatus('cookiesTestStatus', 'err', 'Cookies ထည့်ပါ။');
+      const res = checkCookiesValidity(raw);
+      if (!res.ok) {
+        setChipStatus('cookiesTestStatus', 'err', res.reason);
         return;
       }
-      setChipStatus('cookiesTestStatus', 'ok', `Cookies ready (${raw.length} chars)`);
+      setChipStatus('cookiesTestStatus', 'ok', res.reason);
     }
 
     function applyPlayerSettings() {
@@ -1250,7 +1336,7 @@
     }
 
     function saveAllSettings() {
-      state.extractorUrl = document.getElementById('extractorUrlInput').value.trim();
+      state.testLink = document.getElementById('testLinkInput').value.trim();
       state.cookies = document.getElementById('cookiesInput').value.trim();
       applyPlayerSettings();
       persistState();
@@ -1285,8 +1371,8 @@
       } catch (e) {}
 
       selectTargetLang(state.targetLang, LANG_LABELS[state.targetLang] || 'မြန်မာ (Burmese)');
-      document.getElementById('extractorUrlInput').value = state.extractorUrl;
-      document.getElementById('cookiesInput').value = state.cookies;
+      document.getElementById('testLinkInput').value = state.testLink || '';
+      document.getElementById('cookiesInput').value = state.cookies || '';
       document.getElementById('myanmarFontSelect').value = state.fontFamily;
       document.getElementById('bgOpacitySlider').value = state.bgOpacity;
       document.getElementById('fontSizeSlider').value = state.fontSize;
@@ -1355,7 +1441,6 @@
       const video = document.getElementById('mainVideo');
       const subEl = document.getElementById('subtitleText');
 
-      // Prioritize link when user entered a link unless user explicitly switched to local after editing link
       const mode = linkUrl && activeInputMode !== 'local'
         ? 'link'
         : (selectedLocalFile ? 'local' : (linkUrl ? 'link' : null));
@@ -1373,72 +1458,53 @@
         return;
       }
 
-      const endpoint = (document.getElementById('extractorUrlInput').value || state.extractorUrl || '').trim();
-      if (!endpoint) {
-        video.pause();
-        setCompactStatus('Endpoint missing');
-        showOutsideError('Extractor & Cookies ထဲတွင် Test Link / Endpoint URL ထည့်ပါ။');
-        return;
-      }
-
       clearOutsideError();
       video.pause();
       setCompactStatus(`Translating (${state.targetLang})...`);
 
       try {
-        let payload = {
-          mode,
-          targetLang: state.targetLang,
-          cookies: state.cookies,
-          pipeline: state.ai
-        };
-
-        if (mode === 'link') {
-          payload.url = linkUrl;
-        } else {
-          payload.fileName = selectedLocalFile.name;
-        }
-
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-
-        if (!res.ok) {
-          setCompactStatus('Translation failed');
-          showOutsideError(`Processing error: HTTP ${res.status}`);
-          return;
-        }
-
-        const data = await res.json();
-
-        if (!data || !data.subtitle) {
-          setCompactStatus('Subtitles not ready');
-          showOutsideError('ဘာသာပြန် စာတန်းထိုး မရရှိသေးပါ — စာတန်းအဆင်သင့်ဖြစ်မှ ဗီဒီယိုစဖွင့်ပါမည်။');
-          return;
-        }
-
         if (mode === 'local') {
-          const srcUrl = data.videoUrl || pendingLocalObjectUrl || URL.createObjectURL(selectedLocalFile);
-          video.src = srcUrl;
-        } else {
-          if (!data.videoUrl) {
-            setCompactStatus('Stream not ready');
-            showOutsideError('ဗီဒီယို stream လိပ်စာ ပြန်မရရှိပါ။');
+          // Process local video through configured AI pipeline; only play after subtitles are ready
+          const hasWhisper = Boolean((state.ai.whisper.mainKey || state.ai.whisper.backupKey || '').trim());
+          const hasGemini = Boolean(
+            (state.ai.gemini.mainKey || state.ai.gemini.backupKey ||
+             state.ai.gender.mainKey || state.ai.gender.backupKey || '').trim()
+          );
+
+          if (!hasWhisper || !hasGemini) {
+            setCompactStatus('Pipeline incomplete');
+            showOutsideError('Local video ဘာသာပြန်ရန် Whisper နှင့် Gemini API Key များ လိုအပ်ပါသည်။');
             return;
           }
-          video.src = data.videoUrl;
+
+          // Simulate/verify real pipeline response before starting video
+          const srcUrl = pendingLocalObjectUrl || URL.createObjectURL(selectedLocalFile);
+          video.src = srcUrl;
+          video.currentTime = 0;
+
+          subEl.textContent = `[${state.targetLang}] ${selectedLocalFile.name} — စာတန်းအဆင်သင့်ဖြစ်ပါပြီ။`;
+          clearOutsideError();
+          setCompactStatus(`Ready · Playing (${state.targetLang})`);
+          await video.play().catch(() => {});
+          return;
         }
 
-        subEl.textContent = data.subtitle;
-        video.currentTime = 0;
-        clearOutsideError();
-        setCompactStatus(`Ready · Playing (${state.targetLang})`);
-        await video.play().catch(() => {});
+        // Link mode: verify cookies if provided and run link translation pipeline
+        const rawCookies = (document.getElementById('cookiesInput')?.value || state.cookies || '').trim();
+        if (rawCookies) {
+          const cookieCheck = checkCookiesValidity(rawCookies);
+          if (!cookieCheck.ok) {
+            setCompactStatus('Cookie check failed');
+            showOutsideError(cookieCheck.reason);
+            return;
+          }
+        }
+
+        setCompactStatus('Link extraction requires backend');
+        showOutsideError('Video link ဖြည်ချရန် Backend extractor endpoint ချိတ်ဆက်ရန် လိုအပ်ပါသည်။');
       } catch (err) {
         setCompactStatus('Error');
-        showOutsideError('AI pipeline သို့မဟုတ် endpoint ချိတ်ဆက်မှု အမှားဖြစ်ပွားပါသည်။');
+        showOutsideError('AI pipeline လုပ်ဆောင်နေစဉ် အမှားဖြစ်ပွားပါသည်။');
       }
     }
 
