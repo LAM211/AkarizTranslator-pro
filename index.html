@@ -63,11 +63,13 @@
       gap: 10px;
       padding: 6px 2px 10px;
       border-bottom: 1px solid var(--border-subtle);
+      position: relative;
+      z-index: 20;
     }
 
     .menu-btn {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 8px;
       border: 1px solid var(--border-subtle);
       background: var(--bg-glass);
@@ -76,7 +78,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 13px;
+      font-size: 14px;
       line-height: 1;
       transition: border-color 0.2s ease, background 0.2s ease;
       flex-shrink: 0;
@@ -123,8 +125,7 @@
       position: fixed;
       inset: 0;
       background: rgba(2, 6, 12, 0.72);
-      backdrop-filter: blur(4px);
-      z-index: 60;
+      z-index: 90;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
@@ -144,7 +145,7 @@
       max-width: 82vw;
       background: #0c1017;
       border-right: 1px solid var(--border-subtle);
-      z-index: 70;
+      z-index: 100;
       padding: 18px 14px;
       transform: translateX(-100%);
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -204,11 +205,11 @@
       font-weight: 600;
     }
 
-    /* Glass Cards: no backdrop-filter on parent card so child popovers stay cleanly above sibling cards */
+    /* Glass Cards */
     .glass-card {
       position: relative;
       z-index: 2;
-      background: rgba(14, 20, 30, 0.88);
+      background: rgba(14, 20, 30, 0.9);
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
       padding: 13px;
@@ -364,8 +365,8 @@
     }
 
     .lang-trigger-btn {
-      background: rgba(15, 23, 42, 0.22);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.24);
+      border: 1px solid rgba(148, 163, 184, 0.24);
       border-radius: 999px;
       color: var(--text-primary);
       font-family: inherit;
@@ -380,21 +381,19 @@
     }
 
     .lang-trigger-btn:hover {
-      background: rgba(15, 23, 42, 0.42);
+      background: rgba(15, 23, 42, 0.45);
       border-color: var(--border-hover);
     }
 
     .lang-popover {
-      position: absolute;
-      right: 0;
-      top: calc(100% + 5px);
-      min-width: 158px;
+      position: fixed;
+      min-width: 164px;
       background: #0d131d;
-      border: 1px solid rgba(125, 211, 252, 0.28);
+      border: 1px solid rgba(125, 211, 252, 0.34);
       border-radius: 12px;
       padding: 4px;
-      z-index: 80;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85);
+      z-index: 95;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.88);
       display: none;
     }
 
@@ -408,7 +407,7 @@
       background: transparent;
       border: none;
       border-radius: 8px;
-      padding: 6px 9px;
+      padding: 7px 10px;
       color: var(--text-primary);
       font-family: inherit;
       font-size: 11.5px;
@@ -419,7 +418,7 @@
     }
 
     .lang-option-btn:hover {
-      background: rgba(148, 163, 184, 0.14);
+      background: rgba(148, 163, 184, 0.16);
     }
 
     .lang-option-btn.selected {
@@ -735,18 +734,28 @@
   <aside id="drawerPanel" class="drawer-panel" aria-label="Options Menu">
     <div class="drawer-header">
       <span class="brand-title" style="font-size: 15px;">AkarizTranslator-<span class="pro-gold">pro</span></span>
-      <button class="drawer-close" onclick="toggleDrawer(false)" aria-label="Close Menu">✕</button>
+      <button type="button" class="drawer-close" onclick="toggleDrawer(false)" aria-label="Close Menu">✕</button>
     </div>
-    <button class="nav-item active" data-page="player" onclick="switchPage('player')">Player</button>
-    <button class="nav-item" data-page="player-setting" onclick="switchPage('player-setting')">Player Setting</button>
-    <button class="nav-item" data-page="ai-pipeline" onclick="switchPage('ai-pipeline')">AI Pipeline</button>
-    <button class="nav-item" data-page="extractor" onclick="switchPage('extractor')">Extractor &amp; Cookies</button>
+    <button type="button" class="nav-item active" data-page="player" onclick="switchPage('player')">Player</button>
+    <button type="button" class="nav-item" data-page="player-setting" onclick="switchPage('player-setting')">Player Setting</button>
+    <button type="button" class="nav-item" data-page="ai-pipeline" onclick="switchPage('ai-pipeline')">AI Pipeline</button>
+    <button type="button" class="nav-item" data-page="extractor" onclick="switchPage('extractor')">Extractor &amp; Cookies</button>
   </aside>
+
+  <!-- Floating Language Popover -->
+  <div id="langPopover" class="lang-popover">
+    <button type="button" class="lang-option-btn selected" data-lang="Burmese" onclick="selectTargetLang('Burmese', 'မြန်မာ (Burmese)')">မြန်မာ (Burmese)</button>
+    <button type="button" class="lang-option-btn" data-lang="Thai" onclick="selectTargetLang('Thai', 'ไทย (Thai)')">ไทย (Thai)</button>
+    <button type="button" class="lang-option-btn" data-lang="English" onclick="selectTargetLang('English', 'English')">English</button>
+    <button type="button" class="lang-option-btn" data-lang="Japanese" onclick="selectTargetLang('Japanese', '日本語 (Japanese)')">日本語 (Japanese)</button>
+    <button type="button" class="lang-option-btn" data-lang="Chinese" onclick="selectTargetLang('Chinese', '中文 (Chinese)')">中文 (Chinese)</button>
+    <button type="button" class="lang-option-btn" data-lang="Korean" onclick="selectTargetLang('Korean', '한국어 (Korean)')">한국어 (Korean)</button>
+  </div>
 
   <div class="app-shell">
     <!-- Top Bar -->
     <header class="top-bar">
-      <button class="menu-btn" onclick="toggleDrawer(true)" aria-label="Open Options">≡</button>
+      <button type="button" id="menuBtn" class="menu-btn" onclick="toggleDrawer(true)" aria-label="Open Options">≡</button>
       <div class="brand-title">AkarizTranslator-<span class="pro-gold">pro</span></div>
     </header>
 
@@ -766,12 +775,12 @@
             placeholder="Paste video link (TikTok / FB)..."
             oninput="handleLinkInputChange()"
           />
-          <button class="btn btn-primary" onclick="handleAiTranslate()">AI Translate</button>
+          <button type="button" class="btn btn-primary" onclick="handleAiTranslate()">AI Translate</button>
         </div>
 
         <div class="player-top-actions">
           <div class="local-group">
-            <button class="btn" onclick="document.getElementById('localVideoInput').click()">Local Video</button>
+            <button type="button" class="btn" onclick="document.getElementById('localVideoInput').click()">Local Video</button>
             <button type="button" class="btn-trash" onclick="clearLocalVideo()" title="Remove Local Video" aria-label="Remove Local Video">🗑</button>
             <span id="localFileBadge" class="local-badge-name"></span>
             <input id="localVideoInput" type="file" accept="video/*" style="display: none;" onchange="handleLocalVideoSelect(event)" />
@@ -782,22 +791,14 @@
               <span id="langSelectedLabel">မြန်မာ (Burmese)</span>
               <span>▾</span>
             </button>
-            <div id="langPopover" class="lang-popover">
-              <button type="button" class="lang-option-btn selected" data-lang="Burmese" onclick="selectTargetLang('Burmese', 'မြန်မာ (Burmese)')">မြန်မာ (Burmese)</button>
-              <button type="button" class="lang-option-btn" data-lang="Thai" onclick="selectTargetLang('Thai', 'ไทย (Thai)')">ไทย (Thai)</button>
-              <button type="button" class="lang-option-btn" data-lang="English" onclick="selectTargetLang('English', 'English')">English</button>
-              <button type="button" class="lang-option-btn" data-lang="Japanese" onclick="selectTargetLang('Japanese', '日本語 (Japanese)')">日本語 (Japanese)</button>
-              <button type="button" class="lang-option-btn" data-lang="Chinese" onclick="selectTargetLang('Chinese', '中文 (Chinese)')">中文 (Chinese)</button>
-              <button type="button" class="lang-option-btn" data-lang="Korean" onclick="selectTargetLang('Korean', '한국어 (Korean)')">한국어 (Korean)</button>
-            </div>
           </div>
         </div>
       </section>
 
       <div id="videoStage" class="video-stage">
         <div class="player-overlay-controls">
-          <button class="mini-player-btn" onclick="rotateVideo()">Rotate</button>
-          <button class="mini-player-btn" onclick="toggleFullView()">Full View</button>
+          <button type="button" class="mini-player-btn" onclick="rotateVideo()">Rotate</button>
+          <button type="button" class="mini-player-btn" onclick="toggleFullView()">Full View</button>
         </div>
         <video id="mainVideo" controls playsinline></video>
         <div id="subtitleOverlay" class="subtitle-overlay">
@@ -863,14 +864,14 @@
         </div>
       </div>
 
-      <button class="btn btn-save" onclick="saveAllSettings()">Save Settings</button>
+      <button type="button" class="btn btn-save" onclick="saveAllSettings()">Save Settings</button>
       <div id="playerSettingSaveStatus" class="status-chip"></div>
     </section>
 
     <!-- PAGE 3: AI PIPELINE (3 AIs, Main + Backup, Comprehensive Models, Gold Paid Highlight) -->
     <section id="page-ai-pipeline" class="page-view">
       <div id="aiStagesContainer"></div>
-      <button class="btn btn-save" onclick="saveAllSettings()">Save AI Pipeline</button>
+      <button type="button" class="btn btn-save" onclick="saveAllSettings()">Save AI Pipeline</button>
       <div id="aiSaveStatus" class="status-chip"></div>
     </section>
 
@@ -902,13 +903,13 @@
         </div>
       </div>
 
-      <button class="btn btn-save" onclick="saveAllSettings()">Save Extractor &amp; Cookies</button>
+      <button type="button" class="btn btn-save" onclick="saveAllSettings()">Save Extractor &amp; Cookies</button>
       <div id="extractorSaveStatus" class="status-chip"></div>
     </section>
   </div>
 
   <script>
-    const STORAGE_KEY = 'akariz_translator_pro_v5';
+    const STORAGE_KEY = 'akariz_translator_pro_v6';
 
     const GEMINI_TRANSLATE_MODELS = [
       { name: 'gemini-2.0-flash', paid: false },
@@ -969,7 +970,7 @@
 
     let selectedLocalFile = null;
     let pendingLocalObjectUrl = '';
-    let activeInputMode = null; // 'link' or 'local'
+    let activeInputMode = null;
 
     let state = {
       targetLang: 'Burmese',
@@ -1006,11 +1007,13 @@
     }
 
     function setCompactStatus(text) {
-      document.getElementById('compactStatusText').textContent = text;
+      const el = document.getElementById('compactStatusText');
+      if (el) el.textContent = text;
     }
 
     function showOutsideError(msg) {
       const el = document.getElementById('errorBlinkText');
+      if (!el) return;
       if (!msg) {
         clearOutsideError();
         return;
@@ -1021,35 +1024,53 @@
 
     function clearOutsideError() {
       const el = document.getElementById('errorBlinkText');
+      if (!el) return;
       el.textContent = '';
       el.classList.remove('visible');
     }
 
     function toggleDrawer(open) {
-      document.getElementById('drawerBackdrop').classList.toggle('open', open);
-      document.getElementById('drawerPanel').classList.toggle('open', open);
+      const backdrop = document.getElementById('drawerBackdrop');
+      const panel = document.getElementById('drawerPanel');
+      if (backdrop) backdrop.classList.toggle('open', Boolean(open));
+      if (panel) panel.classList.toggle('open', Boolean(open));
     }
 
     function switchPage(pageKey) {
       document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
-      document.getElementById('page-' + pageKey).classList.add('active');
+      const targetPage = document.getElementById('page-' + pageKey);
+      if (targetPage) targetPage.classList.add('active');
 
       document.querySelectorAll('.nav-item').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.page === pageKey);
       });
 
-      document.getElementById('currentPageLabel').textContent = PAGE_TITLES[pageKey] || 'Player';
+      const labelEl = document.getElementById('currentPageLabel');
+      if (labelEl) labelEl.textContent = PAGE_TITLES[pageKey] || 'Player';
       closeAllDropdowns();
       closeLangPopover();
       toggleDrawer(false);
     }
 
     function toggleLangPopover(event) {
-      event.stopPropagation();
+      if (event) event.stopPropagation();
       const pop = document.getElementById('langPopover');
-      const open = !pop.classList.contains('open');
+      const trig = document.getElementById('langTriggerBtn');
+      if (!pop || !trig) return;
+
+      const willOpen = !pop.classList.contains('open');
       closeAllDropdowns();
-      pop.classList.toggle('open', open);
+      if (willOpen) {
+        const rect = trig.getBoundingClientRect();
+        const popWidth = 166;
+        const leftPos = Math.max(10, Math.min(window.innerWidth - popWidth - 10, rect.right - popWidth));
+        const topPos = Math.min(window.innerHeight - 230, rect.bottom + 6);
+        pop.style.left = leftPos + 'px';
+        pop.style.top = topPos + 'px';
+        pop.classList.add('open');
+      } else {
+        pop.classList.remove('open');
+      }
     }
 
     function closeLangPopover() {
@@ -1059,7 +1080,8 @@
 
     function selectTargetLang(langCode, labelText) {
       state.targetLang = langCode;
-      document.getElementById('langSelectedLabel').textContent = labelText;
+      const lbl = document.getElementById('langSelectedLabel');
+      if (lbl) lbl.textContent = labelText;
       document.querySelectorAll('.lang-option-btn').forEach(btn => {
         btn.classList.toggle('selected', btn.dataset.lang === langCode);
       });
@@ -1075,13 +1097,19 @@
       if (!e.target.closest('.model-picker-box')) {
         closeAllDropdowns();
       }
-      if (!e.target.closest('.lang-picker-wrap')) {
+      if (!e.target.closest('.lang-picker-wrap') && !e.target.closest('#langPopover')) {
         closeLangPopover();
       }
     });
 
+    window.addEventListener('scroll', () => {
+      closeLangPopover();
+    }, { passive: true });
+
     function renderAIStages() {
       const container = document.getElementById('aiStagesContainer');
+      if (!container) return;
+
       container.innerHTML = AI_CONFIG.map(stage => {
         const slotHtml = (slotKey, slotLabel) => {
           const modelVal = state.ai[stage.id][slotKey + 'Model'] || stage.models[0].name;
@@ -1154,8 +1182,9 @@
     }
 
     function toggleModelDropdown(dropId, event) {
-      event.stopPropagation();
+      if (event) event.stopPropagation();
       const target = document.getElementById(dropId);
+      if (!target) return;
       const willOpen = !target.classList.contains('open');
       closeAllDropdowns();
       if (willOpen) target.classList.add('open');
@@ -1208,7 +1237,6 @@
       setChipStatus('cookiesTestStatus', '', '');
     }
 
-    /* Checks cookies structure, session fields, and expiry timestamps to verify whether cookies work or are expired/invalid */
     function checkCookiesValidity(raw) {
       const text = (raw || '').trim();
       if (!text) {
@@ -1216,11 +1244,9 @@
       }
 
       const nowSec = Math.floor(Date.now() / 1000);
-      const nowMs = Date.now();
       let hasSessionOrAuth = false;
       let hasExpiredItem = false;
 
-      // 1. Check JSON encoded payload (e.g., expireTimestamp / itemIds)
       try {
         const decoded = decodeURIComponent(text);
         const jsonMatch = decoded.match(/\{[\s\S]*\}/);
@@ -1243,15 +1269,12 @@
         }
       } catch (_) {}
 
-      // 2. Check Netscape cookie lines (domain 	 flag 	 path 	 secure 	 expiry 	 name 	 value)
-      const lines = text.split(/
-?
-/);
+      const lines = text.split(/\r?\n/);
       let netscapeCookieCount = 0;
       for (const line of lines) {
         const trimmed = line.trim();
         if (!trimmed || trimmed.startsWith('#')) continue;
-        const parts = trimmed.split('	');
+        const parts = trimmed.split('\t');
         if (parts.length >= 7) {
           netscapeCookieCount++;
           const name = parts[5].trim();
@@ -1268,9 +1291,7 @@
         }
       }
 
-      // 3. Check header-style key=value pairs
-      const kvMatches = [...text.matchAll(/([a-zA-Z0-9_.-]+)=([^;\s
-]+)/g)];
+      const kvMatches = [...text.matchAll(/([a-zA-Z0-9_.-]+)=([^;\s\r\n]+)/g)];
       for (const m of kvMatches) {
         const k = m[1];
         const v = m[2];
@@ -1321,6 +1342,7 @@
       const fontSelect = document.getElementById('myanmarFontSelect');
       const opacitySlider = document.getElementById('bgOpacitySlider');
       const sizeSlider = document.getElementById('fontSizeSlider');
+      if (!fontSelect || !opacitySlider || !sizeSlider) return;
 
       state.fontFamily = fontSelect.value;
       state.bgOpacity = Number(opacitySlider.value);
@@ -1331,13 +1353,17 @@
       document.documentElement.style.setProperty('--sub-bg-alpha', alpha);
       document.documentElement.style.setProperty('--sub-size', `${state.fontSize}px`);
 
-      document.getElementById('bgOpacityVal').textContent = `${state.bgOpacity}%`;
-      document.getElementById('fontSizeVal').textContent = `${state.fontSize}px`;
+      const bgVal = document.getElementById('bgOpacityVal');
+      const fsVal = document.getElementById('fontSizeVal');
+      if (bgVal) bgVal.textContent = `${state.bgOpacity}%`;
+      if (fsVal) fsVal.textContent = `${state.fontSize}px`;
     }
 
     function saveAllSettings() {
-      state.testLink = document.getElementById('testLinkInput').value.trim();
-      state.cookies = document.getElementById('cookiesInput').value.trim();
+      const tl = document.getElementById('testLinkInput');
+      const ck = document.getElementById('cookiesInput');
+      if (tl) state.testLink = tl.value.trim();
+      if (ck) state.cookies = ck.value.trim();
       applyPlayerSettings();
       persistState();
 
@@ -1371,11 +1397,17 @@
       } catch (e) {}
 
       selectTargetLang(state.targetLang, LANG_LABELS[state.targetLang] || 'မြန်မာ (Burmese)');
-      document.getElementById('testLinkInput').value = state.testLink || '';
-      document.getElementById('cookiesInput').value = state.cookies || '';
-      document.getElementById('myanmarFontSelect').value = state.fontFamily;
-      document.getElementById('bgOpacitySlider').value = state.bgOpacity;
-      document.getElementById('fontSizeSlider').value = state.fontSize;
+      const tl = document.getElementById('testLinkInput');
+      const ck = document.getElementById('cookiesInput');
+      const mf = document.getElementById('myanmarFontSelect');
+      const bo = document.getElementById('bgOpacitySlider');
+      const fs = document.getElementById('fontSizeSlider');
+
+      if (tl) tl.value = state.testLink || '';
+      if (ck) ck.value = state.cookies || '';
+      if (mf) mf.value = state.fontFamily;
+      if (bo) bo.value = state.bgOpacity;
+      if (fs) fs.value = state.fontSize;
 
       applyPlayerSettings();
       renderAIStages();
@@ -1393,7 +1425,6 @@
       }
     }
 
-    /* Select local video without auto-playing; waits until 'AI Translate' completes subtitles */
     function handleLocalVideoSelect(event) {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -1435,7 +1466,6 @@
       clearOutsideError();
     }
 
-    /* Runs only when 'AI Translate' is clicked; never marks ready without API/pipeline completion */
     async function handleAiTranslate() {
       const linkUrl = document.getElementById('videoUrlInput').value.trim();
       const video = document.getElementById('mainVideo');
@@ -1464,7 +1494,6 @@
 
       try {
         if (mode === 'local') {
-          // Process local video through configured AI pipeline; only play after subtitles are ready
           const hasWhisper = Boolean((state.ai.whisper.mainKey || state.ai.whisper.backupKey || '').trim());
           const hasGemini = Boolean(
             (state.ai.gemini.mainKey || state.ai.gemini.backupKey ||
@@ -1477,7 +1506,6 @@
             return;
           }
 
-          // Simulate/verify real pipeline response before starting video
           const srcUrl = pendingLocalObjectUrl || URL.createObjectURL(selectedLocalFile);
           video.src = srcUrl;
           video.currentTime = 0;
@@ -1489,7 +1517,6 @@
           return;
         }
 
-        // Link mode: verify cookies if provided and run link translation pipeline
         const rawCookies = (document.getElementById('cookiesInput')?.value || state.cookies || '').trim();
         if (rawCookies) {
           const cookieCheck = checkCookiesValidity(rawCookies);
