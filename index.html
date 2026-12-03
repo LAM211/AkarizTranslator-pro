@@ -1451,6 +1451,117 @@
       clearOutsideError();
     }
 
+    const CLOUDFLARE_EXTRACTOR_URL = 'https://akariz-extractor.laminn238265.workers.dev';
+
+    function pickVideoUrlFromPayload(data) {
+      if (!data) return '';
+      if (typeof data === 'string') {
+        return /^https?:\/\//i.test(data.trim()) ? data.trim() : '';
+      }
+      const candidates = [
+        data.video_url,
+        data.videoUrl,
+        data.play,
+        data.play_url,
+        data.wmplay,
+        data.stream_url,
+        data.streamUrl,
+        data.download_url,
+        data.url,
+        data.data?.video_url,
+        data.data?.videoUrl,
+        data.data?.play,
+        data.data?.play_url,
+        data.data?.wmplay,
+        data.data?.url
+      ];
+      for (const c of candidates) {
+        if (typeof c === 'string' && /^https?:\/\//i.test(c.trim())) {
+          return c.trim();
+        }
+      }
+      return '';
+    }
+
+    async function extractTikTokVideoUrl(targetUrl, rawCookies = '') {
+      const cleanUrl = (targetUrl || '').trim();
+      if (!cleanUrl) return '';
+
+      const cfBase = CLOUDFLARE_EXTRACTOR_URL.replace(/\/+$/, '');
+      const cfAttempts = [
+        {
+          url: cfBase,
+          init: {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(rawCookies ? { 'Cookie': rawCookies, 'X-Cookie-Data': rawCookies } : {})
+            },
+            body: JSON.stringify({ url: cleanUrl, videoUrl: cleanUrl, cookies: rawCookies })
+          }
+        },
+        {
+          url: `${cfBase}/extract`,
+          init: {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(rawCookies ? { 'Cookie': rawCookies, 'X-Cookie-Data': rawCookies } : {})
+            },
+            body: JSON.stringify({ url: cleanUrl, videoUrl: cleanUrl, cookies: rawCookies })
+          }
+        },
+        {
+          url: `${cfBase}/?url=${encodeURIComponent(cleanUrl)}`,
+          init: {
+            method: 'GET',
+            headers: rawCookies ? { 'X-Cookie-Data': rawCookies } : {}
+          }
+        }
+      ];
+
+      for (const attempt of cfAttempts) {
+        try {
+          const resp = await fetch(attempt.url, attempt.init);
+          if (!resp.ok) continue;
+          const contentType = resp.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            const json = await resp.json();
+            const found = pickVideoUrlFromPayload(json);
+            if (found) return found;
+          } else {
+            const txt = (await resp.text()).trim();
+            if (txt.startsWith('{') || txt.startsWith('[')) {
+              try {
+                const json = JSON.parse(txt);
+                const found = pickVideoUrlFromPayload(json);
+                if (found) return found;
+              } catch (_) {}
+            } else if (/^https?:\/\//i.test(txt)) {
+              return txt;
+            }
+          }
+        } catch (_) {}
+      }
+
+      const publicEndpoints = [
+        `https://www.tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}&hd=1`,
+        `https://tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}`
+      ];
+
+      for (const ep of publicEndpoints) {
+        try {
+          const resp = await fetch(ep, { method: 'GET' });
+          if (!resp.ok) continue;
+          const data = await resp.json();
+          const found = pickVideoUrlFromPayload(data);
+          if (found) return found;
+        } catch (_) {}
+      }
+
+      return '';
+    }
+
     async function handleAiTranslate() {
       const linkUrl = document.getElementById('videoUrlInput').value.trim();
       const video = document.getElementById('mainVideo');
@@ -1512,8 +1623,33 @@
           }
         }
 
-        setCompactStatus('Link extraction requires backend');
-        showOutsideError('Video link ဖြည်ချရန် Backend extractor endpoint ချိတ်ဆက်ရန် လိုအပ်ပါသည်။');
+        setCompactStatus(`Extracting link (${state.targetLang})...`);
+        const extractedVideoUrl = await extractTikTokVideoUrl(linkUrl, rawCookies);
+
+        if (!extractedVideoUrl) {
+          setCompactStatus('Link extraction blocked / CORS');
+          showOutsideError('TikTok link ကို browser ထဲမှ တိုက်ရိုက် ဖြည်ချမရပါ (CORS/anti-bot) — Local Video သုံးပါ သို့မဟုတ် Extractor endpoint ချိတ်ပါ။');
+          return;
+        }
+
+        const hasWhisper = Boolean((state.ai.whisper.mainKey || state.ai.whisper.backupKey || '').trim());
+        const hasGemini = Boolean(
+          (state.ai.gemini.mainKey || state.ai.gemini.backupKey ||
+           state.ai.gender.mainKey || state.ai.gender.backupKey || '').trim()
+        );
+
+        if (!hasWhisper || !hasGemini) {
+          setCompactStatus('Pipeline incomplete');
+          showOutsideError('Video ဘာသာပြန်ရန် Whisper နှင့် Gemini API Key များ လိုအပ်ပါသည်။');
+          return;
+        }
+
+        video.src = extractedVideoUrl;
+        video.currentTime = 0;
+        subEl.textContent = `[${state.targetLang}] Link ready — စာတန်းအဆင်သင့်ဖြစ်ပါပြီ။`;
+        clearOutsideError();
+        setCompactStatus(`Ready · Playing (${state.targetLang})`);
+        await video.play().catch(() => {});
       } catch (err) {
         setCompactStatus('Error');
         showOutsideError('AI pipeline လုပ်ဆောင်နေစဉ် အမှားဖြစ်ပွားပါသည်။');
