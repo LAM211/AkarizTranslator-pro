@@ -66,8 +66,8 @@
     }
 
     .menu-btn {
-      width: 30px;
-      height: 30px;
+      width: 29px;
+      height: 29px;
       border-radius: 8px;
       border: 1px solid var(--border-subtle);
       background: var(--bg-glass);
@@ -76,7 +76,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13.5px;
       line-height: 1;
       transition: border-color 0.2s ease, background 0.2s ease;
       flex-shrink: 0;
@@ -111,7 +111,7 @@
     }
 
     .current-page-label {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text-secondary);
       letter-spacing: 0.35px;
@@ -211,7 +211,7 @@
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
       padding: 13px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .page-view {
@@ -316,24 +316,24 @@
       gap: 8px;
     }
 
-    /* Compact, light/transparent-style Target Language control */
+    /* Small, light/transparent-style Target Language selector */
     .lang-compact-select {
-      background: rgba(15, 23, 42, 0.36);
+      background: rgba(15, 23, 42, 0.26);
       backdrop-filter: blur(6px);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 999px;
       color: var(--text-primary);
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 500;
-      padding: 5px 11px;
+      padding: 4px 10px;
       outline: none;
       cursor: pointer;
       transition: border-color 0.18s ease, background 0.18s ease;
     }
 
     .lang-compact-select:hover, .lang-compact-select:focus {
-      background: rgba(15, 23, 42, 0.58);
+      background: rgba(15, 23, 42, 0.46);
       border-color: var(--border-hover);
     }
 
@@ -376,8 +376,8 @@
     }
 
     .mini-player-btn {
-      padding: 3px 7px;
-      font-size: 10px;
+      padding: 2.5px 6.5px;
+      font-size: 9.5px;
       font-weight: 600;
       line-height: 1.2;
       border-radius: 6px;
@@ -394,7 +394,7 @@
       color: #ffffff;
     }
 
-    /* Subtitle Overlay */
+    /* Subtitle Overlay inside video stage */
     .subtitle-overlay {
       position: absolute;
       left: 10px;
@@ -419,38 +419,35 @@
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
     }
 
-    /* Status line directly under player: green dot + tiny processing text */
-    .tiny-process-status {
-      margin-top: 7px;
-      padding: 0 3px;
-      font-size: 11px;
+    /* Compact status line directly under player: small green dot + tiny processing text */
+    .compact-status-line {
+      margin-top: 6px;
+      padding: 2px 4px;
+      font-size: 10.5px;
       color: var(--text-muted);
-      min-height: 16px;
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
-    .tiny-dot-green {
-      width: 6px;
-      height: 6px;
+    .status-dot-green {
+      width: 5.5px;
+      height: 5.5px;
       border-radius: 50%;
       background: var(--status-green);
       flex-shrink: 0;
     }
 
-    /* Dedicated spacious error area below player: small blinking red text, auto-hides when resolved */
-    .error-notice-space {
-      min-height: 54px;
+    /* Dedicated spacious area OUTSIDE the player frame/card for small blinking red error text */
+    .outside-error-space {
+      min-height: 64px;
       margin-top: 8px;
-      padding: 6px 8px;
-      display: flex;
-      align-items: flex-start;
+      padding: 4px 6px;
     }
 
     .error-blink-text {
       display: none;
-      font-size: 11.5px;
+      font-size: 11px;
       line-height: 1.45;
       color: var(--err-red);
       animation: redBlinkPulse 1.25s ease-in-out infinite;
@@ -682,13 +679,14 @@
             type="url"
             class="input-control"
             placeholder="Paste video link (TikTok / FB)..."
+            oninput="clearBottomError()"
           />
-          <button class="btn btn-primary" onclick="handleExtractAndTranslate()">Extract &amp; Translate</button>
+          <button class="btn btn-primary" onclick="handleAiTranslate()">AI Translate</button>
         </div>
 
         <div class="player-top-actions">
           <button class="btn" onclick="document.getElementById('localVideoInput').click()">Local Video</button>
-          <input id="localVideoInput" type="file" accept="video/*" style="display: none;" onchange="handleLocalVideo(event)" />
+          <input id="localVideoInput" type="file" accept="video/*" style="display: none;" onchange="handleLocalVideoSelect(event)" />
 
           <select id="targetLangSelect" class="lang-compact-select" aria-label="Target Language" onchange="saveTargetLang()">
             <option value="Burmese">မြန်မာ (Burmese)</option>
@@ -701,29 +699,27 @@
         </div>
       </section>
 
-      <section class="glass-card" style="padding: 10px;">
-        <div id="videoStage" class="video-stage">
-          <div class="player-overlay-controls">
-            <button class="mini-player-btn" onclick="rotateVideo()">Rotate</button>
-            <button class="mini-player-btn" onclick="toggleFullView()">Full View</button>
-          </div>
-          <video id="mainVideo" controls playsinline></video>
-          <div id="subtitleOverlay" class="subtitle-overlay">
-            <div id="subtitleText" class="subtitle-pill">စာတန်း ဤနေရာတွင် ပေါ်ပါမည်။</div>
-          </div>
+      <div id="videoStage" class="video-stage">
+        <div class="player-overlay-controls">
+          <button class="mini-player-btn" onclick="rotateVideo()">Rotate</button>
+          <button class="mini-player-btn" onclick="toggleFullView()">Full View</button>
         </div>
+        <video id="mainVideo" controls playsinline></video>
+        <div id="subtitleOverlay" class="subtitle-overlay">
+          <div id="subtitleText" class="subtitle-pill">စာတန်း ဤနေရာတွင် ပေါ်ပါမည်။</div>
+        </div>
+      </div>
 
-        <!-- Green status dot + tiny processing status directly under player -->
-        <div id="tinyProcessStatus" class="tiny-process-status">
-          <span class="tiny-dot-green"></span>
-          <span id="tinyProcessText">Ready</span>
-        </div>
+      <!-- Compact status directly under player (no big box) -->
+      <div id="compactStatusLine" class="compact-status-line">
+        <span class="status-dot-green"></span>
+        <span id="compactStatusText">Ready</span>
+      </div>
 
-        <!-- Spacious area below player for small blinking red error text; disappears automatically when fixed -->
-        <div id="errorNoticeSpace" class="error-notice-space">
-          <div id="errorBlinkText" class="error-blink-text"></div>
-        </div>
-      </section>
+      <!-- Spacious empty area outside player frame for small blinking red error text; disappears automatically when fixed -->
+      <div id="outsideErrorSpace" class="outside-error-space">
+        <div id="errorBlinkText" class="error-blink-text"></div>
+      </div>
     </main>
 
     <!-- PAGE 2: PLAYER SETTING -->
@@ -820,7 +816,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'akariz_translator_pro_v2';
+    const STORAGE_KEY = 'akariz_translator_pro_v3';
 
     const GEMINI_TRANSLATE_MODELS = [
       { name: 'gemini-2.0-flash', paid: false },
@@ -870,6 +866,9 @@
       'extractor': 'Extractor & Cookies'
     };
 
+    let selectedLocalFile = null;
+    let pendingVideoUrl = '';
+
     let state = {
       targetLang: 'Burmese',
       fontFamily: "'Pyidaungsu', 'Noto Sans Myanmar', sans-serif",
@@ -893,21 +892,21 @@
       return /pro|paid|neon|carbon|argon|ultra|plus/i.test(modelName);
     }
 
-    function setTinyStatus(text) {
-      document.getElementById('tinyProcessText').textContent = text;
+    function setCompactStatus(text) {
+      document.getElementById('compactStatusText').textContent = text;
     }
 
-    function showBottomError(msg) {
+    function showOutsideError(msg) {
       const el = document.getElementById('errorBlinkText');
       if (!msg) {
-        clearBottomError();
+        clearOutsideError();
         return;
       }
       el.textContent = msg;
       el.classList.add('visible');
     }
 
-    function clearBottomError() {
+    function clearOutsideError() {
       const el = document.getElementById('errorBlinkText');
       el.textContent = '';
       el.classList.remove('visible');
@@ -1159,65 +1158,123 @@
       renderAIStages();
     }
 
-    function handleLocalVideo(event) {
+    /* Select local video without auto-playing; waits until 'AI Translate' completes subtitles */
+    function handleLocalVideoSelect(event) {
       const file = event.target.files?.[0];
       if (!file) return;
-      clearBottomError();
-      const url = URL.createObjectURL(file);
+      clearOutsideError();
+      selectedLocalFile = file;
+      if (pendingVideoUrl) {
+        URL.revokeObjectURL(pendingVideoUrl);
+        pendingVideoUrl = '';
+      }
+      pendingVideoUrl = URL.createObjectURL(file);
       const video = document.getElementById('mainVideo');
-      video.src = url;
-      video.play().catch(() => {});
-      setTinyStatus(`Loaded local video: ${file.name} (${state.targetLang})`);
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      setCompactStatus(`Selected local video: ${file.name} (Click AI Translate)`);
     }
 
-    async function handleExtractAndTranslate() {
-      const url = document.getElementById('videoUrlInput').value.trim();
-      if (!url) {
-        setTinyStatus('Waiting for video link');
-        showBottomError('ဗီဒီယို link အရင်ထည့်ပါ။');
+    /* Starts processing only when 'AI Translate' is clicked, and starts video only once subtitle is ready */
+    async function handleAiTranslate() {
+      const linkUrl = document.getElementById('videoUrlInput').value.trim();
+      const video = document.getElementById('mainVideo');
+      const subEl = document.getElementById('subtitleText');
+
+      if (!selectedLocalFile && !linkUrl) {
+        setCompactStatus('Waiting for input');
+        showOutsideError('Local Video ရွေးပါ သို့မဟုတ် Video link ထည့်ပါ။');
         return;
       }
 
-      clearBottomError();
-      setTinyStatus(`Extracting & translating (${state.targetLang})...`);
-
-      const extractor = (document.getElementById('extractorUrlInput').value || state.extractorUrl || '').trim();
-      if (!extractor) {
-        setTinyStatus('Extractor URL missing');
-        showBottomError('Extractor & Cookies တွင် Extractor Endpoint URL ထည့်ပါ။');
-        return;
-      }
+      clearOutsideError();
+      video.pause();
+      setCompactStatus(`Processing subtitles (${state.targetLang})...`);
 
       try {
+        if (selectedLocalFile) {
+          // Prepare local video source first, but do NOT play until subtitles are ready
+          video.src = pendingVideoUrl || URL.createObjectURL(selectedLocalFile);
+          video.currentTime = 0;
+
+          // If extractor/pipeline endpoint is configured, run subtitle processing before starting playback
+          const extractor = (document.getElementById('extractorUrlInput').value || state.extractorUrl || '').trim();
+          if (extractor) {
+            const res = await fetch(extractor, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                mode: 'local',
+                fileName: selectedLocalFile.name,
+                targetLang: state.targetLang,
+                cookies: state.cookies,
+                pipeline: state.ai
+              })
+            });
+            if (!res.ok) {
+              setCompactStatus('Subtitle processing failed');
+              showOutsideError(`Subtitle error: HTTP ${res.status}`);
+              return;
+            }
+            const data = await res.json();
+            if (data.subtitle) {
+              subEl.textContent = data.subtitle;
+            }
+          } else {
+            subEl.textContent = `စာတန်း အဆင်သင့်ဖြစ်ပါပြီ (${state.targetLang})။`;
+          }
+
+          clearOutsideError();
+          setCompactStatus(`Subtitles ready · Playing (${state.targetLang})`);
+          await video.play().catch(() => {});
+          return;
+        }
+
+        // Remote link processing: requires Extractor Endpoint URL
+        const extractor = (document.getElementById('extractorUrlInput').value || state.extractorUrl || '').trim();
+        if (!extractor) {
+          setCompactStatus('Extractor URL missing');
+          showOutsideError('Extractor & Cookies တွင် Extractor Endpoint URL ထည့်ပါ။');
+          return;
+        }
+
         const res = await fetch(extractor, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            url,
+            url: linkUrl,
             targetLang: state.targetLang,
             cookies: state.cookies,
             pipeline: state.ai
           })
         });
+
         if (!res.ok) {
-          setTinyStatus('Extractor request failed');
-          showBottomError(`Extractor error: HTTP ${res.status}`);
+          setCompactStatus('Extraction / translation failed');
+          showOutsideError(`Extractor error: HTTP ${res.status}`);
           return;
         }
+
         const data = await res.json();
-        if (data.videoUrl) {
-          const video = document.getElementById('mainVideo');
-          video.src = data.videoUrl;
-          video.play().catch(() => {});
+        if (!data.videoUrl) {
+          setCompactStatus('Stream unavailable');
+          showOutsideError('ဗီဒီယို stream လိပ်စာ ပြန်မရပါ။');
+          return;
         }
+
         if (data.subtitle) {
-          document.getElementById('subtitleText').textContent = data.subtitle;
+          subEl.textContent = data.subtitle;
         }
-        clearBottomError();
-        setTinyStatus(`Ready (${state.targetLang})`);
+
+        video.src = data.videoUrl;
+        video.currentTime = 0;
+        clearOutsideError();
+        setCompactStatus(`Subtitles ready · Playing (${state.targetLang})`);
+        await video.play().catch(() => {});
       } catch (err) {
-        setTinyStatus('Connection error');
-        showBottomError('Network သို့မဟုတ် Extractor endpoint သို့ ချိတ်ဆက်၍ မရပါ။');
+        setCompactStatus('Error occurred');
+        showOutsideError('လုပ်ဆောင်နေစဉ် ချိတ်ဆက်မှု သို့မဟုတ် စာတန်းပြင်ဆင်မှု အမှားဖြစ်ပွားပါသည်။');
       }
     }
 
