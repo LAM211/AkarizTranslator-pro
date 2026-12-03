@@ -269,9 +269,14 @@
       white-space: nowrap;
     }
 
-    .btn:hover {
+    .btn:hover:not(:disabled) {
       border-color: var(--border-hover);
       background: rgba(51, 65, 85, 0.78);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     .btn-primary {
@@ -280,7 +285,7 @@
       color: #e0f2fe;
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: linear-gradient(135deg, rgba(14, 165, 233, 0.36), rgba(56, 189, 248, 0.22));
     }
 
@@ -474,10 +479,14 @@
       left: 10px;
       right: 10px;
       bottom: 14px;
-      display: flex;
+      display: none;
       justify-content: center;
       pointer-events: none;
       z-index: 5;
+    }
+
+    .subtitle-overlay.visible {
+      display: flex;
     }
 
     .subtitle-pill {
@@ -745,6 +754,7 @@
       <span id="currentPageLabel" class="current-page-label">Player</span>
     </div>
 
+    <!-- PAGE 1: PLAYER -->
     <main id="page-player" class="page-view active">
       <section class="glass-card">
         <div class="link-row">
@@ -755,7 +765,7 @@
             placeholder="Paste video link (TikTok / FB)..."
             oninput="handleLinkInputChange()"
           />
-          <button type="button" class="btn btn-primary" onclick="handleAiTranslate()">AI Translate</button>
+          <button type="button" id="aiTranslateBtn" class="btn btn-primary" onclick="handleAiTranslate()">AI Translate</button>
         </div>
 
         <div class="player-top-actions">
@@ -763,7 +773,7 @@
             <button type="button" class="btn" onclick="document.getElementById('localVideoInput').click()">Local Video</button>
             <button type="button" class="btn-trash" onclick="clearLocalVideo()" title="Remove Local Video" aria-label="Remove Local Video">🗑</button>
             <span id="localFileBadge" class="local-badge-name"></span>
-            <input id="localVideoInput" type="file" accept="video/*" style="display: none;" onchange="handleLocalVideoSelect(event)" />
+            <input id="localVideoInput" type="file" accept="video/*,audio/*" style="display: none;" onchange="handleLocalVideoSelect(event)" />
           </div>
 
           <div class="lang-picker-wrap">
@@ -782,7 +792,7 @@
         </div>
         <video id="mainVideo" controls playsinline></video>
         <div id="subtitleOverlay" class="subtitle-overlay">
-          <div id="subtitleText" class="subtitle-pill">စာတန်း ဤနေရာတွင် ပေါ်ပါမည်။</div>
+          <div id="subtitleText" class="subtitle-pill"></div>
         </div>
       </div>
 
@@ -796,6 +806,7 @@
       </div>
     </main>
 
+    <!-- PAGE 2: PLAYER SETTING -->
     <section id="page-player-setting" class="page-view">
       <div class="glass-card">
         <div class="range-group">
@@ -824,7 +835,7 @@
           />
         </div>
 
-        <div class="range-group" style="margin-bottom: 4px;">
+        <div class="range-group">
           <div class="range-header">
             <span>စာလုံး အရွယ်အစား (Font Size)</span>
             <span id="fontSizeVal">17px</span>
@@ -839,20 +850,49 @@
             oninput="applyPlayerSettings()"
           />
         </div>
+
+        <div class="range-group" style="margin-bottom: 4px;">
+          <div class="range-header">
+            <span>စာတန်း Delay Offset (အနှေး/အမြန်)</span>
+            <span id="delayOffsetVal">0.0s</span>
+          </div>
+          <input
+            id="delayOffsetSlider"
+            type="range"
+            min="-2.0"
+            max="3.0"
+            step="0.1"
+            value="0.0"
+            class="range-slider"
+            oninput="applyPlayerSettings()"
+          />
+        </div>
       </div>
 
       <button type="button" class="btn btn-save" onclick="saveAllSettings()">Save Settings</button>
       <div id="playerSettingSaveStatus" class="status-chip"></div>
     </section>
 
+    <!-- PAGE 3: AI PIPELINE (2 Stages Only: Groq Whisper + Gemini Final Subtitle, Main + Backup) -->
     <section id="page-ai-pipeline" class="page-view">
       <div id="aiStagesContainer"></div>
       <button type="button" class="btn btn-save" onclick="saveAllSettings()">Save AI Pipeline</button>
       <div id="aiSaveStatus" class="status-chip"></div>
     </section>
 
+    <!-- PAGE 4: EXTRACTOR & COOKIES -->
     <section id="page-extractor" class="page-view">
       <div class="glass-card">
+        <div class="range-group">
+          <label class="field-label" for="extractorEndpointInput">Media / Audio Extractor Endpoint</label>
+          <input
+            id="extractorEndpointInput"
+            type="url"
+            class="input-control"
+            placeholder="https://.../audio or https://akariz-extractor.laminn238265.workers.dev"
+          />
+        </div>
+
         <div class="range-group" style="margin-bottom: 0;">
           <label class="field-label" for="cookiesInput">Cookies</label>
           <div class="key-test-row" style="align-items: flex-start; margin-bottom: 0;">
@@ -874,26 +914,25 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'akariz_translator_pro_v7';
+    const STORAGE_KEY = 'akariz_translator_pro_v7_two_stage';
+    const DEFAULT_EXTRACTOR_BASE = 'https://akariz-extractor.laminn238265.workers.dev';
 
     const GEMINI_TRANSLATE_MODELS = [
-      { name: 'gemini-2.0-flash', paid: false },
-      { name: 'gemini-2.5-flash-lite', paid: false },
       { name: 'gemini-2.5-flash', paid: false },
+      { name: 'gemini-2.5-flash-lite', paid: false },
+      { name: 'gemini-2.0-flash', paid: false },
       { name: 'gemini-2.5-pro', paid: true },
+      { name: 'gemini-3.5-flash', paid: false },
+      { name: 'gemini-3.5-flash-lite', paid: false },
       { name: 'gemini-3.1-flash-lite-preview', paid: false },
       { name: 'gemini-3.1-pro-preview', paid: true },
-      { name: 'gemini-3.5-flash-lite', paid: false },
-      { name: 'gemini-3.5-flash', paid: false },
-      { name: 'gemini-3.6-flash', paid: false },
-      { name: 'gemini-3.7-flash', paid: false },
-      { name: 'gemini-3.8-flash', paid: false },
       { name: 'gemini-4-hydrogen', paid: false },
       { name: 'gemini-4-neon', paid: true },
       { name: 'gemini-4-carbon', paid: true },
       { name: 'gemini-4-argon', paid: true }
     ];
 
+    // 2 Stages only: Voice Gender removed
     const AI_CONFIG = [
       {
         id: 'whisper',
@@ -906,13 +945,8 @@
         ]
       },
       {
-        id: 'gender',
-        title: '2. Voice Gender',
-        models: GEMINI_TRANSLATE_MODELS
-      },
-      {
         id: 'gemini',
-        title: '3. Gemini Final Subtitle',
+        title: '2. Gemini Final Subtitle',
         models: GEMINI_TRANSLATE_MODELS
       }
     ];
@@ -935,19 +969,32 @@
 
     let selectedLocalFile = null;
     let pendingLocalObjectUrl = '';
+    let activeStreamObjectUrl = '';
     let activeInputMode = null;
-    let isPipelineRunning = false;
+    let activeCues = [];
+    let isTranslating = false;
 
     let state = {
       targetLang: 'Burmese',
       fontFamily: "'Pyidaungsu', 'Noto Sans Myanmar', sans-serif",
       bgOpacity: 65,
       fontSize: 17,
+      delayOffset: 0.0,
+      extractorEndpoint: DEFAULT_EXTRACTOR_BASE,
       cookies: '',
       ai: {
-        whisper: { mainKey: '', mainModel: 'whisper-large-v3-turbo', backupKey: '', backupModel: 'whisper-large-v3' },
-        gender:  { mainKey: '', mainModel: 'gemini-3.5-flash', backupKey: '', backupModel: 'gemini-2.5-flash-lite' },
-        gemini:  { mainKey: '', mainModel: 'gemini-3.5-flash', backupKey: '', backupModel: 'gemini-2.5-flash' }
+        whisper: {
+          mainKey: '',
+          mainModel: 'whisper-large-v3-turbo',
+          backupKey: '',
+          backupModel: 'whisper-large-v3'
+        },
+        gemini: {
+          mainKey: '',
+          mainModel: 'gemini-2.5-flash',
+          backupKey: '',
+          backupModel: 'gemini-2.5-flash-lite'
+        }
       }
     };
 
@@ -960,22 +1007,20 @@
       return /pro|paid|neon|carbon|argon|ultra|plus/i.test(modelName);
     }
 
-    function getWhisperCredentials() {
-      return [
-        { key: (state.ai.whisper.mainKey || '').trim(), model: (state.ai.whisper.mainModel || 'whisper-large-v3-turbo').trim() },
-        { key: (state.ai.whisper.backupKey || '').trim(), model: (state.ai.whisper.backupModel || 'whisper-large-v3').trim() }
-      ].filter(c => c.key);
-    }
-
-    function getGeminiCredentials(preferredStage = 'gemini') {
-      const stages = preferredStage === 'gender'
-        ? [state.ai.gender, state.ai.gemini]
-        : [state.ai.gemini, state.ai.gender];
+    function getStageCandidates(stageId) {
+      const cfg = state.ai[stageId] || {};
       const list = [];
-      for (const st of stages) {
-        if (!st) continue;
-        if ((st.mainKey || '').trim()) list.push({ key: st.mainKey.trim(), model: (st.mainModel || 'gemini-2.5-flash').trim() });
-        if ((st.backupKey || '').trim()) list.push({ key: st.backupKey.trim(), model: (st.backupModel || 'gemini-2.5-flash-lite').trim() });
+      if (cfg.mainKey && cfg.mainKey.trim() && cfg.mainModel && cfg.mainModel.trim()) {
+        list.push({ slot: 'Main', key: cfg.mainKey.trim(), model: cfg.mainModel.trim() });
+      }
+      if (cfg.backupKey && cfg.backupKey.trim() && cfg.backupModel && cfg.backupModel.trim()) {
+        const isDuplicate =
+          list.length > 0 &&
+          list[0].key === cfg.backupKey.trim() &&
+          list[0].model === cfg.backupModel.trim();
+        if (!isDuplicate) {
+          list.push({ slot: 'Backup', key: cfg.backupKey.trim(), model: cfg.backupModel.trim() });
+        }
       }
       return list;
     }
@@ -1002,6 +1047,40 @@
       el.textContent = '';
       el.classList.remove('visible');
     }
+
+    function setSubtitleOverlay(text) {
+      const wrap = document.getElementById('subtitleOverlay');
+      const pill = document.getElementById('subtitleText');
+      if (!wrap || !pill) return;
+      const clean = (text || '').trim();
+      if (!clean) {
+        pill.textContent = '';
+        wrap.classList.remove('visible');
+        return;
+      }
+      pill.textContent = clean;
+      wrap.classList.add('visible');
+    }
+
+    function syncSubtitleAtCurrentTime() {
+      const video = document.getElementById('mainVideo');
+      if (!video || !activeCues.length) {
+        setSubtitleOverlay('');
+        return;
+      }
+      const offset = Number(state.delayOffset) || 0;
+      const t = (video.currentTime || 0) + offset;
+      const cue = activeCues.find(c => t >= c.start && t <= c.end);
+      setSubtitleOverlay(cue ? cue.text : '');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const video = document.getElementById('mainVideo');
+      if (video) {
+        video.addEventListener('timeupdate', syncSubtitleAtCurrentTime);
+        video.addEventListener('seeked', syncSubtitleAtCurrentTime);
+      }
+    });
 
     function toggleDrawer(open) {
       const backdrop = document.getElementById('drawerBackdrop');
@@ -1199,7 +1278,9 @@
           });
           setChipStatus(statusId, res.ok ? 'ok' : 'err', res.ok ? `OK (${model})` : `Failed (${res.status})`);
         } else {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}?key=${encodeURIComponent(key)}`
+          );
           setChipStatus(statusId, res.ok ? 'ok' : 'err', res.ok ? `OK (${model})` : `Failed (${res.status})`);
         }
       } catch (err) {
@@ -1230,11 +1311,8 @@
             const expNum = Number(obj.expireTimestamp);
             if (!Number.isNaN(expNum)) {
               const expSec = expNum > 1e12 ? Math.floor(expNum / 1000) : expNum;
-              if (expSec <= nowSec) {
-                hasExpiredItem = true;
-              } else {
-                hasSessionOrAuth = true;
-              }
+              if (expSec <= nowSec) hasExpiredItem = true;
+              else hasSessionOrAuth = true;
             }
           }
           if (Array.isArray(obj.itemIds) && obj.itemIds.length > 0) {
@@ -1301,22 +1379,20 @@
     function testCookies() {
       const raw = document.getElementById('cookiesInput').value.trim();
       const res = checkCookiesValidity(raw);
-      if (!res.ok) {
-        setChipStatus('cookiesTestStatus', 'err', res.reason);
-        return;
-      }
-      setChipStatus('cookiesTestStatus', 'ok', res.reason);
+      setChipStatus('cookiesTestStatus', res.ok ? 'ok' : 'err', res.reason);
     }
 
     function applyPlayerSettings() {
       const fontSelect = document.getElementById('myanmarFontSelect');
       const opacitySlider = document.getElementById('bgOpacitySlider');
       const sizeSlider = document.getElementById('fontSizeSlider');
+      const delaySlider = document.getElementById('delayOffsetSlider');
       if (!fontSelect || !opacitySlider || !sizeSlider) return;
 
       state.fontFamily = fontSelect.value;
       state.bgOpacity = Number(opacitySlider.value);
       state.fontSize = Number(sizeSlider.value);
+      state.delayOffset = delaySlider ? Number(delaySlider.value) : 0.0;
 
       const alpha = (state.bgOpacity / 100).toFixed(2);
       document.documentElement.style.setProperty('--sub-font', state.fontFamily);
@@ -1325,13 +1401,20 @@
 
       const bgVal = document.getElementById('bgOpacityVal');
       const fsVal = document.getElementById('fontSizeVal');
+      const dlVal = document.getElementById('delayOffsetVal');
       if (bgVal) bgVal.textContent = `${state.bgOpacity}%`;
       if (fsVal) fsVal.textContent = `${state.fontSize}px`;
+      if (dlVal) dlVal.textContent = `${state.delayOffset >= 0 ? '+' : ''}${state.delayOffset.toFixed(1)}s`;
+
+      syncSubtitleAtCurrentTime();
     }
 
     function saveAllSettings() {
       const ck = document.getElementById('cookiesInput');
+      const ep = document.getElementById('extractorEndpointInput');
       if (ck) state.cookies = ck.value.trim();
+      if (ep) state.extractorEndpoint = (ep.value || '').trim() || DEFAULT_EXTRACTOR_BASE;
+
       applyPlayerSettings();
       persistState();
 
@@ -1357,7 +1440,6 @@
             ...parsed,
             ai: {
               whisper: { ...state.ai.whisper, ...(parsed.ai?.whisper || {}) },
-              gender:  { ...state.ai.gender,  ...(parsed.ai?.gender  || {}) },
               gemini:  { ...state.ai.gemini,  ...(parsed.ai?.gemini  || {}) }
             }
           };
@@ -1366,14 +1448,18 @@
 
       selectTargetLang(state.targetLang, LANG_LABELS[state.targetLang] || 'မြန်မာ (Burmese)');
       const ck = document.getElementById('cookiesInput');
+      const ep = document.getElementById('extractorEndpointInput');
       const mf = document.getElementById('myanmarFontSelect');
       const bo = document.getElementById('bgOpacitySlider');
       const fs = document.getElementById('fontSizeSlider');
+      const dl = document.getElementById('delayOffsetSlider');
 
       if (ck) ck.value = state.cookies || '';
+      if (ep) ep.value = state.extractorEndpoint || DEFAULT_EXTRACTOR_BASE;
       if (mf) mf.value = state.fontFamily;
       if (bo) bo.value = state.bgOpacity;
       if (fs) fs.value = state.fontSize;
+      if (dl) dl.value = state.delayOffset;
 
       applyPlayerSettings();
       renderAIStages();
@@ -1397,6 +1483,8 @@
       clearOutsideError();
       selectedLocalFile = file;
       activeInputMode = 'local';
+      activeCues = [];
+      setSubtitleOverlay('');
       document.getElementById('localFileBadge').textContent = file.name;
 
       if (pendingLocalObjectUrl) {
@@ -1423,6 +1511,8 @@
       const linkVal = document.getElementById('videoUrlInput').value.trim();
       activeInputMode = linkVal ? 'link' : null;
       if (!linkVal) {
+        activeCues = [];
+        setSubtitleOverlay('');
         const video = document.getElementById('mainVideo');
         video.pause();
         video.removeAttribute('src');
@@ -1432,281 +1522,187 @@
       clearOutsideError();
     }
 
-    const CLOUDFLARE_EXTRACTOR_URL = 'https://akariz-extractor.laminn238265.workers.dev';
-
-    function pickVideoUrlFromPayload(data) {
-      if (!data) return '';
-      if (typeof data === 'string') {
-        return /^https?:\/\//i.test(data.trim()) ? data.trim() : '';
-      }
-      const candidates = [
-        data.video_url,
-        data.videoUrl,
-        data.play,
-        data.play_url,
-        data.wmplay,
-        data.stream_url,
-        data.streamUrl,
-        data.download_url,
-        data.url,
-        data.data?.video_url,
-        data.data?.videoUrl,
-        data.data?.play,
-        data.data?.play_url,
-        data.data?.wmplay,
-        data.data?.url
-      ];
-      for (const c of candidates) {
-        if (typeof c === 'string' && /^https?:\/\//i.test(c.trim())) {
-          return c.trim();
-        }
-      }
-      return '';
+    function toAudioEndpoint(rawEndpoint) {
+      const clean = (rawEndpoint || DEFAULT_EXTRACTOR_BASE).trim();
+      if (/\/audio\/?$/i.test(clean)) return clean;
+      if (/\/extract\/?$/i.test(clean)) return clean.replace(/\/extract\/?$/i, '/audio');
+      return clean.replace(/\/+$/, '') + '/audio';
     }
 
-    async function extractTikTokVideoUrl(targetUrl, rawCookies = '') {
-      const cleanUrl = (targetUrl || '').trim();
-      if (!cleanUrl) return '';
+    async function fetchMediaBlobFromLink(videoUrl, rawCookies) {
+      const configuredEndpoint = (
+        document.getElementById('extractorEndpointInput')?.value ||
+        state.extractorEndpoint ||
+        DEFAULT_EXTRACTOR_BASE
+      ).trim();
 
-      const cfBase = CLOUDFLARE_EXTRACTOR_URL.replace(/\/+$/, '');
-
-      try {
-        const getUrl = `${cfBase}/?url=${encodeURIComponent(cleanUrl)}`;
-        const resp = await fetch(getUrl, { method: 'GET' });
-        if (resp.ok) {
-          const txt = (await resp.text()).trim();
-          if (txt.startsWith('{') || txt.startsWith('[')) {
-            const found = pickVideoUrlFromPayload(JSON.parse(txt));
-            if (found) return found;
-          } else if (/^https?:\/\//i.test(txt)) {
-            return txt;
-          }
-        }
-      } catch (_) {}
-
-      try {
-        const resp = await fetch(cfBase, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: cleanUrl, cookies: rawCookies || '' })
-        });
-        if (resp.ok) {
-          const txt = (await resp.text()).trim();
-          if (txt.startsWith('{') || txt.startsWith('[')) {
-            const found = pickVideoUrlFromPayload(JSON.parse(txt));
-            if (found) return found;
-          } else if (/^https?:\/\//i.test(txt)) {
-            return txt;
-          }
-        }
-      } catch (_) {}
-
-      const publicEndpoints = [
-        `https://www.tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}&hd=1`,
-        `https://tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}`
-      ];
-
-      for (const ep of publicEndpoints) {
-        try {
-          const resp = await fetch(ep, { method: 'GET' });
-          if (!resp.ok) continue;
-          const data = await resp.json();
-          const found = pickVideoUrlFromPayload(data);
-          if (found) return found;
-        } catch (_) {}
-      }
-
-      return '';
-    }
-
-    let activeSubtitleCues = [];
-    let subtitleSyncBound = false;
-
-    function bindSubtitleSync(videoEl) {
-      if (!videoEl || subtitleSyncBound) return;
-      subtitleSyncBound = true;
-      videoEl.addEventListener('timeupdate', () => {
-        if (!activeSubtitleCues.length) return;
-        const t = videoEl.currentTime || 0;
-        const hit = activeSubtitleCues.find(c => t >= c.start && t <= c.end);
-        const subEl = document.getElementById('subtitleText');
-        if (subEl && hit) {
-          subEl.textContent = hit.text;
-        }
+      const audioUrl = toAudioEndpoint(configuredEndpoint);
+      const res = await fetch(audioUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: videoUrl, cookies: rawCookies || '' })
       });
-    }
 
-    async function transcribeWithGroqWhisper(audioBlobOrFile) {
-      const candidates = getWhisperCredentials();
-      if (!candidates.length) {
-        return { ok: false, error: 'AI Pipeline -> 1. Groq Whisper ထဲတွင် API Key ထည့်ပါ။' };
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || `Media extraction failed (HTTP ${res.status})`);
       }
 
-      let lastErr = 'Whisper transcription failed';
-      for (const slot of candidates) {
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (contentType.includes('application/json')) {
+        const payload = await res.json().catch(() => ({}));
+        const mediaUrl =
+          payload.mediaUrl ||
+          payload.video_url ||
+          payload.videoUrl ||
+          payload.audio_url ||
+          payload.url ||
+          '';
+        if (!mediaUrl) {
+          throw new Error(payload.error || 'Media stream URL not returned.');
+        }
+        const mediaResp = await fetch(mediaUrl);
+        if (!mediaResp.ok) {
+          throw new Error(`Media download failed (HTTP ${mediaResp.status})`);
+        }
+        return await mediaResp.blob();
+      }
+
+      return await res.blob();
+    }
+
+    async function transcribeSingleAttempt(blob, groqKey, groqModel) {
+      const formData = new FormData();
+      const ext = (blob.type || '').includes('audio') ? 'm4a' : 'mp4';
+      formData.append('file', blob, 'media.' + ext);
+      formData.append('model', groqModel);
+      formData.append('response_format', 'verbose_json');
+
+      const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + groqKey },
+        body: formData
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `Groq HTTP ${res.status}`);
+      }
+
+      const rawSegments = Array.isArray(data.segments) ? data.segments : [];
+      const segments = rawSegments
+        .map(s => {
+          const start = typeof s.start === 'number' ? s.start : 0;
+          const rawEnd = typeof s.end === 'number' ? s.end : start + 2.5;
+          const duration = Math.max(0.8, Math.min(8.0, rawEnd - start));
+          return {
+            start,
+            end: start + duration,
+            text: (s.text || '').trim()
+          };
+        })
+        .filter(s => s.text);
+
+      if (segments.length) return segments;
+
+      const fullText = (data.text || '').trim();
+      return fullText ? [{ start: 0, end: 8, text: fullText }] : [];
+    }
+
+    async function transcribeWithFailover(blob) {
+      const candidates = getStageCandidates('whisper');
+      if (!candidates.length) {
+        throw new Error('1. Groq Whisper အတွက် Main သို့မဟုတ် Backup API Key ထည့်ပါ။');
+      }
+
+      let lastErr = null;
+      for (const item of candidates) {
         try {
-          const form = new FormData();
-          const filename = audioBlobOrFile.name || 'audio.mp4';
-          form.append('file', audioBlobOrFile, filename);
-          form.append('model', slot.model);
-          form.append('response_format', 'verbose_json');
-
-          const resp = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${slot.key}` },
-            body: form
-          });
-
-          if (!resp.ok) {
-            const errTxt = await resp.text().catch(() => '');
-            lastErr = `Whisper (${slot.model}) error ${resp.status}: ${errTxt.slice(0, 100)}`;
-            continue;
-          }
-
-          const data = await resp.json();
-          const segments = Array.isArray(data.segments) && data.segments.length
-            ? data.segments.map((s, idx) => ({
-                index: idx + 1,
-                start: Number(s.start || 0),
-                end: Number(s.end || (Number(s.start || 0) + 3)),
-                text: String(s.text || '').trim()
-              })).filter(s => s.text)
-            : (data.text && String(data.text).trim()
-                ? [{ index: 1, start: 0, end: 9999, text: String(data.text).trim() }]
-                : []);
-
-          if (segments.length) {
-            return { ok: true, transcript: String(data.text || '').trim(), segments };
-          }
-          lastErr = 'အသံထဲမှ စကားလုံး (transcript) မထွက်လာပါ။';
+          setCompactStatus(`Whisper (${item.slot}: ${item.model})...`);
+          const segments = await transcribeSingleAttempt(blob, item.key, item.model);
+          if (segments.length) return segments;
+          lastErr = new Error('စကားသံ စာသား မတွေ့ရှိပါ။');
         } catch (err) {
-          lastErr = `Whisper network error: ${err.message || err}`;
+          lastErr = err;
         }
       }
-      return { ok: false, error: lastErr };
+      throw lastErr || new Error('Groq Whisper transcription failed.');
     }
 
-    async function callGeminiText(promptText, preferredStage = 'gemini') {
-      const candidates = getGeminiCredentials(preferredStage);
-      if (!candidates.length) {
-        return { ok: false, error: 'AI Pipeline -> Gemini ထဲတွင် API Key ထည့်ပါ။' };
-      }
-
-      let lastErr = 'Gemini translation failed';
-      for (const slot of candidates) {
-        try {
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(slot.model)}:generateContent?key=${encodeURIComponent(slot.key)}`;
-          const resp = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: promptText }] }]
-            })
-          });
-
-          if (!resp.ok) {
-            const errTxt = await resp.text().catch(() => '');
-            lastErr = `Gemini (${slot.model}) error ${resp.status}: ${errTxt.slice(0, 100)}`;
-            continue;
-          }
-
-          const json = await resp.json();
-          const outText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          if (outText.trim()) {
-            return { ok: true, text: outText.trim() };
-          }
-          lastErr = `Gemini (${slot.model}) empty response`;
-        } catch (err) {
-          lastErr = `Gemini network error: ${err.message || err}`;
-        }
-      }
-      return { ok: false, error: lastErr };
-    }
-
-    async function translateSegmentsToTargetLang(segments, targetLang) {
-      const payloadLines = segments.map(s => `${s.index}|${s.start.toFixed(2)}|${s.end.toFixed(2)}|${s.text}`).join('\n');
+    async function translateSingleAttempt(segments, targetLang, geminiKey, geminiModel) {
+      const lines = segments.map((s, idx) => `${idx + 1}|${s.text}`).join('\n');
       const prompt = [
-        `Translate each subtitle line into ${targetLang}.`,
-        `Keep the exact pipe format: index|start|end|translated_text`,
-        `Return ONLY the translated lines without extra commentary.`,
-        ``,
-        payloadLines
+        `Translate each numbered line below into ${targetLang}.`,
+        'Keep the exact same line count and format: index|translated_text',
+        'Do not include original text, notes, or markdown code fences.',
+        '',
+        lines
       ].join('\n');
 
-      const res = await callGeminiText(prompt, 'gemini');
-      if (!res.ok) return res;
+      const endpoint =
+        'https://generativelanguage.googleapis.com/v1beta/models/' +
+        encodeURIComponent(geminiModel) +
+        ':generateContent?key=' +
+        encodeURIComponent(geminiKey);
 
-      const mapByIdx = new Map();
-      for (const rawLine of res.text.split(/\r?\n/)) {
-        const line = rawLine.trim();
-        if (!line) continue;
-        const parts = line.split('|');
-        if (parts.length >= 4) {
-          const idxNum = Number(parts[0].trim());
-          const txt = parts.slice(3).join('|').trim();
-          if (!Number.isNaN(idxNum) && txt) mapByIdx.set(idxNum, txt);
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `Gemini HTTP ${res.status}`);
+      }
+
+      const outputText =
+        data?.candidates?.[0]?.content?.parts
+          ?.map(p => p.text || '')
+          .join('')
+          .trim() || '';
+
+      const mapByIndex = new Map();
+      outputText.split(/\r?\n/).forEach(line => {
+        const m = line.match(/^\s*(\d+)\s*\|\s*(.+)$/);
+        if (m) {
+          mapByIndex.set(parseInt(m[1], 10), m[2].trim());
         }
-      }
+      });
 
-      if (!mapByIdx.size) {
-        return { ok: true, cues: [{ start: 0, end: 9999, text: res.text }] };
-      }
-
-      const cues = segments.map(s => ({
-        start: s.start,
-        end: s.end,
-        text: mapByIdx.get(s.index) || s.text
+      return segments.map((seg, idx) => ({
+        start: seg.start,
+        end: seg.end,
+        text: mapByIndex.get(idx + 1) || seg.text
       }));
-      return { ok: true, cues };
     }
 
-    // Strict gate: video NEVER auto-plays unless both Whisper and Gemini succeed and cues are ready
-    async function runTranslationPipelineOnMedia(mediaBlobOrFile, videoSrcUrl, videoEl, subEl) {
-      videoEl.pause();
-      bindSubtitleSync(videoEl);
-      activeSubtitleCues = [];
-
-      setCompactStatus('Transcribing audio (Whisper)...');
-      subEl.textContent = `အသံကို စာသားပြောင်းနေသည် (${state.targetLang})...`;
-
-      const stt = await transcribeWithGroqWhisper(mediaBlobOrFile);
-      if (!stt.ok) {
-        videoEl.pause();
-        setCompactStatus('Whisper failed');
-        showOutsideError(stt.error);
-        subEl.textContent = 'စာတန်းမထွက်သေးပါ — API Key သို့မဟုတ် အသံကို စစ်ပါ။';
-        return;
+    async function translateWithFailover(segments, targetLang) {
+      const candidates = getStageCandidates('gemini');
+      if (!candidates.length) {
+        throw new Error('2. Gemini Final Subtitle အတွက် Main သို့မဟုတ် Backup API Key ထည့်ပါ။');
       }
 
-      setCompactStatus(`Translating to ${state.targetLang} (Gemini)...`);
-      subEl.textContent = `${state.targetLang} သို့ စာတန်းဘာသာပြန်နေသည်...`;
-
-      const tr = await translateSegmentsToTargetLang(stt.segments, state.targetLang);
-      if (!tr.ok || !Array.isArray(tr.cues) || !tr.cues.length) {
-        videoEl.pause();
-        setCompactStatus('Gemini translation failed');
-        showOutsideError(tr.ok ? 'ဘာသာပြန် စာတန်း မရရှိပါ။' : tr.error);
-        subEl.textContent = 'စာတန်းမထွက်သေးပါ — Gemini API Key ကို စစ်ပါ။';
-        return;
+      let lastErr = null;
+      for (const item of candidates) {
+        try {
+          setCompactStatus(`Gemini (${item.slot}: ${item.model})...`);
+          return await translateSingleAttempt(segments, targetLang, item.key, item.model);
+        } catch (err) {
+          lastErr = err;
+        }
       }
-
-      activeSubtitleCues = tr.cues;
-      videoEl.src = videoSrcUrl;
-      videoEl.currentTime = 0;
-      subEl.textContent = activeSubtitleCues[0].text;
-      clearOutsideError();
-      setCompactStatus(`Subtitle ready · Playing (${state.targetLang})`);
-      await videoEl.play().catch(() => {});
+      throw lastErr || new Error('Gemini subtitle translation failed.');
     }
 
     async function handleAiTranslate() {
-      if (isPipelineRunning) return;
+      if (isTranslating) return;
 
       const linkUrl = document.getElementById('videoUrlInput').value.trim();
       const video = document.getElementById('mainVideo');
-      const subEl = document.getElementById('subtitleText');
-
-      video.pause();
+      const btn = document.getElementById('aiTranslateBtn');
 
       const mode = linkUrl && activeInputMode !== 'local'
         ? 'link'
@@ -1718,64 +1714,70 @@
         return;
       }
 
-      const hasWhisper = getWhisperCredentials().length > 0;
-      const hasGemini = getGeminiCredentials('gemini').length > 0;
-
-      if (!hasWhisper || !hasGemini) {
-        setCompactStatus('API Key required');
-        showOutsideError('AI Pipeline ထဲတွင် Whisper နှင့် Gemini API Key များ ထည့်ပြီးမှ စာတန်းထိုး pipeline စတင်နိုင်ပါမည်။');
-        subEl.textContent = 'AI Pipeline တွင် API Key ထည့်ပါ။';
+      if (!getStageCandidates('whisper').length || !getStageCandidates('gemini').length) {
+        video.pause();
+        setCompactStatus('Pipeline keys required');
+        showOutsideError('AI Pipeline ထဲတွင် Groq Whisper နှင့် Gemini Final Subtitle အတွက် API Key ထည့်ပါ။');
         return;
       }
 
+      isTranslating = true;
+      if (btn) btn.disabled = true;
       clearOutsideError();
-      isPipelineRunning = true;
+      activeCues = [];
+      setSubtitleOverlay('ဘာသာပြန်နေပါတယ်...');
+      video.pause();
+      setCompactStatus(`Processing (${state.targetLang})...`);
 
       try {
+        let mediaBlob = null;
+        let playbackUrl = '';
+
         if (mode === 'local') {
-          const srcUrl = pendingLocalObjectUrl || URL.createObjectURL(selectedLocalFile);
-          await runTranslationPipelineOnMedia(selectedLocalFile, srcUrl, video, subEl);
-          return;
-        }
-
-        const rawCookies = (document.getElementById('cookiesInput')?.value || state.cookies || '').trim();
-        if (rawCookies) {
-          const cookieCheck = checkCookiesValidity(rawCookies);
-          if (!cookieCheck.ok) {
-            setCompactStatus('Cookie check failed');
-            showOutsideError(cookieCheck.reason);
-            return;
+          mediaBlob = selectedLocalFile;
+          playbackUrl = pendingLocalObjectUrl || URL.createObjectURL(selectedLocalFile);
+        } else {
+          const rawCookies = (document.getElementById('cookiesInput')?.value || state.cookies || '').trim();
+          if (rawCookies) {
+            const cookieCheck = checkCookiesValidity(rawCookies);
+            if (!cookieCheck.ok) {
+              throw new Error(cookieCheck.reason);
+            }
           }
+
+          setCompactStatus('Fetching media via extractor...');
+          mediaBlob = await fetchMediaBlobFromLink(linkUrl, rawCookies);
+          if (!mediaBlob || mediaBlob.size === 0) {
+            throw new Error('Link မှ video/audio data ရယူ၍ မရပါ။');
+          }
+          if (activeStreamObjectUrl) {
+            URL.revokeObjectURL(activeStreamObjectUrl);
+          }
+          activeStreamObjectUrl = URL.createObjectURL(mediaBlob);
+          playbackUrl = activeStreamObjectUrl;
         }
 
-        setCompactStatus(`Extracting link (${state.targetLang})...`);
-        subEl.textContent = 'Video link ကို ဖြည်ချနေသည်...';
-
-        const extractedVideoUrl = await extractTikTokVideoUrl(linkUrl, rawCookies);
-        if (!extractedVideoUrl) {
-          setCompactStatus('Link extraction blocked / CORS');
-          showOutsideError('TikTok link ကို browser ထဲမှ တိုက်ရိုက် ဖြည်ချမရပါ (CORS/anti-bot) — Local Video သုံးပါ။');
-          subEl.textContent = 'စာတန်း ဤနေရာတွင် ပေါ်ပါမည်။';
-          return;
+        const segments = await transcribeWithFailover(mediaBlob);
+        if (!segments.length) {
+          throw new Error('စကားသံ စာသား မတွေ့ရှိပါ။');
         }
 
-        setCompactStatus('Downloading video for translation...');
-        const mediaResp = await fetch(extractedVideoUrl);
-        if (!mediaResp.ok) {
-          setCompactStatus('Stream fetch failed');
-          showOutsideError('Extracted video ကို browser ထဲသို့ ဆွဲယူမရပါ (CORS/stream block)။');
-          return;
-        }
+        activeCues = await translateWithFailover(segments, state.targetLang);
 
-        const mediaBlob = await mediaResp.blob();
-        const blobUrl = URL.createObjectURL(mediaBlob);
-        await runTranslationPipelineOnMedia(mediaBlob, blobUrl, video, subEl);
+        video.src = playbackUrl;
+        video.currentTime = 0;
+        clearOutsideError();
+        syncSubtitleAtCurrentTime();
+        setCompactStatus(`Ready · Playing (${state.targetLang})`);
+        await video.play().catch(() => {});
       } catch (err) {
-        video.pause();
+        activeCues = [];
+        setSubtitleOverlay('');
         setCompactStatus('Error');
-        showOutsideError('AI pipeline လုပ်ဆောင်နေစဉ် အမှားဖြစ်ပွားပါသည်။');
+        showOutsideError(err && err.message ? err.message : 'AI pipeline လုပ်ဆောင်နေစဉ် အမှားဖြစ်ပွားပါသည်။');
       } finally {
-        isPipelineRunning = false;
+        isTranslating = false;
+        if (btn) btn.disabled = false;
       }
     }
 
