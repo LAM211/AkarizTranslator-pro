@@ -497,6 +497,12 @@
       transition: transform 0.25s ease;
     }
 
+    /* Hide native fullscreen button so Full View button is the single fullscreen control */
+    video::-webkit-media-controls-fullscreen-button {
+      display: none !important;
+      -webkit-appearance: none;
+    }
+
     .player-overlay-controls {
       position: absolute;
       top: 8px;
@@ -554,7 +560,7 @@
       position: fixed !important;
       left: 12px !important;
       right: 12px !important;
-      bottom: calc(var(--sub-bottom) + 34px) !important;
+      bottom: calc(var(--sub-bottom) + 36px) !important;
       z-index: 2147483647 !important;
       pointer-events: none !important;
     }
@@ -871,7 +877,7 @@
           <button type="button" class="mini-player-btn" onclick="rotateVideo()">Rotate</button>
           <button type="button" class="mini-player-btn" onclick="toggleFullView()">Full View</button>
         </div>
-        <video id="mainVideo" controls playsinline></video>
+        <video id="mainVideo" controls controlsList="nofullscreen" playsinline></video>
         <div id="subtitleOverlay" class="subtitle-overlay">
           <div id="subtitleText" class="subtitle-pill"></div>
         </div>
@@ -1158,6 +1164,27 @@
       return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
     }
 
+    function handleFullscreenGuard() {
+      const video = document.getElementById('mainVideo');
+      const stage = document.getElementById('videoStage');
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+
+      if (fsEl && video && fsEl === video && stage) {
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exitFn) {
+          Promise.resolve(exitFn.call(document)).catch(() => {}).finally(() => {
+            const reqFn = stage.requestFullscreen || stage.webkitRequestFullscreen;
+            if (reqFn) {
+              Promise.resolve(reqFn.call(stage)).catch(() => {});
+            }
+          });
+        }
+      }
+
+      syncFullscreenOverlayStyles();
+      syncSubtitleAtCurrentTime();
+    }
+
     function syncFullscreenOverlayStyles() {
       const overlay = document.getElementById('subtitleOverlay');
       const controls = document.querySelector('.player-overlay-controls');
@@ -1226,14 +1253,8 @@
         video.addEventListener('timeupdate', syncSubtitleAtCurrentTime);
         video.addEventListener('seeked', syncSubtitleAtCurrentTime);
       }
-      document.addEventListener('fullscreenchange', () => {
-        syncFullscreenOverlayStyles();
-        syncSubtitleAtCurrentTime();
-      });
-      document.addEventListener('webkitfullscreenchange', () => {
-        syncFullscreenOverlayStyles();
-        syncSubtitleAtCurrentTime();
-      });
+      document.addEventListener('fullscreenchange', handleFullscreenGuard);
+      document.addEventListener('webkitfullscreenchange', handleFullscreenGuard);
     });
 
     function toggleDrawer(open) {
