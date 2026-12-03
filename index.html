@@ -1,1 +1,1121 @@
 
+<!DOCTYPE html>
+<html lang="my" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AkarizTranslator-pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Myanmar', 'sans-serif'],
+            myanmar: ['Noto Sans Myanmar', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            gold: {
+              300: '#fde047',
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090b10;
+      color: #f3f4f6;
+      overscroll-behavior-y: none;
+    }
+    .gold-pro {
+      background: linear-gradient(135deg, #fff3a1 0%, #facc15 45%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.35));
+    }
+    .glass-card {
+      background: rgba(17, 22, 34, 0.82);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .rotated-90 {
+      transform: rotate(90deg);
+      transform-origin: center center;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f131d;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #273043;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-myanmar selection:bg-amber-400/30 selection:text-amber-200">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 glass-card border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2 select-none">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400/20 to-amber-600/10 border border-amber-400/40 flex items-center justify-center text-amber-300 font-bold text-sm">
+          A
+        </div>
+        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight font-sans flex items-baseline">
+          <span class="text-white">AkarizTranslator-</span><span class="gold-pro ml-0.5">pro</span>
+        </h1>
+      </div>
+
+      <!-- Mode Switcher: Player vs Setting -->
+      <nav class="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-white/10">
+        <button id="tabPlayerBtn" onclick="switchView('player')"
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-amber-400 text-slate-950 shadow">
+          <span>🎬</span>
+          <span>Player</span>
+        </button>
+        <button id="tabSettingBtn" onclick="switchView('setting')"
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/5">
+          <span>⚙️</span>
+          <span>Setting</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-5 space-y-5">
+
+    <!-- ==================== MAIN PLAYER VIEW ==================== -->
+    <section id="playerView" class="space-y-5">
+
+      <!-- Input Source Card (Link + Local Video) -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+          <!-- TikTok URL Input -->
+          <div class="lg:col-span-6 space-y-1.5">
+            <label class="text-xs font-medium text-slate-300 flex items-center justify-between">
+              <span>TikTok Video Link (ရှိပြီးသား Extractor သုံးမည်)</span>
+              <span id="extractorBadge" class="text-[11px] text-amber-300/90">Ready</span>
+            </label>
+            <div class="flex gap-2">
+              <input id="videoUrlInput" type="url" placeholder="https://www.tiktok.com/@.../video/..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/70" />
+              <button id="fetchLinkBtn" onclick="startFromLink()"
+                class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-sm shrink-0 transition cursor-pointer">
+                Load & Translate
+              </button>
+            </div>
+          </div>
+
+          <!-- Local Video File Input -->
+          <div class="lg:col-span-4 space-y-1.5">
+            <label class="text-xs font-medium text-slate-300">Local Video File (MP4 / WebM / MOV)</label>
+            <label class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-dashed border-white/15 hover:border-amber-400/50 cursor-pointer transition">
+              <span id="localFileName" class="text-xs sm:text-sm text-slate-400 truncate">ဗီဒီယိုဖိုင် ရွေးချယ်ရန်...</span>
+              <span class="text-xs px-2 py-0.5 rounded bg-white/10 text-slate-200 shrink-0">Browse</span>
+              <input id="localVideoInput" type="file" accept="video/*,audio/*" class="hidden" onchange="handleLocalFileSelected(event)" />
+            </label>
+          </div>
+
+          <!-- Start Local / Retranslate -->
+          <div class="lg:col-span-2 flex gap-2">
+            <button id="startLocalBtn" onclick="startFromLocal()"
+              class="w-full px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+              Start AI
+            </button>
+          </div>
+        </div>
+
+        <!-- Pipeline Step Progress Indicator -->
+        <div class="pt-2 border-t border-white/5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="step1Badge" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10">1. Audio Track</span>
+              <span id="step2Badge" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10">2. Whisper STT</span>
+              <span id="step3Badge" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10">3. Gender (ကျား/မ)</span>
+              <span id="step4Badge" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10">4. Gemini Batch</span>
+            </div>
+            <span id="progressPercent" class="font-mono text-amber-300 font-semibold">0%</span>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div id="progressBar" class="h-full w-0 bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400 transition-all duration-300"></div>
+          </div>
+
+          <p id="statusMessage" class="text-xs text-slate-300">အဆင်သင့် ဖြစ်ပါပြီ။ Link သို့မဟုတ် Local Video ထည့်ပြီး စတင်နိုင်ပါသည်။</p>
+        </div>
+      </div>
+
+      <!-- Player + Subtitles Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Video Stage -->
+        <div class="lg:col-span-8 space-y-3">
+          <div id="playerStage" class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 flex items-center justify-center">
+            <video id="mainVideo" playsinline controls crossorigin="anonymous" class="w-full h-full object-contain transition-transform duration-200"></video>
+
+            <!-- Live Subtitle Overlay -->
+            <div id="subtitleOverlayWrapper" class="pointer-events-none absolute inset-x-3 bottom-12 sm:bottom-14 flex flex-col items-center z-20">
+              <div id="subtitleBox"
+                class="max-w-[92%] px-3.5 py-1.5 rounded-xl text-center leading-relaxed transition-all hidden"
+                style="font-size: 20px; background-color: rgba(0, 0, 0, 0.72); color: #ffffff;">
+                <div id="subtitleMainText" class="font-medium"></div>
+                <div id="subtitleMetaBadge" class="text-[11px] text-amber-300/90 mt-0.5 hidden"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Player Controls -->
+          <div class="glass-card rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <button onclick="rotateVideo()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 transition cursor-pointer">
+                🔄 Rotate
+              </button>
+              <button onclick="toggleFullscreen()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 transition cursor-pointer">
+                ⛶ Fullscreen
+              </button>
+              <button onclick="nudgeDelay(-0.2)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 transition cursor-pointer">
+                -0.2s
+              </button>
+              <span id="delayReadout" class="font-mono text-amber-300 px-1">0.0s</span>
+              <button onclick="nudgeDelay(0.2)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 transition cursor-pointer">
+                +0.2s
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span id="segmentCountLabel" class="text-slate-400">Segments: 0</span>
+              <button onclick="openSettingTab('player')" class="px-3 py-1.5 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 transition cursor-pointer">
+                ⚙️ Player Setting
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Translated Transcript List -->
+        <div class="lg:col-span-4 glass-card rounded-2xl p-4 flex flex-col h-[430px] lg:h-[490px]">
+          <div class="flex items-center justify-between pb-3 border-b border-white/10">
+            <h2 class="text-sm font-bold text-white">မြန်မာစာတန်း မှတ်တမ်း</h2>
+            <button onclick="exportSRT()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-white/10 transition cursor-pointer">
+              Export .SRT
+            </button>
+          </div>
+          <div id="transcriptList" class="flex-1 overflow-y-auto py-2 space-y-2 text-xs">
+            <div class="h-full flex items-center justify-center text-slate-500 text-center px-4">
+              ဘာသာပြန်ပြီးသား စာတန်းများ ဤနေရာတွင် ပေါ်လာပါမည်။
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SETTING VIEW ==================== -->
+    <section id="settingView" class="hidden space-y-5">
+
+      <!-- Setting Sub-Tabs -->
+      <div class="glass-card rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-1.5">
+          <button id="subTabPlayer" onclick="openSettingTab('player')"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 transition cursor-pointer">
+            Player Setting
+          </button>
+          <button id="subTabAi" onclick="openSettingTab('ai')"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-white/5 transition cursor-pointer">
+            AI Pipeline (Main + Backup)
+          </button>
+          <button id="subTabExtractor" onclick="openSettingTab('extractor')"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-white/5 transition cursor-pointer">
+            Extractor & Cookies
+          </button>
+        </div>
+
+        <button onclick="saveAllSettings()"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
+          💾 Save All Settings
+        </button>
+      </div>
+
+      <!-- 1. Player Setting Panel -->
+      <div id="panelPlayer" class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <div>
+            <h3 class="text-base font-bold text-white">Player & Subtitle Appearance</h3>
+            <p class="text-xs text-slate-400">စာတန်း အရွယ်အစား၊ နောက်ခံ အမှောင်/အလင်း နှင့် အချိန်ကိုက် offset ချိန်ညှိရန်</p>
+          </div>
+          <button onclick="resetPlayerSettings()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 cursor-pointer">
+            Reset Default
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+          <div class="space-y-1.5">
+            <label class="text-xs text-slate-300 flex justify-between">
+              <span>Font Size</span>
+              <span id="fontSizeVal" class="font-mono text-amber-300">20px</span>
+            </label>
+            <input id="settingFontSize" type="range" min="14" max="38" value="20" oninput="previewPlayerSettings()"
+              class="w-full accent-amber-400" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-xs text-slate-300 flex justify-between">
+              <span>Background Opacity</span>
+              <span id="bgOpacityVal" class="font-mono text-amber-300">72%</span>
+            </label>
+            <input id="settingBgOpacity" type="range" min="0" max="100" value="72" oninput="previewPlayerSettings()"
+              class="w-full accent-amber-400" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-xs text-slate-300 flex justify-between">
+              <span>Subtitle Delay (sec)</span>
+              <span id="delayOffsetVal" class="font-mono text-amber-300">0.0s</span>
+            </label>
+            <input id="settingDelayOffset" type="number" step="0.1" value="0.0" oninput="previewPlayerSettings()"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <input id="settingShowGenderTag" type="checkbox" checked class="rounded accent-amber-400" />
+          <label for="settingShowGenderTag" class="text-xs text-slate-300">စာတန်းအောက်တွင် ခန့်မှန်း ကျား/မ (Male / Female) ညွှန်းပြချက် ပြသမည်</label>
+        </div>
+      </div>
+
+      <!-- 2. AI Pipeline (3 AIs x [Main + Backup]) Panel -->
+      <div id="panelAi" class="hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 border border-amber-400/20 text-xs text-slate-300 leading-relaxed">
+          <strong class="text-amber-300">3-AI Main + Backup Strategy:</strong> AI တစ်ခုချင်းစီအတွက် Main API မှာ 429 / Quota / Error တက်ပါက သက်ဆိုင်ရာ Backup API ဆီ အလိုအလျောက် ပြောင်းလဲအသုံးပြုပါမည်။ API Key များကို browser <code class="text-amber-200">localStorage</code> ထဲတွင်သာ သိမ်းဆည်းထားပြီး repo ထဲ မထည့်ပါ။
+        </div>
+
+        <!-- AI #1: Groq Whisper -->
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-bold text-white">1. Speech-to-Text (Groq Whisper)</h3>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">Audio → Timestamps</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Main -->
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-white/10 space-y-2.5">
+              <div class="text-xs font-bold text-emerald-400">MAIN API</div>
+              <input id="whisperMainKey" type="password" placeholder="Groq Main API Key (gsk_...)"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white" />
+              <input id="whisperMainModel" type="text" value="whisper-large-v3-turbo" placeholder="Model"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white font-mono" />
+            </div>
+            <!-- Backup -->
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-white/10 space-y-2.5">
+              <div class="text-xs font-bold text-amber-300">BACKUP API</div>
+              <input id="whisperBackupKey" type="password" placeholder="Groq Backup API Key (gsk_...)"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white" />
+              <input id="whisperBackupModel" type="text" value="whisper-large-v3" placeholder="Backup Model"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white font-mono" />
+            </div>
+          </div>
+        </div>
+
+        <!-- AI #2: Voice Gender (ကျား / မ) -->
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-bold text-white">2. Voice Gender Analyzer (ကျား / မ ခွဲခြားမှု)</h3>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-400/15 text-sky-300 border border-sky-400/30">Male / Female Only</span>
+          </div>
+          <p class="text-xs text-slate-400">
+            အသံကနေ ကျား/မ (Male / Female) ခွဲခြားရန် Gemini Audio (သို့မဟုတ် Local Pitch fallback) ကို အသုံးပြုနိုင်ပါသည်။ Main မှာ 429 ထိပါက Backup key/model သို့ ပြောင်းလဲပါမည်။
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Main -->
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-white/10 space-y-2.5">
+              <div class="text-xs font-bold text-emerald-400">MAIN API (Gender)</div>
+              <input id="genderMainKey" type="password" placeholder="Gemini Main API Key (AIza...)"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white" />
+              <input id="genderMainModel" type="text" value="gemini-2.5-flash-lite" placeholder="Model"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white font-mono" />
+            </div>
+            <!-- Backup -->
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-white/10 space-y-2.5">
+              <div class="text-xs font-bold text-amber-300">BACKUP API (Gender)</div>
+              <input id="genderBackupKey" type="password" placeholder="Gemini Backup API Key (AIza...)"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white" />
+              <input id="genderBackupModel" type="text" value="gemini-2.5-flash" placeholder="Backup Model"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white font-mono" />
+            </div>
+          </div>
+        </div>
+
+        <!-- AI #3: Gemini Final Burmese Subtitle -->
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-bold text-white">3. Final Burmese Subtitle & Analysis (Gemini Batch)</h3>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">ကျွန်တော် / ကျွန်မ / ရှင် / မင်း</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Main -->
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-white/10 space-y-2.5">
+              <div class="text-xs font-bold text-emerald-400">MAIN API (Subtitle)</div>
+              <input id="subMainKey" type="password" placeholder="Gemini Main API Key (AIza...)"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white" />
+              <input id="subMainModel" type="text" value="gemini-2.5-flash" placeholder="Model"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white font-mono" />
+            </div>
+            <!-- Backup -->
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-white/10 space-y-2.5">
+              <div class="text-xs font-bold text-amber-300">BACKUP API (Subtitle)</div>
+              <input id="subBackupKey" type="password" placeholder="Gemini Backup API Key (AIza...)"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white" />
+              <input id="subBackupModel" type="text" value="gemini-2.5-flash-lite" placeholder="Backup Model"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white font-mono" />
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-xs text-slate-300">Batch Size (Lines per Gemini Request)</label>
+            <input id="settingBatchSize" type="number" min="5" max="80" value="25"
+              class="w-36 px-3 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white font-mono" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Extractor & Cookies Panel -->
+      <div id="panelExtractor" class="hidden glass-card rounded-2xl p-5 space-y-4">
+        <div>
+          <h3 class="text-base font-bold text-white">TikTok Extractor & Cookies</h3>
+          <p class="text-xs text-slate-400">ရှိပြီးသား Extractor Endpoint နှင့် Netscape Cookies ကို browser ထဲတွင်သာ သိမ်းဆည်းပါမည်။</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-xs text-slate-300">Extractor Base URL (e.g. https://akariz-extractor.laminn238265.workers.dev)</label>
+          <input id="extractorUrlInput" type="url" value="https://akariz-extractor.laminn238265.workers.dev"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white font-mono" />
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-xs text-slate-300">Netscape Cookies (Optional)</label>
+          <textarea id="cookiesInput" rows="6" placeholder="# Netscape HTTP Cookie File..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-xs text-white font-mono"></textarea>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'akariz_translator_pro_v1';
+
+    const DEFAULT_CONFIG = {
+      player: {
+        fontSize: 20,
+        bgOpacity: 72,
+        delayOffset: 0.0,
+        showGenderTag: true
+      },
+      ai: {
+        whisperMainKey: '',
+        whisperMainModel: 'whisper-large-v3-turbo',
+        whisperBackupKey: '',
+        whisperBackupModel: 'whisper-large-v3',
+
+        genderMainKey: '',
+        genderMainModel: 'gemini-2.5-flash-lite',
+        genderBackupKey: '',
+        genderBackupModel: 'gemini-2.5-flash',
+
+        subMainKey: '',
+        subMainModel: 'gemini-2.5-flash',
+        subBackupKey: '',
+        subBackupModel: 'gemini-2.5-flash-lite',
+
+        batchSize: 25
+      },
+      extractor: {
+        url: 'https://akariz-extractor.laminn238265.workers.dev',
+        cookies: ''
+      }
+    };
+
+    let config = structuredClone(DEFAULT_CONFIG);
+    let subtitles = []; // { start, end, original, gender, translated }
+    let rotationDeg = 0;
+    let activeMediaUrl = null;
+
+    // ==================== STORAGE & INIT ====================
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          config = {
+            player: { ...DEFAULT_CONFIG.player, ...(parsed.player || {}) },
+            ai: { ...DEFAULT_CONFIG.ai, ...(parsed.ai || {}) },
+            extractor: { ...DEFAULT_CONFIG.extractor, ...(parsed.extractor || {}) }
+          };
+        }
+      } catch (e) {
+        console.warn('Config load error:', e);
+      }
+      applyConfigToUI();
+    }
+
+    function applyConfigToUI() {
+      // Player
+      document.getElementById('settingFontSize').value = config.player.fontSize;
+      document.getElementById('settingBgOpacity').value = config.player.bgOpacity;
+      document.getElementById('settingDelayOffset').value = config.player.delayOffset;
+      document.getElementById('settingShowGenderTag').checked = config.player.showGenderTag;
+
+      // AI
+      document.getElementById('whisperMainKey').value = config.ai.whisperMainKey;
+      document.getElementById('whisperMainModel').value = config.ai.whisperMainModel;
+      document.getElementById('whisperBackupKey').value = config.ai.whisperBackupKey;
+      document.getElementById('whisperBackupModel').value = config.ai.whisperBackupModel;
+
+      document.getElementById('genderMainKey').value = config.ai.genderMainKey;
+      document.getElementById('genderMainModel').value = config.ai.genderMainModel;
+      document.getElementById('genderBackupKey').value = config.ai.genderBackupKey;
+      document.getElementById('genderBackupModel').value = config.ai.genderBackupModel;
+
+      document.getElementById('subMainKey').value = config.ai.subMainKey;
+      document.getElementById('subMainModel').value = config.ai.subMainModel;
+      document.getElementById('subBackupKey').value = config.ai.subBackupKey;
+      document.getElementById('subBackupModel').value = config.ai.subBackupModel;
+
+      document.getElementById('settingBatchSize').value = config.ai.batchSize;
+
+      // Extractor
+      document.getElementById('extractorUrlInput').value = config.extractor.url;
+      document.getElementById('cookiesInput').value = config.extractor.cookies;
+
+      previewPlayerSettings();
+    }
+
+    function saveAllSettings() {
+      config.player = {
+        fontSize: Number(document.getElementById('settingFontSize').value) || 20,
+        bgOpacity: Number(document.getElementById('settingBgOpacity').value) ?? 72,
+        delayOffset: Number(document.getElementById('settingDelayOffset').value) || 0.0,
+        showGenderTag: document.getElementById('settingShowGenderTag').checked
+      };
+
+      config.ai = {
+        whisperMainKey: document.getElementById('whisperMainKey').value.trim(),
+        whisperMainModel: document.getElementById('whisperMainModel').value.trim() || 'whisper-large-v3-turbo',
+        whisperBackupKey: document.getElementById('whisperBackupKey').value.trim(),
+        whisperBackupModel: document.getElementById('whisperBackupModel').value.trim() || 'whisper-large-v3',
+
+        genderMainKey: document.getElementById('genderMainKey').value.trim(),
+        genderMainModel: document.getElementById('genderMainModel').value.trim() || 'gemini-2.5-flash-lite',
+        genderBackupKey: document.getElementById('genderBackupKey').value.trim(),
+        genderBackupModel: document.getElementById('genderBackupModel').value.trim() || 'gemini-2.5-flash',
+
+        subMainKey: document.getElementById('subMainKey').value.trim(),
+        subMainModel: document.getElementById('subMainModel').value.trim() || 'gemini-2.5-flash',
+        subBackupKey: document.getElementById('subBackupKey').value.trim(),
+        subBackupModel: document.getElementById('subBackupModel').value.trim() || 'gemini-2.5-flash-lite',
+
+        batchSize: Math.max(5, Math.min(80, Number(document.getElementById('settingBatchSize').value) || 25))
+      };
+
+      config.extractor = {
+        url: document.getElementById('extractorUrlInput').value.trim(),
+        cookies: document.getElementById('cookiesInput').value
+      };
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      previewPlayerSettings();
+      setStatus('Setting များကို သိမ်းဆည်းပြီးပါပြီ။', 100);
+    }
+
+    function resetPlayerSettings() {
+      config.player = structuredClone(DEFAULT_CONFIG.player);
+      applyConfigToUI();
+      saveAllSettings();
+    }
+
+    function previewPlayerSettings() {
+      const fs = Number(document.getElementById('settingFontSize').value) || 20;
+      const op = (Number(document.getElementById('settingBgOpacity').value) ?? 72) / 100;
+      const delay = Number(document.getElementById('settingDelayOffset').value) || 0.0;
+
+      document.getElementById('fontSizeVal').textContent = `${fs}px`;
+      document.getElementById('bgOpacityVal').textContent = `${Math.round(op * 100)}%`;
+      document.getElementById('delayOffsetVal').textContent = `${delay.toFixed(1)}s`;
+      document.getElementById('delayReadout').textContent = `${delay.toFixed(1)}s`;
+
+      const box = document.getElementById('subtitleBox');
+      box.style.fontSize = `${fs}px`;
+      box.style.backgroundColor = `rgba(0, 0, 0, ${op})`;
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchView(viewName) {
+      const playerView = document.getElementById('playerView');
+      const settingView = document.getElementById('settingView');
+      const tabPlayerBtn = document.getElementById('tabPlayerBtn');
+      const tabSettingBtn = document.getElementById('tabSettingBtn');
+
+      if (viewName === 'setting') {
+        playerView.classList.add('hidden');
+        settingView.classList.remove('hidden');
+        tabSettingBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-amber-400 text-slate-950 shadow';
+        tabPlayerBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/5';
+      } else {
+        settingView.classList.add('hidden');
+        playerView.classList.remove('hidden');
+        tabPlayerBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-amber-400 text-slate-950 shadow';
+        tabSettingBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/5';
+      }
+    }
+
+    function openSettingTab(subTab) {
+      switchView('setting');
+      const tabs = ['player', 'ai', 'extractor'];
+      for (const t of tabs) {
+        const btn = document.getElementById('subTab' + t[0].toUpperCase() + t.slice(1));
+        const panel = document.getElementById('panel' + t[0].toUpperCase() + t.slice(1));
+        if (t === subTab) {
+          btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-400 text-slate-950 transition cursor-pointer';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-white/5 transition cursor-pointer';
+          panel.classList.add('hidden');
+        }
+      }
+    }
+
+    // ==================== PLAYER CONTROLS ====================
+    function rotateVideo() {
+      rotationDeg = (rotationDeg + 90) % 360;
+      const video = document.getElementById('mainVideo');
+      video.style.transform = rotationDeg === 0 ? '' : `rotate(${rotationDeg}deg) scale(${rotationDeg % 180 !== 0 ? 0.65 : 1})`;
+    }
+
+    function toggleFullscreen() {
+      const stage = document.getElementById('playerStage');
+      if (!document.fullscreenElement) {
+        stage.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    function nudgeDelay(delta) {
+      config.player.delayOffset = Number(((config.player.delayOffset || 0) + delta).toFixed(1));
+      document.getElementById('settingDelayOffset').value = config.player.delayOffset.toFixed(1);
+      saveAllSettings();
+    }
+
+    function handleLocalFileSelected(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      document.getElementById('localFileName').textContent = file.name;
+      if (activeMediaUrl) URL.revokeObjectURL(activeMediaUrl);
+      activeMediaUrl = URL.createObjectURL(file);
+      const video = document.getElementById('mainVideo');
+      video.src = activeMediaUrl;
+    }
+
+    // ==================== PROGRESS & STATUS ====================
+    function setStepState(stepNum, state) {
+      // state: 'idle' | 'active' | 'done' | 'error'
+      const el = document.getElementById(`step${stepNum}Badge`);
+      const map = {
+        idle: 'px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10',
+        active: 'px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/60 animate-pulse',
+        done: 'px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40',
+        error: 'px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40'
+      };
+      el.className = map[state] || map.idle;
+    }
+
+    function setStatus(msg, pct = null) {
+      document.getElementById('statusMessage').textContent = msg;
+      if (pct !== null) {
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        document.getElementById('progressBar').style.width = `${clamped}%`;
+        document.getElementById('progressPercent').textContent = `${clamped}%`;
+      }
+    }
+
+    // ==================== AUDIO TRACK EXTRACTION ====================
+    async function extractAudioWavBlob(sourceBlob) {
+      const arrayBuffer = await sourceBlob.arrayBuffer();
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      try {
+        const decoded = await audioCtx.decodeAudioData(arrayBuffer);
+        // Resample to 16kHz mono for fast Whisper upload & lower bandwidth
+        const targetRate = 16000;
+        const length = Math.max(1, Math.ceil(decoded.duration * targetRate));
+        const offlineCtx = new OfflineAudioContext(1, length, targetRate);
+        const src = offlineCtx.createBufferSource();
+        src.buffer = decoded;
+        src.connect(offlineCtx.destination);
+        src.start(0);
+        const rendered = await offlineCtx.startRendering();
+        return audioBufferToWavBlob(rendered);
+      } finally {
+        audioCtx.close?.().catch(() => {});
+      }
+    }
+
+    function audioBufferToWavBlob(buffer) {
+      const numChannels = 1;
+      const sampleRate = buffer.sampleRate;
+      const samples = buffer.getChannelData(0);
+      const byteLength = samples.length * 2;
+      const totalLength = 44 + byteLength;
+      const view = new DataView(new ArrayBuffer(totalLength));
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + byteLength, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * numChannels * 2, true);
+      view.setUint16(32, numChannels * 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, byteLength, true);
+
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        offset += 2;
+      }
+
+      return new Blob([view.buffer], { type: 'audio/wav' });
+    }
+
+    async function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const res = String(reader.result || '');
+          const idx = res.indexOf(',');
+          resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    // ==================== ENTRYPOINTS (LINK & LOCAL) ====================
+    async function startFromLink() {
+      const url = document.getElementById('videoUrlInput').value.trim();
+      if (!url) {
+        alert('TikTok link ထည့်ပေးပါ။');
+        return;
+      }
+      const base = (config.extractor.url || '').replace(/\/+$/, '');
+      if (!base) {
+        alert('Setting > Extractor & Cookies ထဲတွင် Extractor URL ထည့်ပေးပါ။');
+        return;
+      }
+
+      resetPipelineUI();
+      setStepState(1, 'active');
+      setStatus('TikTok extractor (/audio) မှ audio/video ရယူနေသည်...', 10);
+
+      try {
+        const endpoint = `${base}/audio`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, cookies: config.extractor.cookies || undefined })
+        });
+        if (!resp.ok) throw new Error(`Extractor error (${resp.status})`);
+        const mediaBlob = await resp.blob();
+
+        if (activeMediaUrl) URL.revokeObjectURL(activeMediaUrl);
+        activeMediaUrl = URL.createObjectURL(mediaBlob);
+        document.getElementById('mainVideo').src = activeMediaUrl;
+
+        await runPipelineWithBlob(mediaBlob);
+      } catch (err) {
+        setStepState(1, 'error');
+        setStatus(`Link error: ${err.message}`, 0);
+      }
+    }
+
+    async function startFromLocal() {
+      const fileInput = document.getElementById('localVideoInput');
+      const file = fileInput.files?.[0];
+      if (!file) {
+        alert('Local video ဖိုင် အရင်ရွေးချယ်ပါ။');
+        return;
+      }
+
+      if (!activeMediaUrl) {
+        activeMediaUrl = URL.createObjectURL(file);
+        document.getElementById('mainVideo').src = activeMediaUrl;
+      }
+
+      resetPipelineUI();
+      await runPipelineWithBlob(file);
+    }
+
+    function resetPipelineUI() {
+      subtitles = [];
+      renderTranscriptList();
+      setStepState(1, 'idle');
+      setStepState(2, 'idle');
+      setStepState(3, 'idle');
+      setStepState(4, 'idle');
+      setStatus('စတင်နေသည်...', 5);
+    }
+
+    // ==================== 3-AI PIPELINE (MAIN + BACKUP) ====================
+    async function runPipelineWithBlob(mediaBlob) {
+      // Step 1: Extract audio track
+      setStepState(1, 'active');
+      setStatus('1/4: Audio track ခွဲထုတ်နေသည်...', 15);
+      let audioBlob = mediaBlob;
+      try {
+        audioBlob = await extractAudioWavBlob(mediaBlob);
+      } catch (e) {
+        console.warn('WAV extraction fallback to raw blob:', e);
+      }
+      setStepState(1, 'done');
+
+      // Step 2: Whisper STT (Main -> Backup)
+      setStepState(2, 'active');
+      setStatus('2/4: Groq Whisper ဖြင့် စာသားနှင့် အချိန် ထုတ်ယူနေသည်...', 35);
+      let segments = [];
+      try {
+        segments = await transcribeWithGroqFallback(audioBlob);
+      } catch (err) {
+        setStepState(2, 'error');
+        setStatus(`Whisper error: ${err.message}`, 35);
+        return;
+      }
+      if (!segments.length) {
+        setStepState(2, 'error');
+        setStatus('အသံထဲမှ စကားပြော စာသား မတွေ့ရှိပါ။', 100);
+        return;
+      }
+      setStepState(2, 'done');
+
+      // Step 3: Voice Gender (ကျား / မ) (Main -> Backup)
+      setStepState(3, 'active');
+      setStatus('3/4: အသံ ကျား/မ (Male / Female) ခွဲခြားနေသည်...', 55);
+      let gender = 'Unknown';
+      try {
+        gender = await detectGenderWithGeminiFallback(audioBlob);
+      } catch (e) {
+        console.warn('Gender detection fallback to Unknown:', e);
+        gender = 'Unknown';
+      }
+      setStepState(3, 'done');
+
+      // Step 4: Gemini Batch Burmese Subtitle (Main -> Backup)
+      setStepState(4, 'active');
+      setStatus('4/4: Gemini ဖြင့် ကျွန်တော်/ကျွန်မ/ရှင်/မင်း ညှိပြီး မြန်မာစာတန်း ချောသတ်နေသည်...', 70);
+      try {
+        subtitles = await translateSegmentsInBatches(segments, gender);
+      } catch (err) {
+        setStepState(4, 'error');
+        setStatus(`Gemini translation error: ${err.message}`, 70);
+        return;
+      }
+      setStepState(4, 'done');
+
+      document.getElementById('segmentCountLabel').textContent = `Segments: ${subtitles.length}`;
+      renderTranscriptList();
+      setStatus(`ပြီးစီးပါပြီ (${subtitles.length} segments | Gender: ${gender})`, 100);
+    }
+
+    async function transcribeWithGroqFallback(audioBlob) {
+      const attempts = [
+        { key: config.ai.whisperMainKey, model: config.ai.whisperMainModel, label: 'Whisper Main' },
+        { key: config.ai.whisperBackupKey, model: config.ai.whisperBackupModel, label: 'Whisper Backup' }
+      ].filter(x => x.key);
+
+      if (!attempts.length) {
+        throw new Error('Setting > AI Pipeline ထဲတွင် Groq API Key ထည့်ပေးပါ။');
+      }
+
+      let lastErr = null;
+      for (const att of attempts) {
+        try {
+          const form = new FormData();
+          form.append('file', audioBlob, 'audio.wav');
+          form.append('model', att.model);
+          form.append('response_format', 'verbose_json');
+
+          const resp = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${att.key}` },
+            body: form
+          });
+
+          if (!resp.ok) {
+            const txt = await resp.text();
+            throw new Error(`${att.label} (${resp.status}): ${txt}`);
+          }
+
+          const data = await resp.json();
+          const rawSegs = Array.isArray(data.segments) && data.segments.length
+            ? data.segments
+            : [{ start: 0, end: 5, text: data.text || '' }];
+
+          return rawSegs
+            .map(s => ({
+              start: Number(s.start) || 0,
+              end: Number(s.end) || (Number(s.start) || 0) + 2,
+              text: String(s.text || '').trim()
+            }))
+            .filter(s => s.text.length > 0);
+        } catch (err) {
+          lastErr = err;
+          console.warn(`${att.label} failed, trying next...`, err);
+        }
+      }
+      throw lastErr || new Error('Whisper transcription failed');
+    }
+
+    async function detectGenderWithGeminiFallback(audioBlob) {
+      const attempts = [
+        { key: config.ai.genderMainKey, model: config.ai.genderMainModel, label: 'Gender Main' },
+        { key: config.ai.genderBackupKey, model: config.ai.genderBackupModel, label: 'Gender Backup' }
+      ].filter(x => x.key);
+
+      if (!attempts.length) return 'Unknown';
+
+      const base64Audio = await blobToBase64(audioBlob);
+      const mimeType = audioBlob.type || 'audio/wav';
+
+      for (const att of attempts) {
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(att.model)}:generateContent?key=${encodeURIComponent(att.key)}`;
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: 'Listen to the speaker voice in this audio. Classify strictly as Male or Female (reply with only one word: Male or Female).' },
+                  { inlineData: { mimeType, data: base64Audio } }
+                ]
+              }]
+            })
+          });
+          if (!resp.ok) throw new Error(`${att.label} HTTP ${resp.status}`);
+          const data = await resp.json();
+          const out = (data.candidates?.[0]?.content?.parts?.[0]?.text || '').trim().toLowerCase();
+          if (out.includes('female')) return 'Female';
+          if (out.includes('male')) return 'Male';
+        } catch (err) {
+          console.warn(`${att.label} failed, trying next...`, err);
+        }
+      }
+      return 'Unknown';
+    }
+
+    async function translateSegmentsInBatches(segments, gender) {
+      const batchSize = config.ai.batchSize || 25;
+      const results = [];
+      const totalBatches = Math.ceil(segments.length / batchSize);
+
+      for (let b = 0; b < totalBatches; b++) {
+        const startIdx = b * batchSize;
+        const batch = segments.slice(startIdx, startIdx + batchSize);
+        const pct = 70 + ((b + 1) / totalBatches) * 28;
+        setStatus(`4/4: Gemini Batch ${b + 1}/${totalBatches} ဘာသာပြန်နေသည်...`, pct);
+
+        const translatedLines = await translateSingleBatchWithFallback(batch, gender);
+        for (let i = 0; i < batch.length; i++) {
+          results.push({
+            start: batch[i].start,
+            end: batch[i].end,
+            original: batch[i].text,
+            gender,
+            translated: translatedLines[i] || batch[i].text
+          });
+        }
+      }
+
+      return results;
+    }
+
+    async function translateSingleBatchWithFallback(batch, gender) {
+      const attempts = [
+        { key: config.ai.subMainKey, model: config.ai.subMainModel, label: 'Subtitle Main' },
+        { key: config.ai.subBackupKey, model: config.ai.subBackupModel, label: 'Subtitle Backup' }
+      ].filter(x => x.key);
+
+      if (!attempts.length) {
+        throw new Error('Setting > AI Pipeline ထဲတွင် Gemini Subtitle API Key ထည့်ပေးပါ။');
+      }
+
+      const numberedInput = batch.map((s, idx) => `${idx + 1}|${s.text}`).join('\n');
+      const prompt = [
+        `You are a Burmese subtitle translator. Speaker gender hint: ${gender}.`,
+        'Rules:',
+        '- Translate into natural, clear Burmese suitable for video subtitles.',
+        '- Follow Burmese pronoun rules naturally based on speaker gender & context: use ကျွန်တော် / ကျွန်မ / ရှင် / မင်း appropriately.',
+        '- Return ONLY lines in the exact format: number|translated_burmese_text',
+        '- Keep the exact same number of lines as input.',
+        '',
+        numberedInput
+      ].join('\n');
+
+      let lastErr = null;
+      for (const att of attempts) {
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(att.model)}:generateContent?key=${encodeURIComponent(att.key)}`;
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            })
+          });
+
+          if (!resp.ok) {
+            const txt = await resp.text();
+            throw new Error(`${att.label} (${resp.status}): ${txt}`);
+          }
+
+          const data = await resp.json();
+          const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const parsedMap = new Map();
+
+          for (const line of rawText.split('\n')) {
+            const clean = line.trim();
+            const pipeIdx = clean.indexOf('|');
+            if (pipeIdx > 0) {
+              const num = parseInt(clean.slice(0, pipeIdx).replace(/[^\d]/g, ''), 10);
+              const val = clean.slice(pipeIdx + 1).trim();
+              if (!Number.isNaN(num) && val) {
+                parsedMap.set(num, val);
+              }
+            }
+          }
+
+          return batch.map((item, idx) => parsedMap.get(idx + 1) || item.text);
+        } catch (err) {
+          lastErr = err;
+          console.warn(`${att.label} failed, trying next...`, err);
+        }
+      }
+
+      throw lastErr || new Error('Gemini batch translation failed');
+    }
+
+    // ==================== SUBTITLE SYNC & LIST RENDER ====================
+    function syncSubtitleOverlay() {
+      const video = document.getElementById('mainVideo');
+      const box = document.getElementById('subtitleBox');
+      const mainTextEl = document.getElementById('subtitleMainText');
+      const metaBadgeEl = document.getElementById('subtitleMetaBadge');
+
+      if (!subtitles.length || video.paused && video.currentTime === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const t = video.currentTime + (config.player.delayOffset || 0);
+      const active = subtitles.find(s => t >= s.start && t <= s.end);
+
+      if (active) {
+        mainTextEl.textContent = active.translated;
+        if (config.player.showGenderTag && active.gender && active.gender !== 'Unknown') {
+          metaBadgeEl.textContent = `[${active.gender}]`;
+          metaBadgeEl.classList.remove('hidden');
+        } else {
+          metaBadgeEl.classList.add('hidden');
+        }
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function renderTranscriptList() {
+      const listEl = document.getElementById('transcriptList');
+      if (!subtitles.length) {
+        listEl.innerHTML = `<div class="h-full flex items-center justify-center text-slate-500 text-center px-4">ဘာသာပြန်ပြီးသား စာတန်းများ ဤနေရာတွင် ပေါ်လာပါမည်။</div>`;
+        return;
+      }
+
+      listEl.innerHTML = subtitles.map((s, idx) => `
+        <div onclick="seekTo(${s.start})" class="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-white/5 cursor-pointer transition space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+            <span>#${idx + 1} · ${s.start.toFixed(1)}s - ${s.end.toFixed(1)}s</span>
+            <span class="text-amber-300/90">${s.gender || ''}</span>
+          </div>
+          <div class="text-white font-medium leading-snug">${escapeHtml(s.translated)}</div>
+          <div class="text-[11px] text-slate-400 line-clamp-1">${escapeHtml(s.original)}</div>
+        </div>
+      `).join('');
+    }
+
+    function seekTo(sec) {
+      const video = document.getElementById('mainVideo');
+      video.currentTime = Math.max(0, sec);
+      video.play?.().catch(() => {});
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatSrtTime(sec) {
+      const ms = Math.max(0, Math.floor((sec % 1) * 1000));
+      const totalSec = Math.max(0, Math.floor(sec));
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s},${String(ms).padStart(3, '0')}`;
+    }
+
+    function exportSRT() {
+      if (!subtitles.length) {
+        alert('Export လုပ်ရန် စာတန်း မရှိသေးပါ။');
+        return;
+      }
+      const srt = subtitles.map((s, i) =>
+        `${i + 1}\n${formatSrtTime(s.start)} --> ${formatSrtTime(s.end)}\n${s.translated}\n`
+      ).join('\n');
+
+      const blob = new Blob([srt], { type: 'text/srt;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'AkarizTranslator-pro.srt';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadConfig();
+      const video = document.getElementById('mainVideo');
+      video.addEventListener('timeupdate', syncSubtitleOverlay);
+      video.addEventListener('seeked', syncSubtitleOverlay);
+    });
+  </script>
+</body>
+</html>
