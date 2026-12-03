@@ -878,16 +878,6 @@
     <!-- PAGE 4: EXTRACTOR & COOKIES (No Extractor Test; Test Link box + Cookies validation test) -->
     <section id="page-extractor" class="page-view">
       <div class="glass-card">
-        <div class="range-group">
-          <label class="field-label" for="testLinkInput">Test Link</label>
-          <input
-            id="testLinkInput"
-            type="url"
-            class="input-control"
-            placeholder="TikTok video link"
-          />
-        </div>
-
         <div class="range-group" style="margin-bottom: 0;">
           <label class="field-label" for="cookiesInput">Cookies</label>
           <div class="key-test-row" style="align-items: flex-start; margin-bottom: 0;">
@@ -977,7 +967,6 @@
       fontFamily: "'Pyidaungsu', 'Noto Sans Myanmar', sans-serif",
       bgOpacity: 65,
       fontSize: 17,
-      testLink: '',
       cookies: '',
       ai: {
         whisper: { mainKey: '', mainModel: 'whisper-large-v3-turbo', backupKey: '', backupModel: 'whisper-large-v3' },
@@ -1360,9 +1349,7 @@
     }
 
     function saveAllSettings() {
-      const tl = document.getElementById('testLinkInput');
       const ck = document.getElementById('cookiesInput');
-      if (tl) state.testLink = tl.value.trim();
       if (ck) state.cookies = ck.value.trim();
       applyPlayerSettings();
       persistState();
@@ -1397,13 +1384,11 @@
       } catch (e) {}
 
       selectTargetLang(state.targetLang, LANG_LABELS[state.targetLang] || 'မြန်မာ (Burmese)');
-      const tl = document.getElementById('testLinkInput');
       const ck = document.getElementById('cookiesInput');
       const mf = document.getElementById('myanmarFontSelect');
       const bo = document.getElementById('bgOpacitySlider');
       const fs = document.getElementById('fontSizeSlider');
 
-      if (tl) tl.value = state.testLink || '';
       if (ck) ck.value = state.cookies || '';
       if (mf) mf.value = state.fontFamily;
       if (bo) bo.value = state.bgOpacity;
