@@ -55,7 +55,12 @@
       cursor: pointer;
     }
     .brand-title { font-size: 16px; font-weight: 700; color: #f8fafc; letter-spacing: -0.2px; }
-    .brand-title span { color: #facc15; }
+    .pro-secret-trigger {
+      color: #facc15;
+      cursor: pointer;
+      user-select: none;
+      padding: 0 1px;
+    }
     .ver-badge {
       font-size: 11px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -231,6 +236,41 @@
       font-family: inherit;
     }
     .dark-input:focus, .dark-select:focus { outline: none; border-color: var(--cyan); }
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0b0f17;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 7px 10px;
+    }
+    .range-wrap input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+    .range-val {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      min-width: 42px;
+      text-align: right;
+    }
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .color-picker-box {
+      width: 44px;
+      height: 36px;
+      padding: 2px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: #0b0f17;
+      cursor: pointer;
+    }
 
     .media-action-row {
       display: flex;
@@ -238,6 +278,12 @@
       justify-content: space-between;
       gap: 8px;
       margin-top: 9px;
+      flex-wrap: wrap;
+    }
+    .lang-pair-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .lang-select-pill {
@@ -251,6 +297,8 @@
     }
     .media-badge { font-size: 11px; color: var(--muted); }
     .hidden-input { display: none; }
+    .hidden-secret-field { display: none; }
+    .hidden-secret-field.revealed { display: flex; }
 
     /* Queue Chips */
     .queue-chips {
@@ -472,7 +520,7 @@
   <header class="app-header">
     <div class="header-left">
       <button type="button" class="menu-btn" onclick="toggleDrawer(true)" aria-label="Menu">&#9776;</button>
-      <div class="brand-title">AkarizTranslator-<span>pro</span></div>
+      <div class="brand-title">AkarizTranslator-<span class="pro-secret-trigger" onclick="handleProSecretTap()" title="">pro</span></div>
     </div>
     <div class="ver-badge">1.0.0.8</div>
   </header>
@@ -481,7 +529,7 @@
   <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
   <aside id="navDrawer" class="nav-drawer">
     <div class="drawer-top">
-      <div class="brand-title">AkarizTranslator-<span>pro</span></div>
+      <div class="brand-title">AkarizTranslator-<span class="pro-secret-trigger" onclick="handleProSecretTap()" title="">pro</span></div>
       <button type="button" class="drawer-close" onclick="toggleDrawer(false)">&#10005;</button>
     </div>
     <button type="button" class="nav-item active" data-tab="player" onclick="switchTab('player', this)">Player</button>
@@ -532,14 +580,26 @@
             <button type="button" class="pill-btn btn-danger" onclick="clearLocalMediaOnly()" title="Clear Media">&#128465;</button>
           </div>
 
-          <select id="targetLangSelect" class="lang-select-pill" onchange="saveAllSettings()">
-            <option value="Burmese (Myanmar)" selected>မြန်မာ (Burmese)</option>
-            <option value="English">English</option>
-            <option value="Thai">ไทย (Thai)</option>
-            <option value="Japanese">日本語 (Japanese)</option>
-            <option value="Korean">한국어 (Korean)</option>
-            <option value="Chinese">中文 (Chinese)</option>
-          </select>
+          <div class="lang-pair-group">
+            <select id="sourceLangSelect" class="lang-select-pill" title="Source Language" onchange="saveAllSettings()">
+              <option value="auto" data-label="Auto Detect" selected>Src: Auto Detect</option>
+              <option value="zh" data-label="Chinese">Src: Chinese (中文)</option>
+              <option value="ja" data-label="Japanese">Src: Japanese (日本語)</option>
+              <option value="ko" data-label="Korean">Src: Korean (한국어)</option>
+              <option value="th" data-label="Thai">Src: Thai (ไทย)</option>
+              <option value="en" data-label="English">Src: English</option>
+              <option value="my" data-label="Burmese">Src: Burmese (မြန်မာ)</option>
+            </select>
+
+            <select id="targetLangSelect" class="lang-select-pill" title="Target Language" onchange="saveAllSettings()">
+              <option value="Burmese (Myanmar)" selected>မြန်မာ (Burmese)</option>
+              <option value="English">English</option>
+              <option value="Thai">ไทย (Thai)</option>
+              <option value="Japanese">日本語 (Japanese)</option>
+              <option value="Korean">한국어 (Korean)</option>
+              <option value="Chinese">中文 (Chinese)</option>
+            </select>
+          </div>
         </div>
 
         <!-- Secondary Local Audio & Cancel Controls -->
@@ -598,16 +658,63 @@
         <div class="grid-2">
           <div class="field-group">
             <label for="subFontSizeInput">Subtitle Font Size (px)</label>
-            <input id="subFontSizeInput" class="dark-input" type="number" min="11" max="28" value="14" onchange="applyPlayerPrefs()" />
+            <input id="subFontSizeInput" class="dark-input" type="number" min="11" max="28" value="14" onchange="applyPlayerPrefs(); saveAllSettings();" />
           </div>
           <div class="field-group">
             <label for="subDisplayMode">Subtitle Display Mode</label>
-            <select id="subDisplayMode" class="dark-select" onchange="applyPlayerPrefs()">
+            <select id="subDisplayMode" class="dark-select" onchange="applyPlayerPrefs(); saveAllSettings();">
               <option value="dual" selected>Dual (မြန်မာ + မူရင်းစာသား)</option>
               <option value="translated">Translated Only (မြန်မာသီးသန့်)</option>
             </select>
           </div>
+          <div class="field-group">
+            <label for="subFontColorSelect">Font Color (စာလုံးအရောင်)</label>
+            <div class="color-row">
+              <select id="subFontColorSelect" class="dark-select" onchange="syncFontColorFromPreset(); applyPlayerPrefs(); saveAllSettings();">
+                <option value="#ffffff" selected>အဖြူ (White)</option>
+                <option value="#facc15">အဝါ (Yellow)</option>
+                <option value="#22d3ee">Cyan</option>
+                <option value="#4ade80">အစိမ်းနု (Light Green)</option>
+                <option value="custom">စိတ်ကြိုက် (Custom)</option>
+              </select>
+              <input id="subFontColorPicker" class="color-picker-box" type="color" value="#ffffff" oninput="syncFontColorFromPicker(); applyPlayerPrefs();" onchange="saveAllSettings()" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="myFontFamilySelect">Myanmar Font (မြန်မာဖောင့်)</label>
+            <select id="myFontFamilySelect" class="dark-select" onchange="applyPlayerPrefs(); saveAllSettings();">
+              <option value="system-ui, -apple-system, 'Noto Sans Myanmar', sans-serif" selected>System Default</option>
+              <option value="'Noto Sans Myanmar', sans-serif">Noto Sans Myanmar</option>
+              <option value="'Padauk', 'Noto Sans Myanmar', sans-serif">Padauk</option>
+              <option value="'Myanmar3', 'Noto Sans Myanmar', sans-serif">Myanmar3</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="subBgColorSelect">Background Color (နောက်ခံအရောင်)</label>
+            <select id="subBgColorSelect" class="dark-select" onchange="applyPlayerPrefs(); saveAllSettings();">
+              <option value="0, 0, 0" selected>အမည်း (Black)</option>
+              <option value="15, 23, 42">အပြာရင့် (Dark Slate)</option>
+              <option value="24, 24, 27">မီးခိုးရင့် (Charcoal)</option>
+              <option value="20, 83, 45">အစိမ်းရင့် (Dark Green)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="subBgOpacityRange">Background Opacity (နောက်ခံ အမှိန်အဖျော့)</label>
+            <div class="range-wrap">
+              <input id="subBgOpacityRange" type="range" min="0" max="100" step="5" value="85" oninput="applyPlayerPrefs()" onchange="saveAllSettings()" />
+              <span id="subBgOpacityLabel" class="range-val">85%</span>
+            </div>
+          </div>
         </div>
+
+        <div class="field-group">
+          <label for="subBottomOffsetRange">Vertical Position / Bottom Offset (စာတန်း အထက်အောက် နေရာ)</label>
+          <div class="range-wrap">
+            <input id="subBottomOffsetRange" type="range" min="10" max="150" step="2" value="42" oninput="applyPlayerPrefs()" onchange="saveAllSettings()" />
+            <span id="subBottomOffsetLabel" class="range-val">42px</span>
+          </div>
+        </div>
+
         <div class="btn-row btn-row-top">
           <label class="chk-pill">
             <input type="checkbox" id="chkAutoStartLocal" checked onchange="saveAllSettings()" />
@@ -676,7 +783,7 @@
     <section id="tab-extractorCookies" class="tab-view">
       <div class="section-label">Extractor &amp; Cookies</div>
       <div class="card">
-        <div class="field-group">
+        <div id="workerSecretGroup" class="field-group hidden-secret-field">
           <label for="workerEndpointInput">Cloudflare Worker Extractor URL</label>
           <input id="workerEndpointInput" class="dark-input" type="text" value="https://akariz-extractor.laminn238265.workers.dev" />
         </div>
@@ -699,6 +806,9 @@
     const MAX_STREAM_SECONDS = 1500; // 25:00 limit for online links
     const TRANSLATE_BATCH_SIZE = 28;
     const POLISH_BATCH_SIZE = 45;
+    const PRO_TAP_WINDOW_MS = 2500;
+    const PRO_TAP_REQUIRED = 5;
+    const WORKER_AUTO_HIDE_MS = 20000;
 
     let linkQueue = [];
     let currentMediaFile = null;
@@ -714,6 +824,9 @@
     let mergedSubtitles = [];
     let activeGlossaryMap = new Map(); // normalized key -> target term (Manual overrides Auto)
 
+    let proTapTimestamps = [];
+    let workerHideTimer = null;
+
     /* ---------------- Navigation & Drawer ---------------- */
     function toggleDrawer(open) {
       document.getElementById('navDrawer').classList.toggle('open', open);
@@ -727,6 +840,41 @@
       if (target) target.classList.add('active');
       if (btnEl) btnEl.classList.add('active');
       toggleDrawer(false);
+    }
+
+    /* ---------------- Secret "pro" Tap Trigger (5 taps in 2.5s + Auto-Hide) ---------------- */
+    function hideWorkerUrlField() {
+      if (workerHideTimer) {
+        clearTimeout(workerHideTimer);
+        workerHideTimer = null;
+      }
+      const grp = document.getElementById('workerSecretGroup');
+      if (grp) grp.classList.remove('revealed');
+    }
+
+    function revealWorkerUrlField() {
+      const grp = document.getElementById('workerSecretGroup');
+      if (!grp) return;
+      grp.classList.add('revealed');
+      if (workerHideTimer) clearTimeout(workerHideTimer);
+      workerHideTimer = setTimeout(() => {
+        hideWorkerUrlField();
+      }, WORKER_AUTO_HIDE_MS);
+    }
+
+    function handleProSecretTap() {
+      const now = performance.now();
+      proTapTimestamps = proTapTimestamps.filter(ts => (now - ts) <= PRO_TAP_WINDOW_MS);
+      proTapTimestamps.push(now);
+
+      if (proTapTimestamps.length >= PRO_TAP_REQUIRED) {
+        proTapTimestamps = [];
+        revealWorkerUrlField();
+        const navBtn = document.querySelector('.nav-item[data-tab="extractorCookies"]');
+        switchTab('extractorCookies', navBtn || null);
+        const inp = document.getElementById('workerEndpointInput');
+        if (inp) inp.focus();
+      }
     }
 
     /* ---------------- Helpers ---------------- */
@@ -779,6 +927,14 @@
       }[m]));
     }
 
+    function getSourceLanguageConfig() {
+      const sel = document.getElementById('sourceLangSelect');
+      const code = sel ? sel.value : 'auto';
+      const opt = sel?.selectedOptions?.[0];
+      const label = opt?.getAttribute('data-label') || 'Auto Detect';
+      return { code, label };
+    }
+
     function startTimer() {
       stopTimer();
       startTimeMs = performance.now();
@@ -820,7 +976,53 @@
       logLine('Pipeline cancelled.');
     }
 
-    /* ---------------- Settings Persistence ---------------- */
+    /* ---------------- Player Appearance & Settings Persistence ---------------- */
+    function syncFontColorFromPreset() {
+      const sel = document.getElementById('subFontColorSelect');
+      const picker = document.getElementById('subFontColorPicker');
+      if (sel.value !== 'custom') {
+        picker.value = sel.value;
+      }
+    }
+
+    function syncFontColorFromPicker() {
+      const sel = document.getElementById('subFontColorSelect');
+      const picker = document.getElementById('subFontColorPicker');
+      const val = picker.value.toLowerCase();
+      const matchOpt = Array.from(sel.options).find(o => o.value.toLowerCase() === val);
+      sel.value = matchOpt ? matchOpt.value : 'custom';
+    }
+
+    function applyPlayerPrefs() {
+      const sz = Math.max(11, Math.min(28, Number(document.getElementById('subFontSizeInput').value) || 14));
+      const mode = document.getElementById('subDisplayMode').value;
+      const fontColor = document.getElementById('subFontColorPicker').value || '#ffffff';
+      const fontFamily = document.getElementById('myFontFamilySelect').value || "system-ui, -apple-system, 'Noto Sans Myanmar', sans-serif";
+      const bgRgb = document.getElementById('subBgColorSelect').value || '0, 0, 0';
+      const opacityPct = Math.max(0, Math.min(100, Number(document.getElementById('subBgOpacityRange').value) ?? 85));
+      const bottomPx = Math.max(10, Math.min(150, Number(document.getElementById('subBottomOffsetRange').value) ?? 42));
+
+      const alpha = (opacityPct / 100).toFixed(2);
+      const bgCss = `rgba(${bgRgb}, ${alpha})`;
+
+      const overlay = document.getElementById('videoSubOverlay');
+      const myEl = document.getElementById('overlayLineMy');
+      const origEl = document.getElementById('overlayLineOrig');
+
+      overlay.style.bottom = bottomPx + 'px';
+      myEl.style.fontSize = sz + 'px';
+      myEl.style.color = fontColor;
+      myEl.style.fontFamily = fontFamily;
+      myEl.style.backgroundColor = bgCss;
+
+      origEl.style.fontFamily = fontFamily;
+      origEl.style.backgroundColor = `rgba(${bgRgb}, ${(Math.min(100, opacityPct + 5) / 100).toFixed(2)})`;
+      origEl.classList.toggle('hidden', mode !== 'dual');
+
+      document.getElementById('subBgOpacityLabel').textContent = opacityPct + '%';
+      document.getElementById('subBottomOffsetLabel').textContent = bottomPx + 'px';
+    }
+
     function loadAllSettings() {
       try {
         const d = JSON.parse(
@@ -832,12 +1034,21 @@
         if (d.groqKey2) document.getElementById('groqKey2').value = d.groqKey2;
         if (d.geminiKey1) document.getElementById('geminiKey1').value = d.geminiKey1;
         if (d.geminiKey2) document.getElementById('geminiKey2').value = d.geminiKey2;
+        if (d.sourceLang) document.getElementById('sourceLangSelect').value = d.sourceLang;
         if (d.targetLang) document.getElementById('targetLangSelect').value = d.targetLang;
         if (d.chunkSec) document.getElementById('chunkDurationSec').value = d.chunkSec;
         if (d.geminiModel) document.getElementById('geminiModelSelect').value = d.geminiModel;
         if (d.glossaryText) document.getElementById('glossaryInput').value = d.glossaryText;
         if (d.subFontSize) document.getElementById('subFontSizeInput').value = d.subFontSize;
         if (d.subDisplayMode) document.getElementById('subDisplayMode').value = d.subDisplayMode;
+        if (d.subFontColor) {
+          document.getElementById('subFontColorPicker').value = d.subFontColor;
+          syncFontColorFromPicker();
+        }
+        if (d.myFontFamily) document.getElementById('myFontFamilySelect').value = d.myFontFamily;
+        if (d.subBgColor) document.getElementById('subBgColorSelect').value = d.subBgColor;
+        if (typeof d.subBgOpacity === 'number') document.getElementById('subBgOpacityRange').value = d.subBgOpacity;
+        if (typeof d.subBottomOffset === 'number') document.getElementById('subBottomOffsetRange').value = d.subBottomOffset;
         if (typeof d.autoStartLocal === 'boolean') document.getElementById('chkAutoStartLocal').checked = d.autoStartLocal;
         if (typeof d.skipSilence === 'boolean') document.getElementById('chkSkipSilence').checked = d.skipSilence;
         if (d.workerUrl) document.getElementById('workerEndpointInput').value = d.workerUrl;
@@ -852,12 +1063,18 @@
         groqKey2: document.getElementById('groqKey2').value.trim(),
         geminiKey1: document.getElementById('geminiKey1').value.trim(),
         geminiKey2: document.getElementById('geminiKey2').value.trim(),
+        sourceLang: document.getElementById('sourceLangSelect').value,
         targetLang: document.getElementById('targetLangSelect').value,
         chunkSec: Number(document.getElementById('chunkDurationSec').value) || 180,
         geminiModel: document.getElementById('geminiModelSelect').value,
         glossaryText: document.getElementById('glossaryInput').value,
         subFontSize: Number(document.getElementById('subFontSizeInput').value) || 14,
         subDisplayMode: document.getElementById('subDisplayMode').value,
+        subFontColor: document.getElementById('subFontColorPicker').value || '#ffffff',
+        myFontFamily: document.getElementById('myFontFamilySelect').value,
+        subBgColor: document.getElementById('subBgColorSelect').value,
+        subBgOpacity: Number(document.getElementById('subBgOpacityRange').value) ?? 85,
+        subBottomOffset: Number(document.getElementById('subBottomOffsetRange').value) ?? 42,
         autoStartLocal: document.getElementById('chkAutoStartLocal').checked,
         skipSilence: document.getElementById('chkSkipSilence').checked,
         workerUrl: document.getElementById('workerEndpointInput').value.trim(),
@@ -867,13 +1084,6 @@
       applyPlayerPrefs();
       setReadyStatus('Settings saved.', 'ok');
       logLine('Saved settings.');
-    }
-
-    function applyPlayerPrefs() {
-      const sz = Math.max(11, Math.min(28, Number(document.getElementById('subFontSizeInput').value) || 14));
-      const mode = document.getElementById('subDisplayMode').value;
-      document.getElementById('overlayLineMy').style.fontSize = sz + 'px';
-      document.getElementById('overlayLineOrig').classList.toggle('hidden', mode !== 'dual');
     }
 
     function getApiKeys() {
@@ -1352,7 +1562,7 @@
     }
 
     /* ---------------- Groq STT (#1 & #2) ---------------- */
-    async function transcribeChunkGroq(chunk, groqKeys, token) {
+    async function transcribeChunkGroq(chunk, groqKeys, srcLangCode, token) {
       let lastErr = null;
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         if (token !== cancelToken) throw new Error('Cancelled');
@@ -1361,6 +1571,9 @@
           const fd = new FormData();
           fd.append('file', chunk.blob, chunk.name);
           fd.append('model', 'whisper-large-v3-turbo');
+          if (srcLangCode && srcLangCode !== 'auto') {
+            fd.append('language', srcLangCode);
+          }
           fd.append('response_format', 'verbose_json');
           fd.append('timestamp_granularities[]', 'segment');
 
@@ -1397,7 +1610,7 @@
     }
 
     /* ---------------- Step 2: Auto Glossary Extraction (Low-Token) ---------------- */
-    async function extractAutoGlossary(allRawSegments, geminiKeys, targetLang, modelName, token) {
+    async function extractAutoGlossary(allRawSegments, geminiKeys, srcLangLabel, targetLang, modelName, token) {
       const mergedMap = parseManualGlossary();
       if (!allRawSegments || allRawSegments.length === 0 || geminiKeys.length === 0) {
         return mergedMap;
@@ -1411,12 +1624,14 @@
 
       const lockedList = Array.from(mergedMap.values()).map(m => `${m.src}=${m.dst}`).join(' | ');
       const prompt =
-        `Extract key character/sect/proper-noun/term mappings for ${targetLang} from this transcript.\n` +
+        `Src: ${srcLangLabel} -> Dst: ${targetLang}\n` +
+        `Extract key character/sect/proper-noun/term mappings from this transcript.\n` +
         (lockedList ? `Keep exact locked terms: ${lockedList}\n` : '') +
         `Output max 25 lines as SRC=DST only. No bullets or notes.\n\n${sampleLines}`;
 
       try {
         const out = await callGeminiCompact(prompt, geminiKeys, 1, modelName, token, 700);
+        const autoAdded = [];
         for (const line of out.split(/\r?\n/)) {
           const clean = line.replace(/^[-*\d.)\s]+/, '').trim();
           const eq = clean.indexOf('=');
@@ -1427,9 +1642,10 @@
           const k = src.toLowerCase();
           if (!mergedMap.has(k)) {
             mergedMap.set(k, { src, dst, locked: false });
+            autoAdded.push(`${src}=${dst}`);
           }
         }
-        logLine(`Glossary ready (${mergedMap.size} terms).`);
+        logLine(`Glossary ready (${mergedMap.size} terms; ${autoAdded.length} auto).`);
       } catch (err) {
         logLine(`Auto-glossary skipped (${err.message}); using manual glossary.`);
       }
@@ -1437,14 +1653,14 @@
     }
 
     /* ---------------- Step 3: Batch Translation with Sliding Context ---------------- */
-    async function translateBatchGemini(batchIndex, segments, glossaryMap, prevContextTail, geminiKeys, targetLang, modelName, token) {
+    async function translateBatchGemini(batchIndex, segments, glossaryMap, prevContextTail, geminiKeys, srcLangLabel, targetLang, modelName, token) {
       if (!segments || segments.length === 0) return [];
       const joined = segments.map((s, i) => `[${i}] ${s.origText}`).join('\n');
       const termLine = buildGlossaryPromptSlice(glossaryMap, joined);
       const ctxLine = prevContextTail ? `Prev: ${prevContextTail}\n` : '';
 
       const prompt =
-        `Translate to natural ${targetLang}. Keep [index] exact. No extra text.\n` +
+        `Src: ${srcLangLabel} -> Translate to natural ${targetLang}. Keep [index] exact. No extra text.\n` +
         termLine + ctxLine + '\n' + joined;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, batchIndex, modelName, token, 2400);
@@ -1463,7 +1679,7 @@
     }
 
     /* ---------------- Step 4: Final Subtitle Analysis & Consistency Patch ---------------- */
-    async function polishFinalSubtitlesConsistency(subtitles, glossaryMap, geminiKeys, targetLang, modelName, token) {
+    async function polishFinalSubtitlesConsistency(subtitles, glossaryMap, geminiKeys, srcLangLabel, targetLang, modelName, token) {
       if (!subtitles || subtitles.length === 0 || geminiKeys.length === 0) return subtitles;
 
       const updated = subtitles.map(s => ({ ...s }));
@@ -1478,7 +1694,7 @@
         const packed = slice.map((s, i) => `[${startIdx + i}] ${s.myText}`).join('\n');
 
         const prompt =
-          `Review ${targetLang} subtitles for name/term consistency and story continuity.\n` +
+          `Src: ${srcLangLabel} -> Review ${targetLang} subtitles for name/term consistency and story continuity.\n` +
           (glossarySummary ? `Terms: ${glossarySummary}\n` : '') +
           `Return ONLY lines that need fixing in format [id] fixed_line. If all fine, return NONE.\n\n${packed}`;
 
@@ -1528,6 +1744,7 @@
       startTimer();
 
       const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 180));
+      const { code: srcLangCode, label: srcLangLabel } = getSourceLanguageConfig();
       const targetLang = document.getElementById('targetLangSelect').value;
       const modelName = document.getElementById('geminiModelSelect').value;
       const skipSilence = document.getElementById('chkSkipSilence').checked;
@@ -1537,7 +1754,7 @@
         if (token !== cancelToken) return;
 
         // Pass 1: Groq STT across chunks
-        setReadyStatus(`Transcribing ${audioChunks.length} chunk(s) via Groq...`, 'busy');
+        setReadyStatus(`Transcribing ${audioChunks.length} chunk(s) via Groq (${srcLangLabel})...`, 'busy');
         const sttConcurrency = Math.min(2, Math.max(1, groqKeys.length));
         let sttCursor = 0;
         let sttDone = 0;
@@ -1556,7 +1773,7 @@
               ch.errorMsg = '';
               renderChunkRow(ch.index);
               try {
-                ch.rawSegments = await transcribeChunkGroq(ch, groqKeys, token);
+                ch.rawSegments = await transcribeChunkGroq(ch, groqKeys, srcLangCode, token);
                 ch.status = 'pending';
                 renderChunkRow(ch.index);
               } catch (err) {
@@ -1583,7 +1800,7 @@
           if (Array.isArray(ch.rawSegments)) allRaw.push(...ch.rawSegments);
         }
         setReadyStatus('Building Glossary & context terms...', 'busy');
-        activeGlossaryMap = await extractAutoGlossary(allRaw, geminiKeys, targetLang, modelName, token);
+        activeGlossaryMap = await extractAutoGlossary(allRaw, geminiKeys, srcLangLabel, targetLang, modelName, token);
         if (token !== cancelToken) return;
         setProgressPct(55);
 
@@ -1617,7 +1834,7 @@
 
           try {
             const translated = await translateBatchGemini(
-              b, item.segs, activeGlossaryMap, prevTail, geminiKeys, targetLang, modelName, token
+              b, item.segs, activeGlossaryMap, prevTail, geminiKeys, srcLangLabel, targetLang, modelName, token
             );
             item.chunk.segments.push(...translated);
             if (translated.length > 0) {
@@ -1645,7 +1862,7 @@
         if (mergedSubtitles.length > 0) {
           setReadyStatus('Analyzing final subtitles for consistency...', 'busy');
           const polished = await polishFinalSubtitlesConsistency(
-            mergedSubtitles, activeGlossaryMap, geminiKeys, targetLang, modelName, token
+            mergedSubtitles, activeGlossaryMap, geminiKeys, srcLangLabel, targetLang, modelName, token
           );
           if (token !== cancelToken) return;
           mergedSubtitles = polished;
@@ -1683,6 +1900,7 @@
         return;
       }
 
+      const { code: srcLangCode, label: srcLangLabel } = getSourceLanguageConfig();
       const targetLang = document.getElementById('targetLangSelect').value;
       const modelName = document.getElementById('geminiModelSelect').value;
       setBusyState(true);
@@ -1693,10 +1911,10 @@
         chunk.segments = [];
         renderChunkRow(idx);
 
-        const raw = await transcribeChunkGroq(chunk, groqKeys, cancelToken);
+        const raw = await transcribeChunkGroq(chunk, groqKeys, srcLangCode, cancelToken);
         chunk.rawSegments = raw;
         const translated = await translateBatchGemini(
-          idx, raw, activeGlossaryMap, '', geminiKeys, targetLang, modelName, cancelToken
+          idx, raw, activeGlossaryMap, '', geminiKeys, srcLangLabel, targetLang, modelName, cancelToken
         );
         chunk.segments = translated;
         chunk.status = 'done';
@@ -1718,7 +1936,7 @@
       const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
       const cookiesVal = document.getElementById('cookiesTextInput').value.trim();
       if (!workerBase) {
-        setReadyStatus('Set Worker URL in Extractor & Cookies.', 'err');
+        setReadyStatus('Worker URL not configured.', 'err');
         return;
       }
 
@@ -1975,6 +2193,7 @@
     }
 
     window.addEventListener('beforeunload', () => {
+      hideWorkerUrlField();
       cleanupChunksAndSubtitles();
       if (currentMediaUrl) {
         try { URL.revokeObjectURL(currentMediaUrl); } catch (e) {}
