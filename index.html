@@ -30,7 +30,7 @@
       padding-bottom: 36px;
     }
 
-    /* Top Header (v1.0.0.6 exact style) */
+    /* Top Header */
     .app-header {
       position: sticky;
       top: 0;
@@ -55,7 +55,16 @@
       cursor: pointer;
     }
     .brand-title { font-size: 16px; font-weight: 700; color: #f8fafc; letter-spacing: -0.2px; }
-    .brand-title span { color: #facc15; }
+    .secret-pro-trigger {
+      color: #facc15;
+      cursor: pointer;
+      user-select: none;
+      padding: 0 2px;
+      border-radius: 4px;
+    }
+    .secret-pro-trigger.unlocked {
+      text-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+    }
     .ver-badge {
       font-size: 11px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -66,7 +75,7 @@
       border-radius: 6px;
     }
 
-    /* Navigation Drawer (v1.0.0.6 exact style) */
+    /* Navigation Drawer */
     .drawer-backdrop {
       position: fixed; inset: 0; z-index: 90;
       background: rgba(0, 0, 0, 0.65);
@@ -110,6 +119,12 @@
       border-color: rgba(34, 211, 238, 0.35);
       color: #f8fafc;
     }
+    .nav-item.secret-hidden {
+      display: none;
+    }
+    .nav-item.secret-hidden.revealed {
+      display: block;
+    }
 
     /* Main Container */
     .main-wrap {
@@ -127,7 +142,7 @@
       padding-left: 2px;
     }
 
-    /* Recommendation Banner */
+    /* Recommendation Notice */
     .advice-banner {
       background: rgba(20, 184, 166, 0.09);
       border: 1px solid rgba(34, 211, 238, 0.28);
@@ -139,7 +154,7 @@
     }
     .advice-banner strong { color: #67e8f9; }
 
-    /* Cards (v1.0.0.6 rounded dark panels) */
+    /* Cards */
     .card {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -253,7 +268,7 @@
       font-size: 11px; cursor: pointer; padding: 0 2px;
     }
 
-    /* Video Player Frame (v1.0.0.6 style) */
+    /* Video Player Frame */
     .player-card {
       position: relative;
       background: linear-gradient(180deg, #52525b 0%, #27272a 55%, #09090b 100%);
@@ -323,7 +338,7 @@
       text-align: center;
     }
     .sub-my {
-      background: rgba(0, 0, 0, 0.84);
+      background: rgba(0, 0, 0, 0.86);
       color: #ffffff;
       padding: 4px 10px;
       border-radius: 6px;
@@ -332,7 +347,7 @@
       max-width: 94%;
     }
     .sub-orig {
-      background: rgba(0, 0, 0, 0.68);
+      background: rgba(0, 0, 0, 0.70);
       color: #cbd5e1;
       padding: 2px 8px;
       border-radius: 5px;
@@ -340,7 +355,7 @@
       max-width: 92%;
     }
 
-    /* Status Line (v1.0.0.6 style) */
+    /* Status & Process Line */
     .ready-bar {
       display: flex;
       align-items: center;
@@ -350,7 +365,7 @@
       font-size: 12px;
       color: var(--muted);
     }
-    .ready-left { display: flex; align-items: center; gap: 7px; }
+    .ready-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
     .dot {
       width: 7px; height: 7px; border-radius: 50%;
       background: var(--green);
@@ -360,7 +375,7 @@
     .dot.err { background: var(--red); }
 
     .mini-progress {
-      height: 5px;
+      height: 6px;
       background: var(--surface);
       border-radius: 999px;
       overflow: hidden;
@@ -373,62 +388,26 @@
       transition: width 0.2s ease;
     }
 
-    /* Live Subtitles & Chunk Panel below Player */
-    .sub-feed {
-      max-height: 240px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .sub-card {
-      background: #0b0f17;
-      border: 1px solid var(--line);
-      border-left: 3px solid var(--teal);
-      border-radius: 8px;
-      padding: 7px 9px;
-      cursor: pointer;
-    }
-    .sub-card .ts { font-size: 10.5px; color: var(--cyan); font-weight: 700; }
-    .sub-card .tr { font-size: 12.5px; color: #f8fafc; font-weight: 600; margin-top: 2px; }
-    .sub-card .sr { font-size: 11px; color: var(--muted); margin-top: 1px; }
-
-    .chunk-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      max-height: 180px;
-      overflow-y: auto;
-      margin-top: 8px;
-    }
-    .chunk-row {
+    /* Export .SRT bar under Player */
+    .srt-export-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: #0b0f17;
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 6px 9px;
-      font-size: 11px;
+      border-radius: 12px;
+      padding: 8px 12px;
     }
-    .badge {
-      padding: 1px 6px;
-      border-radius: 5px;
-      font-size: 10px;
-      font-weight: 700;
-      margin-left: 4px;
+    .srt-meta-text {
+      font-size: 11.5px;
+      color: var(--muted);
     }
-    .badge.pending { background: rgba(148,163,184,0.16); color: #cbd5e1; }
-    .badge.running { background: rgba(59,130,246,0.22); color: #93c5fd; }
-    .badge.done { background: rgba(16,185,129,0.22); color: #6ee7b7; }
-    .badge.skipped { background: rgba(168,85,247,0.2); color: #e9d5ff; }
-    .badge.error { background: rgba(239,68,68,0.22); color: #fecaca; }
 
-    /* Tab Views */
+    /* Hidden Section & Tab Views */
     .tab-view { display: none; flex-direction: column; gap: 10px; }
     .tab-view.active { display: flex; }
+    .secret-locked-view { display: none !important; }
 
     .field-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; }
     .field-label-row {
@@ -479,22 +458,24 @@
   <header class="app-header">
     <div class="header-left">
       <button type="button" class="menu-btn" onclick="toggleDrawer(true)" aria-label="Menu">&#9776;</button>
-      <div class="brand-title">AkarizTranslator-<span>pro</span></div>
+      <div class="brand-title">
+        AkarizTranslator-<span id="secretProBtn" class="secret-pro-trigger" onclick="handleSecretProTap()" title="5 taps within 2.5s">pro</span>
+      </div>
     </div>
     <div class="ver-badge">1.0.0.7</div>
   </header>
 
-  <!-- Sidebar Drawer (v1.0.0.6 structure) -->
+  <!-- Sidebar Drawer -->
   <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
   <aside id="navDrawer" class="nav-drawer">
     <div class="drawer-top">
-      <div class="brand-title">AkarizTranslator-<span>pro</span></div>
+      <div class="brand-title">AkarizTranslator-<span style="color:#facc15;">pro</span></div>
       <button type="button" class="drawer-close" onclick="toggleDrawer(false)">&#10005;</button>
     </div>
     <button type="button" class="nav-item active" data-tab="player" onclick="switchTab('player', this)">Player</button>
     <button type="button" class="nav-item" data-tab="playerSetting" onclick="switchTab('playerSetting', this)">Player Setting</button>
     <button type="button" class="nav-item" data-tab="aiPipeline" onclick="switchTab('aiPipeline', this)">AI Pipeline</button>
-    <button type="button" class="nav-item" data-tab="extractorCookies" onclick="switchTab('extractorCookies', this)">Extractor &amp; Cookies</button>
+    <button type="button" class="nav-item secret-hidden" id="navExtractorCookies" data-tab="extractorCookies" onclick="switchTab('extractorCookies', this)">Extractor &amp; Cookies</button>
   </aside>
 
   <main class="main-wrap">
@@ -507,7 +488,7 @@
         <strong>အကြံပြုသတိပေးချက်:</strong> File size ကြီးသော ဗီဒီယိုများနှင့် ဇာတ်လမ်းရှည်များအတွက် Online Link မှ တိုက်ရိုက်ဘာသာပြန်ခြင်းထက် ဖုန်းထဲသို့ အရင် Download ဆွဲပြီး <strong>Local Video</strong> ခလုတ်ဖြင့် ဘာသာပြန်ခြင်းက ပိုမိုမြန်ဆန်တိကျပြီး အထစ်အငေါ့မရှိ လုပ်ဆောင်နိုင်ပါသည်။
       </div>
 
-      <!-- Control Card (v1.0.0.6 exact layout) -->
+      <!-- Control Card -->
       <div class="card">
         <div class="queue-meta" id="queueMetaText">
           Queue: 0/10 &middot; Total 0:00/25:00 &middot; Stream &le;250MB &middot; Local &le;450MB
@@ -557,7 +538,7 @@
         </div>
       </div>
 
-      <!-- Video Player Box (v1.0.0.6 style with Rotate & Full View) -->
+      <!-- Video Player Box -->
       <div id="playerFrame" class="player-card">
         <div class="player-top-controls">
           <button type="button" class="overlay-chip-btn" onclick="toggleRotatePlayer()">Rotate</button>
@@ -572,7 +553,7 @@
         </div>
       </div>
 
-      <!-- Progress & Ready Status Bar -->
+      <!-- Process Progress & Status Bar -->
       <div class="mini-progress">
         <div id="pipelineProgFill" class="mini-progress-bar"></div>
       </div>
@@ -584,22 +565,10 @@
         <span id="elapsedLabel" style="font-size:11px;">0.0s</span>
       </div>
 
-      <!-- Translated Subtitles & Chunks Card -->
-      <div class="card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-          <strong style="font-size:12.5px;">Subtitles (<span id="subCountLabel">0</span>)</strong>
-          <div class="btn-row">
-            <button type="button" id="btnExportSrt" class="pill-btn" style="padding:5px 9px; font-size:11px;" onclick="exportSubtitlesSrt()" disabled>Export .SRT</button>
-            <button type="button" id="btnCopySubs" class="pill-btn" style="padding:5px 9px; font-size:11px;" onclick="copySubtitlesText()" disabled>Copy Text</button>
-          </div>
-        </div>
-
-        <audio id="chunkPreviewPlayer" controls style="width:100%; height:32px; margin-top:8px; display:none;"></audio>
-        <div id="chunkListBox" class="chunk-grid"></div>
-
-        <div id="subtitleFeedBox" class="sub-feed">
-          <div style="font-size:11.5px; color:var(--muted);">Local Video သို့မဟုတ် Audio File ရွေးချယ်ပြီးသည်နှင့် ဘာသာပြန်စာတန်းများ ဤနေရာတွင် အလိုအလျောက် ပေါ်လာပါမည်။</div>
-        </div>
+      <!-- Export .SRT Only Bar under Player -->
+      <div class="srt-export-bar">
+        <span class="srt-meta-text" id="srtSummaryText">Subtitles: 0 lines</span>
+        <button type="button" id="btnExportSrt" class="pill-btn btn-translate" style="padding:6px 12px; font-size:11.5px;" onclick="exportSubtitlesSrt()" disabled>Export .SRT</button>
       </div>
     </section>
 
@@ -618,6 +587,22 @@
               <option value="dual" selected>Dual (မြန်မာ + မူရင်းစာသား)</option>
               <option value="translated">Translated Only (မြန်မာသီးသန့်)</option>
             </select>
+          </div>
+          <div class="field-group">
+            <label for="sourceAudioLangSelect">Source Spoken Language (Whisper STT)</label>
+            <select id="sourceAudioLangSelect" class="dark-select" onchange="saveAllSettings()">
+              <option value="auto" selected>Auto Detect</option>
+              <option value="zh">Chinese (中文)</option>
+              <option value="en">English</option>
+              <option value="ja">Japanese (日本語)</option>
+              <option value="ko">Korean (한국어)</option>
+              <option value="th">Thai (ไทย)</option>
+              <option value="my">Burmese (မြန်မာ)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="autoHideSecInput">Secret Panel Auto-Hide (Seconds)</label>
+            <input id="autoHideSecInput" class="dark-input" type="number" min="15" max="600" step="15" value="90" onchange="saveAllSettings()" />
           </div>
         </div>
         <div class="btn-row" style="margin-top:4px;">
@@ -682,7 +667,6 @@
         </div>
 
         <div class="grid-2">
-          <!-- Groq STT Model Selector -->
           <div class="field-group">
             <label for="groqModelSelect">Groq STT Model</label>
             <select id="groqModelSelect" class="dark-select" onchange="toggleCustomModelInputs(); saveAllSettings();">
@@ -693,7 +677,6 @@
             </select>
           </div>
 
-          <!-- Gemini Model Selector (Free Tier models + Future/Audio/Transcribe models labeled) -->
           <div class="field-group">
             <label for="geminiModelSelect">Gemini Model (Subtitle Now &rarr; Audio/Voice Ready)</label>
             <select id="geminiModelSelect" class="dark-select" onchange="toggleCustomModelInputs(); saveAllSettings();">
@@ -755,21 +738,33 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: EXTRACTOR & COOKIES ==================== -->
-    <section id="tab-extractorCookies" class="tab-view">
-      <div class="section-label">Extractor &amp; Cookies</div>
+    <!-- ==================== TAB 4: SECRET EXTRACTOR & COOKIES ==================== -->
+    <section id="tab-extractorCookies" class="tab-view secret-locked-view">
+      <div class="section-label">Extractor &amp; Cookies (Unlocked via 5 taps on "pro" within 2.5s)</div>
       <div class="card">
+        <div class="field-label-row" style="margin-bottom:8px;">
+          <strong style="font-size:12.5px;">Worker Endpoint &amp; Cookies Validator</strong>
+          <span id="badgeCookieValid" class="key-status-pill">Unchecked</span>
+        </div>
+
         <div class="field-group">
-          <label for="workerEndpointInput">Cloudflare Worker Extractor URL</label>
+          <label for="workerEndpointInput">Cloudflare Worker Extractor URL (Endpoint)</label>
           <input id="workerEndpointInput" class="dark-input" type="text" value="https://akariz-extractor.laminn238265.workers.dev" />
         </div>
+
         <div class="field-group">
-          <label for="cookiesTextInput">Optional Cookies (Netscape / Header format for TikTok/FB)</label>
-          <textarea id="cookiesTextInput" class="dark-textarea" rows="4" placeholder="Paste cookies here if needed..."></textarea>
+          <label for="cookiesTextInput">Cookies (Netscape / Header / JSON format)</label>
+          <textarea id="cookiesTextInput" class="dark-textarea" rows="4" placeholder="Paste cookies here..."></textarea>
         </div>
+
         <div class="btn-row">
-          <button type="button" class="pill-btn btn-translate" onclick="saveAllSettings()">Save Extractor Settings</button>
+          <button type="button" class="pill-btn btn-test" onclick="testWorkerEndpoint()">Test Endpoint</button>
+          <button type="button" class="pill-btn btn-translate" onclick="validateCookiesNow()">Check Cookies Valid</button>
+          <button type="button" class="pill-btn" onclick="saveAllSettings()">Save</button>
+          <button type="button" class="pill-btn btn-danger" onclick="lockSecretSection('Manual hide')">Hide Now</button>
         </div>
+
+        <div id="cookieCheckResult" style="margin-top:8px; font-size:11.5px; color:var(--muted);"></div>
       </div>
     </section>
   </main>
@@ -779,6 +774,9 @@
     const SILENCE_RMS_THRESHOLD = 0.0022;
     const MAX_RETRIES = 2;
     const MAX_QUEUE_LINKS = 10;
+
+    const SECRET_TAP_COUNT = 5;
+    const SECRET_TAP_WINDOW_MS = 2500;
 
     const SUBTITLE_FALLBACK_MODELS = [
       'gemini-3.8-flash',
@@ -801,6 +799,80 @@
     let audioChunks = [];
     let mergedSubtitles = [];
 
+    let secretTapTimestamps = [];
+    let isSecretUnlocked = false;
+    let secretAutoHideTimer = null;
+
+    /* ---------------- Secret "pro" 5-Tap Unlock & Auto-Hide ---------------- */
+    function handleSecretProTap() {
+      const now = Date.now();
+      secretTapTimestamps = secretTapTimestamps.filter(ts => (now - ts) <= SECRET_TAP_WINDOW_MS);
+      secretTapTimestamps.push(now);
+
+      if (secretTapTimestamps.length >= SECRET_TAP_COUNT) {
+        secretTapTimestamps = [];
+        if (isSecretUnlocked) {
+          lockSecretSection('Toggled off by 5 taps');
+        } else {
+          unlockSecretSection();
+        }
+      }
+    }
+
+    function unlockSecretSection() {
+      isSecretUnlocked = true;
+      document.getElementById('secretProBtn').classList.add('unlocked');
+      const navItem = document.getElementById('navExtractorCookies');
+      const secEl = document.getElementById('tab-extractorCookies');
+      navItem.classList.add('revealed');
+      secEl.classList.remove('secret-locked-view');
+
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      secEl.classList.add('active');
+      navItem.classList.add('active');
+
+      resetSecretAutoHideTimer();
+      setReadyStatus('Extractor & Cookies unlocked (auto-hides automatically).', 'ok');
+      logLine('Secret Extractor & Cookies unlocked.');
+    }
+
+    function lockSecretSection(reason = 'Auto-hidden') {
+      isSecretUnlocked = false;
+      secretTapTimestamps = [];
+      if (secretAutoHideTimer) {
+        clearTimeout(secretAutoHideTimer);
+        secretAutoHideTimer = null;
+      }
+      document.getElementById('secretProBtn').classList.remove('unlocked');
+      const navItem = document.getElementById('navExtractorCookies');
+      const secEl = document.getElementById('tab-extractorCookies');
+      navItem.classList.remove('revealed');
+      navItem.classList.remove('active');
+      secEl.classList.remove('active');
+      secEl.classList.add('secret-locked-view');
+
+      const playerSec = document.getElementById('tab-player');
+      const playerNav = document.querySelector('.nav-item[data-tab="player"]');
+      playerSec.classList.add('active');
+      if (playerNav) playerNav.classList.add('active');
+
+      logLine(`Extractor & Cookies hidden (${reason}).`);
+    }
+
+    function resetSecretAutoHideTimer() {
+      if (!isSecretUnlocked) return;
+      if (secretAutoHideTimer) clearTimeout(secretAutoHideTimer);
+      const sec = Math.max(15, Math.min(600, Number(document.getElementById('autoHideSecInput').value) || 90));
+      secretAutoHideTimer = setTimeout(() => {
+        lockSecretSection(`Idle ${sec}s auto-hide`);
+      }, sec * 1000);
+    }
+
+    document.addEventListener('pointerdown', () => {
+      if (isSecretUnlocked) resetSecretAutoHideTimer();
+    });
+
     /* ---------------- Navigation & Drawer ---------------- */
     function toggleDrawer(open) {
       document.getElementById('navDrawer').classList.toggle('open', open);
@@ -808,12 +880,14 @@
     }
 
     function switchTab(tabKey, btnEl) {
+      if (tabKey === 'extractorCookies' && !isSecretUnlocked) return;
       document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
       const target = document.getElementById('tab-' + tabKey);
       if (target) target.classList.add('active');
       if (btnEl) btnEl.classList.add('active');
       toggleDrawer(false);
+      if (isSecretUnlocked) resetSecretAutoHideTimer();
     }
 
     /* ---------------- Helpers ---------------- */
@@ -940,12 +1014,14 @@
 
     function loadAllSettings() {
       try {
-        const d = JSON.parse(localStorage.getItem('akariz_v1007_v4_settings') || '{}');
+        const d = JSON.parse(localStorage.getItem('akariz_v1007_v5_settings') || '{}');
         if (d.groqKey1) document.getElementById('groqKey1').value = d.groqKey1;
         if (d.groqKey2) document.getElementById('groqKey2').value = d.groqKey2;
         if (d.geminiKey1) document.getElementById('geminiKey1').value = d.geminiKey1;
         if (d.geminiKey2) document.getElementById('geminiKey2').value = d.geminiKey2;
         if (d.targetLang) document.getElementById('targetLangSelect').value = d.targetLang;
+        if (d.sourceLang) document.getElementById('sourceAudioLangSelect').value = d.sourceLang;
+        if (typeof d.autoHideSec === 'number') document.getElementById('autoHideSecInput').value = d.autoHideSec;
         if (d.groqModel) document.getElementById('groqModelSelect').value = d.groqModel;
         if (d.customGroqModel) document.getElementById('customGroqModelInput').value = d.customGroqModel;
         if (d.geminiModel) document.getElementById('geminiModelSelect').value = d.geminiModel;
@@ -970,6 +1046,8 @@
         geminiKey1: document.getElementById('geminiKey1').value.trim(),
         geminiKey2: document.getElementById('geminiKey2').value.trim(),
         targetLang: document.getElementById('targetLangSelect').value,
+        sourceLang: document.getElementById('sourceAudioLangSelect').value,
+        autoHideSec: Math.max(15, Math.min(600, Number(document.getElementById('autoHideSecInput').value) || 90)),
         groqModel: document.getElementById('groqModelSelect').value,
         customGroqModel: document.getElementById('customGroqModelInput').value.trim(),
         geminiModel: document.getElementById('geminiModelSelect').value,
@@ -983,8 +1061,9 @@
         workerUrl: document.getElementById('workerEndpointInput').value.trim(),
         cookiesText: document.getElementById('cookiesTextInput').value
       };
-      localStorage.setItem('akariz_v1007_v4_settings', JSON.stringify(payload));
+      localStorage.setItem('akariz_v1007_v5_settings', JSON.stringify(payload));
       applyPlayerPrefs();
+      if (isSecretUnlocked) resetSecretAutoHideTimer();
       setReadyStatus('Settings saved.', 'ok');
       logLine(`Saved settings (Groq: ${getActiveGroqModel()}, Gemini: ${getActiveGeminiModel()}).`);
     }
@@ -1092,7 +1171,154 @@
       setReadyStatus('Key test completed. Check badges & log.', 'ok');
     }
 
-    /* ---------------- Link Queue Controls (v1.0.0.6 parity) ---------------- */
+    /* ---------------- Cookies Syntax & Endpoint Validation ---------------- */
+    function analyzeCookieString(raw) {
+      const text = String(raw || '').trim();
+      const resBox = document.getElementById('cookieCheckResult');
+      if (!text) {
+        setKeyBadge('badgeCookieValid', 'No Cookies', '');
+        if (resBox) resBox.textContent = 'No cookies entered.';
+        return { valid: false, reason: 'Empty' };
+      }
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      let pairCount = 0;
+      let expiredCount = 0;
+      let formatType = 'Unknown';
+
+      if (text.startsWith('[') || text.startsWith('{')) {
+        formatType = 'JSON';
+        try {
+          const parsed = JSON.parse(text);
+          const arr = Array.isArray(parsed) ? parsed : (parsed.cookies || []);
+          for (const item of arr) {
+            if (item && item.name) {
+              pairCount++;
+              const exp = Number(item.expirationDate || item.expires || 0);
+              if (exp > 1000000000 && exp < nowSec) expiredCount++;
+            }
+          }
+        } catch (e) {
+          setKeyBadge('badgeCookieValid', 'Invalid JSON', 'err');
+          if (resBox) resBox.textContent = 'Invalid JSON cookie format.';
+          return { valid: false, reason: 'Invalid JSON' };
+        }
+      } else {
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const netscapeLines = lines.filter(l => !l.startsWith('#') && l.split('\t').length >= 7);
+        if (netscapeLines.length > 0) {
+          formatType = 'Netscape';
+          for (const nl of netscapeLines) {
+            const cols = nl.split('\t');
+            const name = (cols[5] || '').trim();
+            const val = (cols[6] || '').trim();
+            const exp = Number(cols[4] || 0);
+            if (name && val) {
+              pairCount++;
+              if (exp > 1000000000 && exp < nowSec) expiredCount++;
+            }
+          }
+        } else {
+          formatType = 'Header (key=value)';
+          const parts = text.split(/;|\n/).map(p => p.trim()).filter(Boolean);
+          for (const p of parts) {
+            const eq = p.indexOf('=');
+            if (eq > 0) {
+              const k = p.slice(0, eq).trim();
+              const v = p.slice(eq + 1).trim();
+              if (k && v) pairCount++;
+            }
+          }
+        }
+      }
+
+      if (pairCount === 0) {
+        setKeyBadge('badgeCookieValid', 'Invalid Format', 'err');
+        if (resBox) resBox.textContent = `Format (${formatType}): No valid cookie name=value pairs found.`;
+        return { valid: false, reason: 'No pairs' };
+      }
+
+      if (expiredCount > 0 && expiredCount >= pairCount) {
+        setKeyBadge('badgeCookieValid', 'Expired', 'err');
+        if (resBox) resBox.textContent = `${formatType}: Found ${pairCount} cookie(s), all appear expired.`;
+        return { valid: false, reason: 'Expired' };
+      }
+
+      const warnExp = expiredCount > 0 ? ` (${expiredCount} expired entry noted)` : '';
+      setKeyBadge('badgeCookieValid', `Format OK (${pairCount})`, 'ok');
+      if (resBox) resBox.textContent = `${formatType} valid: ${pairCount} cookie pair(s) detected${warnExp}.`;
+      return { valid: true, pairCount, formatType };
+    }
+
+    async function testWorkerEndpoint() {
+      const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
+      const resBox = document.getElementById('cookieCheckResult');
+      if (!workerBase) {
+        setKeyBadge('badgeCookieValid', 'No URL', 'err');
+        return;
+      }
+      setKeyBadge('badgeCookieValid', 'Testing...', 'busy');
+      try {
+        const res = await fetch(`${workerBase}/?ping=1`, { method: 'GET' });
+        if (res.ok || res.status === 400 || res.status === 404) {
+          setKeyBadge('badgeCookieValid', `Reachable (${res.status})`, 'ok');
+          if (resBox) resBox.textContent = `Worker endpoint reachable (HTTP ${res.status}).`;
+          logLine(`Worker endpoint reachable: ${workerBase} (HTTP ${res.status})`);
+        } else {
+          setKeyBadge('badgeCookieValid', `HTTP ${res.status}`, 'err');
+          if (resBox) resBox.textContent = `Worker responded with HTTP ${res.status}.`;
+        }
+      } catch (err) {
+        setKeyBadge('badgeCookieValid', 'Unreachable', 'err');
+        if (resBox) resBox.textContent = `Endpoint error: ${err.message}`;
+        logLine(`Worker endpoint error: ${err.message}`);
+      }
+    }
+
+    async function validateCookiesNow() {
+      saveAllSettings();
+      const rawCookies = document.getElementById('cookiesTextInput').value;
+      const localCheck = analyzeCookieString(rawCookies);
+      const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
+      const resBox = document.getElementById('cookieCheckResult');
+
+      if (!localCheck.valid || !workerBase) {
+        logLine(`Cookie check: ${localCheck.reason || 'Check failed'}.`);
+        return;
+      }
+
+      setKeyBadge('badgeCookieValid', 'Verifying...', 'busy');
+      try {
+        const res = await fetch(`${workerBase}/validate-cookies`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cookies: rawCookies })
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          const isValid = data.valid !== false;
+          setKeyBadge('badgeCookieValid', isValid ? 'Valid Live' : 'Invalid', isValid ? 'ok' : 'err');
+          if (resBox) {
+            resBox.textContent = isValid
+              ? `Cookies verified valid via Worker (${localCheck.pairCount} pairs).`
+              : `Worker reported cookies invalid: ${data.message || 'Expired/rejected'}`;
+          }
+          logLine(`Cookie validation result: ${isValid ? 'VALID' : 'INVALID'}.`);
+        } else {
+          setKeyBadge('badgeCookieValid', `Format OK (${localCheck.pairCount})`, 'ok');
+          if (resBox) {
+            resBox.textContent = `Local syntax valid (${localCheck.pairCount} pairs). Endpoint returned HTTP ${res.status} on /validate-cookies.`;
+          }
+        }
+      } catch (err) {
+        setKeyBadge('badgeCookieValid', `Format OK (${localCheck.pairCount})`, 'ok');
+        if (resBox) {
+          resBox.textContent = `Local syntax valid (${localCheck.pairCount} pairs). Worker reachability: ${err.message}`;
+        }
+      }
+    }
+
+    /* ---------------- Link Queue Controls ---------------- */
     function renderLinkChips() {
       const box = document.getElementById('linkQueueChips');
       box.innerHTML = linkQueue.map((url, idx) => `
@@ -1146,6 +1372,11 @@
     }
 
     /* ---------------- Memory Cleanup ---------------- */
+    function updateSrtSummaryLabel() {
+      document.getElementById('srtSummaryText').textContent = `Subtitles: ${mergedSubtitles.length} lines`;
+      document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+    }
+
     function cleanupChunksAndSubtitles() {
       for (const ch of audioChunks) {
         if (ch.url) {
@@ -1156,18 +1387,8 @@
       }
       audioChunks = [];
       mergedSubtitles = [];
-      document.getElementById('chunkListBox').innerHTML = '';
-      document.getElementById('subCountLabel').textContent = '0';
-      document.getElementById('btnExportSrt').disabled = true;
-      document.getElementById('btnCopySubs').disabled = true;
       document.getElementById('videoSubOverlay').style.display = 'none';
-      document.getElementById('subtitleFeedBox').innerHTML =
-        '<div style="font-size:11.5px; color:var(--muted);">Translated subtitles will appear here...</div>';
-
-      const prev = document.getElementById('chunkPreviewPlayer');
-      prev.pause();
-      prev.removeAttribute('src');
-      prev.style.display = 'none';
+      updateSrtSummaryLabel();
     }
 
     function clearLocalMediaOnly() {
@@ -1352,7 +1573,7 @@
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) throw new Error('Web Audio API not supported in this browser.');
 
-      setReadyStatus('Extracting audio in memory (Safe Chunked Mono 16kHz)...', 'busy');
+      setReadyStatus('Process 1/3: Decoding & extracting 16kHz Mono chunks...', 'busy');
       logLine('Decoding audio track...');
 
       const arrBuf = await file.arrayBuffer();
@@ -1385,7 +1606,7 @@
         const startSec = startSample / srcRate;
         const endSec = endSample / srcRate;
 
-        setReadyStatus(`Extracting chunk ${c + 1}/${totalChunks} (${formatClock(startSec)}–${formatClock(endSec)})...`, 'busy');
+        setReadyStatus(`Process 1/3: Extracting chunk ${c + 1}/${totalChunks} (${formatClock(startSec)}–${formatClock(endSec)})...`, 'busy');
 
         const monoSlice = new Float32Array(len);
         for (let ch = 0; ch < numCh; ch++) {
@@ -1443,55 +1664,25 @@
           segments: []
         });
 
-        renderChunkRow(c);
         setProgressPct(5 + ((c + 1) / totalChunks) * 25);
-        await new Promise(r => setTimeout(r, 12));
+        await new Promise(r => setTimeout(r, 10));
       }
 
       decoded = null;
     }
 
-    function renderChunkRow(idx) {
-      const ch = audioChunks[idx];
-      if (!ch) return;
-      const box = document.getElementById('chunkListBox');
-      let row = document.getElementById(`chunk-item-${idx}`);
-      if (!row) {
-        row = document.createElement('div');
-        row.id = `chunk-item-${idx}`;
-        row.className = 'chunk-row';
-        box.appendChild(row);
-      }
-
-      const badges = {
-        pending: '<span class="badge pending">Queued</span>',
-        running: '<span class="badge running">Translating</span>',
-        done: '<span class="badge done">Done</span>',
-        skipped: '<span class="badge skipped">Silent</span>',
-        error: '<span class="badge error">Error</span>'
+    /* ---------------- Accurate Groq STT + Meaning-First Gemini Translation ---------------- */
+    async function transcribeChunkGroq(chunk, groqKeys, groqModel, sourceLang, token) {
+      let lastErr = null;
+      const promptMap = {
+        zh: '简体中文对话，请准确转录实际 spoken words，不要输出拼音。',
+        en: 'Transcribe spoken English dialogue accurately with punctuation.',
+        ja: '日本語の会話音声を正確に文字起こししてください。',
+        ko: '한국어 대화를 정확하게 받아쓰세요.',
+        th: 'ถอดความคำพูดภาษาไทยให้ถูกต้องตามเสียงพูด',
+        my: 'မြန်မာစကားပြောကို အသံအတိုင်း တိကျစွာ ရေးသားပါ။'
       };
 
-      const retryHtml = ch.status === 'error'
-        ? `<button type="button" class="pill-btn btn-amber" style="padding:3px 7px; font-size:10px;" onclick="retrySingleChunk(${idx})">Retry</button>`
-        : '';
-
-      row.innerHTML = `
-        <div>
-          <strong>#${idx + 1}</strong> (${formatClock(ch.startSec)}–${formatClock(ch.endSec)}) &middot; ${formatBytes(ch.blob ? ch.blob.size : 0)}
-          ${badges[ch.status] || ''}
-          ${ch.errorMsg ? `<div style="color:var(--red); font-size:10px; margin-top:2px;">${escapeHtml(ch.errorMsg)}</div>` : ''}
-        </div>
-        <div class="btn-row" style="gap:4px;">
-          ${retryHtml}
-          <button type="button" class="pill-btn" style="padding:3px 7px; font-size:10.5px;" onclick="previewChunkAudio(${idx})" ${!ch.url ? 'disabled' : ''}>Play</button>
-          <button type="button" class="pill-btn btn-translate" style="padding:3px 7px; font-size:10.5px;" onclick="saveSingleChunkManual(${idx})" ${!ch.url ? 'disabled' : ''}>Save</button>
-        </div>
-      `;
-    }
-
-    /* ---------------- Groq STT + Gemini Translation ---------------- */
-    async function transcribeChunkGroq(chunk, groqKeys, groqModel, token) {
-      let lastErr = null;
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         if (token !== cancelToken) throw new Error('Cancelled');
         const key = groqKeys[(chunk.index + attempt) % groqKeys.length];
@@ -1499,8 +1690,15 @@
           const fd = new FormData();
           fd.append('file', chunk.blob, chunk.name);
           fd.append('model', groqModel);
+          fd.append('temperature', '0');
           fd.append('response_format', 'verbose_json');
           fd.append('timestamp_granularities[]', 'segment');
+          if (sourceLang && sourceLang !== 'auto') {
+            fd.append('language', sourceLang);
+          }
+          if (promptMap[sourceLang]) {
+            fd.append('prompt', promptMap[sourceLang]);
+          }
 
           const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
             method: 'POST',
@@ -1541,7 +1739,10 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2 }
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json'
+          }
         })
       });
       if (!res.ok) {
@@ -1552,14 +1753,49 @@
       return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
     }
 
+    function parseGeminiTranslations(rawText, count) {
+      const map = new Map();
+      const cleaned = String(rawText || '')
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      try {
+        const parsed = JSON.parse(cleaned);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((item, idx) => {
+            if (typeof item === 'string') {
+              map.set(idx, item.trim());
+            } else if (item && typeof item === 'object') {
+              const idxVal = typeof item.id === 'number' ? item.id : (typeof item.index === 'number' ? item.index : idx);
+              const txtVal = item.translation || item.text || item.translated || '';
+              if (String(txtVal).trim()) map.set(idxVal, String(txtVal).trim());
+            }
+          });
+          if (map.size > 0) return map;
+        }
+      } catch (_) {}
+
+      for (let i = 0; i < count; i++) {
+        const rx = new RegExp(`\\[${i}\\]\\s*(.+)`);
+        const m = cleaned.match(rx);
+        if (m && m[1]) map.set(i, m[1].trim());
+      }
+      return map;
+    }
+
     async function translateSegmentsGemini(chunkIndex, segments, geminiKeys, targetLang, primaryModel, autoFallback, token) {
       if (!segments || segments.length === 0) return [];
 
-      const numbered = segments.map((s, i) => `[${i}] ${s.origText}`).join('\n');
+      const itemsPayload = segments.map((s, i) => ({ id: i, source: s.origText }));
       const prompt =
-        `Translate the following subtitle lines naturally and accurately into ${targetLang}.\n` +
-        `Keep the exact index format [0], [1], etc. One translated line per index. No extra commentary.\n\n` +
-        numbered;
+        `You are an expert subtitle translator into ${targetLang}.\n` +
+        `Rules:\n` +
+        `1. Translate the MEANING naturally into fluent ${targetLang} (never output Pinyin, romanization, or literal syllable-by-syllable sound transliteration unless it is a well-known proper name).\n` +
+        `2. Every item with "id" MUST be translated to its own matching meaning in "translation". Do NOT shift or merge lines across different IDs.\n` +
+        `3. Return ONLY a valid JSON array of objects: [{"id":0,"translation":"..."},...].\n\n` +
+        JSON.stringify(itemsPayload);
 
       const candidateModels = [primaryModel];
       if (autoFallback) {
@@ -1575,11 +1811,7 @@
           const key = geminiKeys[(chunkIndex + attempt) % geminiKeys.length];
           try {
             const outText = await callGeminiModelOnce(modelName, key, prompt);
-            const map = new Map();
-            for (const line of outText.split(/\r?\n/)) {
-              const m = line.match(/^\[(\d+)\]\s*(.+)$/);
-              if (m) map.set(Number(m[1]), m[2].trim());
-            }
+            const map = parseGeminiTranslations(outText, segments.length);
 
             if (modelName !== primaryModel) {
               logLine(`Chunk #${chunkIndex + 1} succeeded using fallback model: ${modelName}`);
@@ -1603,31 +1835,28 @@
       throw lastErr || new Error('Gemini translation failed');
     }
 
-    async function processChunkAi(chunk, groqKeys, geminiKeys, targetLang, groqModel, geminiModel, skipSilence, autoFallback, token) {
+    async function processChunkAi(chunk, totalChunks, groqKeys, geminiKeys, targetLang, sourceLang, groqModel, geminiModel, skipSilence, autoFallback, token) {
       if (skipSilence && chunk.rms < SILENCE_RMS_THRESHOLD) {
         chunk.status = 'skipped';
-        chunk.errorMsg = '';
         chunk.segments = [];
-        renderChunkRow(chunk.index);
-        logLine(`Chunk #${chunk.index + 1} skipped (silent).`);
+        logLine(`Chunk #${chunk.index + 1}/${totalChunks} skipped (silent).`);
         return;
       }
 
       chunk.status = 'running';
-      chunk.errorMsg = '';
-      renderChunkRow(chunk.index);
+      setReadyStatus(`Process 2/3: STT chunk ${chunk.index + 1}/${totalChunks} (${groqModel})...`, 'busy');
 
       try {
-        const sttSegs = await transcribeChunkGroq(chunk, groqKeys, groqModel, token);
+        const sttSegs = await transcribeChunkGroq(chunk, groqKeys, groqModel, sourceLang, token);
         if (token !== cancelToken) return;
 
         if (sttSegs.length === 0) {
           chunk.status = 'done';
           chunk.segments = [];
-          renderChunkRow(chunk.index);
           return;
         }
 
+        setReadyStatus(`Process 3/3: Translating chunk ${chunk.index + 1}/${totalChunks} (${geminiModel})...`, 'busy');
         const translatedSegs = await translateSegmentsGemini(
           chunk.index, sttSegs, geminiKeys, targetLang, geminiModel, autoFallback, token
         );
@@ -1635,15 +1864,13 @@
 
         chunk.status = 'done';
         chunk.segments = translatedSegs;
-        renderChunkRow(chunk.index);
         rebuildSubtitlesView();
-        logLine(`Chunk #${chunk.index + 1} done (${translatedSegs.length} lines).`);
+        logLine(`Chunk #${chunk.index + 1}/${totalChunks} done (${translatedSegs.length} lines).`);
       } catch (err) {
         if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
         chunk.status = 'error';
         chunk.errorMsg = err.message || String(err);
-        renderChunkRow(chunk.index);
-        logLine(`Chunk #${chunk.index + 1} error: ${chunk.errorMsg}`);
+        logLine(`Chunk #${chunk.index + 1}/${totalChunks} error: ${chunk.errorMsg}`);
       }
     }
 
@@ -1667,6 +1894,7 @@
 
       const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 120));
       const targetLang = document.getElementById('targetLangSelect').value;
+      const sourceLang = document.getElementById('sourceAudioLangSelect').value;
       const groqModel = getActiveGroqModel();
       const geminiModel = getActiveGeminiModel();
       const skipSilence = document.getElementById('chkSkipSilence').checked;
@@ -1681,17 +1909,15 @@
         let cursor = 0;
         let doneCount = 0;
 
-        setReadyStatus(`Translating ${total} chunks (${groqModel} -> ${geminiModel})...`, 'busy');
-
         async function worker() {
           while (cursor < total && token === cancelToken) {
             const idx = cursor++;
             await processChunkAi(
-              audioChunks[idx], groqKeys, geminiKeys, targetLang, groqModel, geminiModel, skipSilence, autoFallback, token
+              audioChunks[idx], total, groqKeys, geminiKeys, targetLang, sourceLang,
+              groqModel, geminiModel, skipSilence, autoFallback, token
             );
             doneCount++;
             setProgressPct(30 + (doneCount / total) * 70);
-            setReadyStatus(`Translated ${doneCount}/${total} chunks...`, 'busy');
           }
         }
 
@@ -1706,11 +1932,11 @@
         const errs = audioChunks.filter(c => c.status === 'error').length;
 
         if (errs > 0) {
-          setReadyStatus(`Finished in ${elapsed}s (${errs} chunk error(s) — tap Retry).`, 'err');
+          setReadyStatus(`Done in ${elapsed}s (${errs} chunk error(s) — check Console Log).`, 'err');
         } else {
           setReadyStatus(`Completed in ${elapsed}s · ${mergedSubtitles.length} subtitle lines.`, 'ok');
         }
-        logLine(`Pipeline completed in ${elapsed}s.`);
+        logLine(`Pipeline completed in ${elapsed}s (${mergedSubtitles.length} lines).`);
       } catch (err) {
         stopTimer();
         if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
@@ -1721,45 +1947,15 @@
       }
     }
 
-    async function retrySingleChunk(idx) {
-      const chunk = audioChunks[idx];
-      if (!chunk || isRunning) return;
-      const { groqKeys, geminiKeys } = getApiKeys();
-      if (groqKeys.length === 0 || geminiKeys.length === 0) {
-        setReadyStatus('Missing Groq or Gemini key.', 'err');
-        return;
-      }
-
-      const targetLang = document.getElementById('targetLangSelect').value;
-      const groqModel = getActiveGroqModel();
-      const geminiModel = getActiveGeminiModel();
-      const autoFallback = document.getElementById('chkAutoFallbackModel').checked;
-
-      setBusyState(true);
-      setReadyStatus(`Retrying chunk #${idx + 1}...`, 'busy');
-      try {
-        await processChunkAi(chunk, groqKeys, geminiKeys, targetLang, groqModel, geminiModel, false, autoFallback, cancelToken);
-        const errs = audioChunks.filter(c => c.status === 'error').length;
-        setReadyStatus(
-          errs === 0
-            ? `Chunk #${idx + 1} recovered (${mergedSubtitles.length} lines).`
-            : `Chunk #${idx + 1} done (${errs} error(s) remaining).`,
-          errs === 0 ? 'ok' : 'err'
-        );
-      } finally {
-        setBusyState(false);
-      }
-    }
-
     /* ---------------- Online Link Fallback via Worker ---------------- */
     async function runOnlineLinkPipeline(url) {
       const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
       if (!workerBase) {
-        setReadyStatus('Set Worker URL in Extractor & Cookies.', 'err');
+        setReadyStatus('Worker endpoint is not configured.', 'err');
         return;
       }
       setBusyState(true);
-      setReadyStatus('Resolving stream via Worker...', 'busy');
+      setReadyStatus('Resolving stream via Worker endpoint...', 'busy');
       logLine('Extracting stream URL: ' + url);
       try {
         const res = await fetch(`${workerBase}/?url=${encodeURIComponent(url)}`);
@@ -1780,7 +1976,7 @@
       }
     }
 
-    /* ---------------- Subtitles Render & Player Sync ---------------- */
+    /* ---------------- Subtitles Merge & Player Sync ---------------- */
     function rebuildSubtitlesView() {
       const list = [];
       for (const ch of audioChunks) {
@@ -1790,31 +1986,7 @@
       }
       list.sort((a, b) => a.start - b.start);
       mergedSubtitles = list;
-
-      document.getElementById('subCountLabel').textContent = String(list.length);
-      document.getElementById('btnExportSrt').disabled = list.length === 0;
-      document.getElementById('btnCopySubs').disabled = list.length === 0;
-
-      const feed = document.getElementById('subtitleFeedBox');
-      if (list.length === 0) {
-        feed.innerHTML = '<div style="font-size:11.5px; color:var(--muted);">No subtitles yet...</div>';
-        return;
-      }
-
-      feed.innerHTML = list.map((seg, i) => `
-        <div class="sub-card" id="sub-card-${i}" onclick="seekMediaTo(${seg.start})">
-          <div class="ts">${formatClock(seg.start)} &rarr; ${formatClock(seg.end)}</div>
-          <div class="tr">${escapeHtml(seg.myText)}</div>
-          <div class="sr">${escapeHtml(seg.origText)}</div>
-        </div>
-      `).join('');
-    }
-
-    function seekMediaTo(sec) {
-      const player = document.getElementById('mainVideoPlayer');
-      if (!player || !player.src) return;
-      player.currentTime = Math.max(0, sec);
-      player.play().catch(() => {});
+      updateSrtSummaryLabel();
     }
 
     document.getElementById('mainVideoPlayer').addEventListener('timeupdate', (e) => {
@@ -1835,27 +2007,7 @@
       }
     });
 
-    /* ---------------- Manual Chunk Preview / Save / Full Original Audio ---------------- */
-    function previewChunkAudio(idx) {
-      const ch = audioChunks[idx];
-      if (!ch || !ch.url) return;
-      const aud = document.getElementById('chunkPreviewPlayer');
-      aud.src = ch.url;
-      aud.style.display = 'block';
-      aud.play().catch(() => {});
-    }
-
-    function saveSingleChunkManual(idx) {
-      const ch = audioChunks[idx];
-      if (!ch || !ch.url) return;
-      const a = document.createElement('a');
-      a.href = ch.url;
-      a.download = ch.name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    }
-
+    /* ---------------- Full Original Audio & Export .SRT ---------------- */
     function extFromMime(mime) {
       const m = (mime || '').toLowerCase();
       if (m.includes('mp4') || m.includes('m4a') || m.includes('aac')) return 'm4a';
@@ -2001,14 +2153,6 @@
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
-    function copySubtitlesText() {
-      if (mergedSubtitles.length === 0) return;
-      const txt = mergedSubtitles.map(s => `[${formatClock(s.start)}] ${s.myText}`).join('\n');
-      navigator.clipboard?.writeText(txt).then(() => {
-        setReadyStatus('Copied translated subtitles.', 'ok');
-      }).catch(() => {});
-    }
-
     window.addEventListener('beforeunload', () => {
       cleanupChunksAndSubtitles();
       if (currentMediaUrl) {
@@ -2018,6 +2162,7 @@
 
     loadAllSettings();
     updateQueueMeta();
+    updateSrtSummaryLabel();
   </script>
 </body>
 </html>
