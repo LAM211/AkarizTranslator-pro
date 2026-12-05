@@ -861,7 +861,7 @@
 
   <script>
     const TARGET_SAMPLE_RATE = 16000;
-    const SILENCE_RMS_THRESHOLD = 0.0022;
+    const SILENCE_RMS_THRESHOLD = 0.0042;
     const MAX_RETRIES = 2;
     const MAX_QUEUE_LINKS = 10;
     const MAX_STREAM_SECONDS = 1500;
@@ -877,13 +877,13 @@
     const TIKTOK_EXTRACTOR_URL = 'https://tiktok-extractor.onrender.com/extract';
 
     const SOURCE_LANG_OPTIONS = [
-      { code: 'auto', label: 'Auto Detect', chip: 'Src: Auto Detect', whisperPrompt: 'Dialogue speech, clear spoken words.' },
-      { code: 'zh', label: 'Chinese', chip: 'Src: Chinese', whisperPrompt: '普通话对话，国漫影视配音台词，人物姓名，宗门，修仙，眼眸，力量，交手。' },
+      { code: 'auto', label: 'Auto Detect', chip: 'Src: Auto Detect', whisperPrompt: '国漫仙侠修真对白，人物对话，招式，宗门。' },
+      { code: 'zh', label: 'Chinese', chip: 'Src: Chinese', whisperPrompt: '国漫仙侠修真对白，人物对话，招式，宗门，修为，炼丹，交手。' },
       { code: 'ja', label: 'Japanese', chip: 'Src: Japanese', whisperPrompt: 'アニメやドラマの自然な会話、台詞、人名、技名。' },
       { code: 'ko', label: 'Korean', chip: 'Src: Korean', whisperPrompt: '드라마 및 애니메이션 대사, 자연스러운 구어체 대화, 인물 이름.' },
       { code: 'th', label: 'Thai', chip: 'Src: Thai', whisperPrompt: 'บทสนทนาในละครและอนิเมะ คำพูดภาษาไทยที่เป็นธรรมชาติ ชื่อตัวละคร.' },
-      { code: 'en', label: 'English', chip: 'Src: English', whisperPrompt: 'Natural spoken dialogue, character names, story scenes.' },
-      { code: 'my', label: 'Burmese', chip: 'Src: Burmese', whisperPrompt: 'စကားပြောဇာတ်လမ်း dialogue၊ ဇာတ်ကောင်အမည်များ၊ သဘာဝကျသော စကားလုံးများ။' }
+      { code: 'en', label: 'English', chip: 'Src: English', whisperPrompt: 'Natural character dialogue, story scenes, character names.' },
+      { code: 'my', label: 'Burmese', chip: 'Src: Burmese', whisperPrompt: 'ဇာတ်ကောင်စကားပြော၊ ဇာတ်လမ်းအခန်းများ၊ ဇာတ်ကောင်အမည်များ။' }
     ];
 
     const TARGET_LANG_OPTIONS = [
@@ -893,6 +893,24 @@
       { value: 'Japanese', label: 'Japanese' },
       { value: 'Korean', label: 'Korean' },
       { value: 'Chinese', label: 'Chinese' }
+    ];
+
+    const HALLUCINATION_PATTERNS = [
+      /စာအုပ်ထဲက\s*စာကို\s*ဖတ်ပြပါမယ်/i,
+      /စာအနည်းငယ်\s*ဖတ်ပြပါမယ်/i,
+      /ရှင်းလင်းစွာ\s*ပြောဆိုထားသော/i,
+      /ရှင်းလင်းပြတ်သားတဲ့\s*အပြောအဆို/i,
+      /ပြောဆိုဆွေးနွေးသည့်\s*စကားသံ/i,
+      /read\s+a\s+little\s+bit/i,
+      /read\s+(?:the\s+)?text\s+(?:in|from)\s+(?:the\s+)?book/i,
+      /clear\s+spoken\s+words/i,
+      /spoken\s+dialogue\s+in\s+(?:the\s+)?story/i,
+      /subtitles?\s+by/i,
+      /thank(?:s|\s+you)\s+for\s+watching/i,
+      /subscribe\s+to\s+(?:my\s+)?channel/i,
+      /请看书中的文字/i,
+      /朗读一段文字/i,
+      /清晰的口语/i
     ];
 
     let selectedSourceLang = 'auto';
@@ -1829,6 +1847,15 @@
         .trim();
     }
 
+    function isKnownHallucinationText(text) {
+      const t = String(text || '').trim();
+      if (!t) return true;
+      for (let i = 0; i < HALLUCINATION_PATTERNS.length; i++) {
+        if (HALLUCINATION_PATTERNS[i].test(t)) return true;
+      }
+      return false;
+    }
+
     function splitLongRawSegment(seg) {
       const txt = String(seg.origText || '').trim();
       const dur = Math.max(0.4, (Number(seg.end) || 0) - (Number(seg.start) || 0));
@@ -1875,16 +1902,23 @@
       const cleaned = [];
       let repeatRun = 0;
       let prevKey = '';
+      let droppedCount = 0;
 
       for (let i = 0; i < segments.length; i++) {
         const seg = segments[i];
         const txt = String(seg.origText || '').trim();
-        if (!txt) continue;
+        if (!txt || isKnownHallucinationText(txt)) {
+          if (txt) droppedCount++;
+          continue;
+        }
 
         const key = normalizeDedupKey(txt);
         if (key && key === prevKey) {
           repeatRun += 1;
-          if (repeatRun >= 2) continue;
+          if (repeatRun >= 1) {
+            droppedCount++;
+            continue;
+          }
         } else {
           repeatRun = 0;
           prevKey = key;
@@ -1896,6 +1930,10 @@
           origText: txt
         });
         cleaned.push.apply(cleaned, splitPieces);
+      }
+
+      if (droppedCount > 0) {
+        logLine('STT filter removed ' + droppedCount + ' hallucinated/repeated line(s).');
       }
       return cleaned;
     }
@@ -2044,6 +2082,10 @@
       let line = String(rawLine || '').trim();
       if (!line) return '';
 
+      if (/^\[skip\]$/i.test(line) || /^skip$/i.test(line)) {
+        return '';
+      }
+
       if (/\|\|\s*DST\s*:/i.test(line)) {
         const dstParts = line.split(/\|\|\s*DST\s*:/i);
         line = dstParts[dstParts.length - 1].trim();
@@ -2056,6 +2098,10 @@
       }
       line = line.replace(/^\[\d+\]\s*/, '').trim();
       if (!line) return '';
+
+      if (isKnownHallucinationText(line)) {
+        return '';
+      }
 
       const isBurmese = /burmese|myanmar/i.test(String(targetLang || ''));
       const hasMyanmar = /[\u1000-\u109F]/.test(line);
@@ -2082,8 +2128,9 @@
         'Src: ' + srcLangLabel + ' -> Translate every line faithfully into natural ' + targetLang + '.\n' +
         'Strict Rules:\n' +
         '1. Keep [index] exact and translate ONLY what is spoken in each line.\n' +
-        '2. Never invent, guess, or add filler/apology phrases not in the source line.\n' +
-        '3. Output ONLY the translated text in ' + targetLang + ' (no source text, no SRC:/DST: labels, no -> arrows).\n' +
+        '2. Never invent, guess, or add filler/apology/meta phrases not in the source line.\n' +
+        '3. If a line is a hallucinated meta/filler phrase (like reading from a book or clear spoken words), output [' + 'index] [SKIP].\n' +
+        '4. Output ONLY the translated text in ' + targetLang + ' (no source text, no SRC:/DST: labels, no -> arrows).\n' +
         termLine + ctxLine + '\n' + joined;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, batchIndex, modelName, token, 2400);
@@ -2092,23 +2139,30 @@
       for (let i = 0; i < lines.length; i++) {
         const m = lines[i].match(/^\[(\d+)\]\s*(.+)$/);
         if (m) {
-          const cleaned = sanitizeTranslatedLine(m[2], segments[Number(m[1])] ? segments[Number(m[1])].origText : '', targetLang);
-          if (cleaned) parsed.set(Number(m[1]), cleaned);
+          const idx = Number(m[1]);
+          if (/^\[skip\]$/i.test(m[2].trim())) {
+            parsed.set(idx, '__SKIP__');
+            continue;
+          }
+          const cleaned = sanitizeTranslatedLine(m[2], segments[idx] ? segments[idx].origText : '', targetLang);
+          if (cleaned) parsed.set(idx, cleaned);
         }
       }
 
-      const results = segments.map(function(seg, i) {
-        return {
-          start: seg.start,
-          end: seg.end,
-          origText: seg.origText,
-          myText: parsed.get(i) || ''
-        };
-      });
-
+      const results = [];
       const missingIndices = [];
-      for (let i = 0; i < results.length; i++) {
-        if (!results[i].myText) missingIndices.push(i);
+      for (let i = 0; i < segments.length; i++) {
+        const val = parsed.get(i);
+        if (val === '__SKIP__') {
+          continue;
+        }
+        if (!val) missingIndices.push(i);
+        results.push({
+          start: segments[i].start,
+          end: segments[i].end,
+          origText: segments[i].origText,
+          myText: val || ''
+        });
       }
 
       if (missingIndices.length > 0 && token === cancelToken) {
@@ -2116,7 +2170,7 @@
           return '[' + idx + '] ' + segments[idx].origText;
         }).join('\n');
         const retryPrompt =
-          'Translate each line faithfully into natural ' + targetLang + '. Keep [index] exact. Output ONLY translated ' + targetLang + ' text without inventing extra words or including source text.\n' +
+          'Translate each line faithfully into natural ' + targetLang + '. Keep [index] exact. If a line is hallucinated/meta filler, output [index] [SKIP]. Output ONLY translated ' + targetLang + ' text without inventing extra words or including source text.\n' +
           termLine + '\n' + retryLines;
         try {
           const retryOut = await callGeminiCompact(retryPrompt, geminiKeys, batchIndex + 1, modelName, token, 1200);
@@ -2125,22 +2179,34 @@
             const rm = rLines[r].match(/^\[(\d+)\]\s*(.+)$/);
             if (rm) {
               const rIdx = Number(rm[1]);
+              const targetItem = results.find(function(item) {
+                return segments[rIdx] && item.origText === segments[rIdx].origText && Math.abs(item.start - segments[rIdx].start) < 0.01;
+              });
+              if (!targetItem) continue;
+              if (/^\[skip\]$/i.test(rm[2].trim())) {
+                targetItem.myText = '__SKIP__';
+                continue;
+              }
               const cleaned = sanitizeTranslatedLine(rm[2], segments[rIdx] ? segments[rIdx].origText : '', targetLang);
-              if (cleaned && rIdx >= 0 && rIdx < results.length) {
-                results[rIdx].myText = cleaned;
+              if (cleaned) {
+                targetItem.myText = cleaned;
               }
             }
           }
         } catch (e) {}
       }
 
+      const finalResults = [];
       for (let i = 0; i < results.length; i++) {
+        if (results[i].myText === '__SKIP__') continue;
         if (!results[i].myText) {
-          results[i].myText = segments[i].origText;
+          if (isKnownHallucinationText(results[i].origText)) continue;
+          results[i].myText = results[i].origText;
         }
+        finalResults.push(results[i]);
       }
 
-      return results;
+      return finalResults;
     }
 
     /* ---------------- Step 4: Final Subtitle Consistency Check ---------------- */
@@ -2194,7 +2260,9 @@
         }
       }
 
-      return updated;
+      return updated.filter(function(item) {
+        return item && item.myText && !isKnownHallucinationText(item.myText);
+      });
     }
 
     /* ---------------- Subtitle Timing & Anti-Overlap Polish ---------------- */
@@ -2209,7 +2277,7 @@
             myText: String(s.myText || '').trim()
           };
         })
-        .filter(function(s) { return s.myText.length > 0; })
+        .filter(function(s) { return s.myText.length > 0 && !isKnownHallucinationText(s.myText); })
         .sort(function(a, b) { return a.start - b.start; });
 
       for (let i = 0; i < sorted.length; i++) {
