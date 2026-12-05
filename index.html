@@ -354,8 +354,9 @@
       font-size: 11px; cursor: pointer; padding: 0 2px;
     }
 
-    /* Video Player Frame & Rotate / Fullscreen */
+    /* Video Player Frame & Portrait/Landscape Rotate + Fullscreen */
     .player-card {
+      --rot-deg: 0deg;
       position: relative;
       background: linear-gradient(180deg, #52525b 0%, #27272a 55%, #09090b 100%);
       border: 1px solid var(--line);
@@ -363,35 +364,54 @@
       overflow: hidden;
       min-height: 220px;
       display: flex;
-      flex-direction: column;
+      align-items: center;
       justify-content: center;
-      transition: transform 0.2s ease;
     }
+    .player-card.rot-90 { --rot-deg: 90deg; }
+    .player-card.rot-neg90 { --rot-deg: -90deg; }
+
     .player-stage {
       position: relative;
       width: 100%;
-      height: 100%;
+      height: 250px;
       display: flex;
       align-items: center;
       justify-content: center;
+      transform: rotate(var(--rot-deg));
       transition: transform 0.2s ease, width 0.2s ease, height 0.2s ease;
     }
-    .player-card.rotated .player-stage {
-      transform: rotate(90deg);
-      width: 100%;
-      min-height: 310px;
+    .player-card.rot-90 .player-stage,
+    .player-card.rot-neg90 .player-stage {
+      width: 310px;
+      height: 310px;
+    }
+    .player-card:fullscreen,
+    .player-card:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      min-height: 100vh;
+      border-radius: 0;
+      border: none;
+      background: #05070a;
     }
     .player-card:fullscreen .player-stage,
     .player-card:-webkit-full-screen .player-stage {
       width: 100vw;
       height: 100vh;
+      max-width: 100vw;
+      max-height: 100vh;
     }
-    .player-card:fullscreen.rotated .player-stage,
-    .player-card:-webkit-full-screen.rotated .player-stage {
-      transform: rotate(90deg);
+    /* When rotated 90/-90 inside a fullscreen box, swap width/height to 100vh/100vw so it fills cleanly without upside-down inversion */
+    .player-card:fullscreen.rot-90 .player-stage,
+    .player-card:fullscreen.rot-neg90 .player-stage,
+    .player-card:-webkit-full-screen.rot-90 .player-stage,
+    .player-card:-webkit-full-screen.rot-neg90 .player-stage {
       width: 100vh;
       height: 100vw;
+      max-width: none;
+      max-height: none;
     }
+
     .player-top-controls {
       position: absolute;
       top: 9px;
@@ -412,7 +432,9 @@
     }
     video#mainVideoPlayer {
       width: 100%;
-      max-height: 270px;
+      height: 100%;
+      max-height: 250px;
+      object-fit: contain;
       display: block;
       background: transparent;
     }
@@ -421,12 +443,11 @@
       -webkit-appearance: none;
     }
     .player-card:fullscreen video#mainVideoPlayer,
-    .player-card:-webkit-full-screen video#mainVideoPlayer,
-    .player-card.rotated video#mainVideoPlayer {
-      max-width: 100%;
-      max-height: 100%;
+    .player-card:-webkit-full-screen video#mainVideoPlayer {
       width: 100%;
       height: 100%;
+      max-width: 100%;
+      max-height: 100%;
       object-fit: contain;
     }
 
@@ -830,6 +851,7 @@
     const PRO_TAP_WINDOW_MS = 2500;
     const PRO_TAP_REQUIRED = 5;
     const WORKER_AUTO_HIDE_MS = 20000;
+    const ROTATE_CYCLE = [0, 90, -90];
 
     const SOURCE_LANG_OPTIONS = [
       { code: 'auto', label: 'Auto Detect', chip: 'Src: Auto Detect' },
@@ -858,6 +880,7 @@
     let currentMediaFile = null;
     let currentMediaUrl = null;
     let currentMediaDuration = 0;
+    let rotateCycleIdx = 0;
 
     let cancelToken = 0;
     let isRunning = false;
@@ -1455,17 +1478,28 @@
       clearLocalMediaOnly();
     }
 
-    /* ---------------- Player Rotate & Full View ---------------- */
-    function toggleRotatePlayer() {
+    /* ---------------- Player Portrait/Landscape Rotate (Left & Right) + Full View ---------------- */
+    function applyRotateClasses() {
       const frame = document.getElementById('playerFrame');
-      const nextRotated = !frame.classList.contains('rotated');
-      frame.classList.toggle('rotated', nextRotated);
+      const deg = ROTATE_CYCLE[rotateCycleIdx % ROTATE_CYCLE.length];
+      frame.classList.remove('rot-90', 'rot-neg90');
+      if (deg === 90) frame.classList.add('rot-90');
+      if (deg === -90) frame.classList.add('rot-neg90');
+
+      const rotBtn = document.getElementById('btnRotatePlayer');
+      if (rotBtn) {
+        rotBtn.textContent = deg === 0 ? 'Rotate' : 'Rotate (' + deg + '°)';
+      }
+    }
+
+    function toggleRotatePlayer() {
+      rotateCycleIdx = (rotateCycleIdx + 1) % ROTATE_CYCLE.length;
+      applyRotateClasses();
+      const deg = ROTATE_CYCLE[rotateCycleIdx];
 
       if (screen.orientation && typeof screen.orientation.lock === 'function') {
         try {
-          if (nextRotated) {
-            screen.orientation.lock('landscape').catch(function() {});
-          } else if (typeof screen.orientation.unlock === 'function') {
+          if (deg === 0 && typeof screen.orientation.unlock === 'function') {
             screen.orientation.unlock();
           }
         } catch (e) {}
@@ -1479,10 +1513,12 @@
         const reqFs = frame.requestFullscreen || frame.webkitRequestFullscreen;
         if (reqFs) {
           Promise.resolve(reqFs.call(frame)).catch(function() {
-            frame.classList.toggle('rotated');
+            rotateCycleIdx = (rotateCycleIdx + 1) % ROTATE_CYCLE.length;
+            applyRotateClasses();
           });
         } else {
-          frame.classList.toggle('rotated');
+          rotateCycleIdx = (rotateCycleIdx + 1) % ROTATE_CYCLE.length;
+          applyRotateClasses();
         }
       } else {
         const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
@@ -1490,6 +1526,14 @@
           Promise.resolve(exitFs.call(document)).catch(function() {});
         }
       }
+    }
+
+    function onFullscreenChange() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs && screen.orientation && typeof screen.orientation.unlock === 'function') {
+        try { screen.orientation.unlock(); } catch (e) {}
+      }
+      applyRotateClasses();
     }
 
     /* ---------------- Local Video / Audio Selection (No Auto AI Process) ---------------- */
@@ -1728,7 +1772,6 @@
         const key = normalizeDedupKey(txt);
         if (key && key === prevKey) {
           repeatRun += 1;
-          // Keep at most 1 duplicate for genuine short emphasis, drop excessive Whisper loops
           if (repeatRun >= 2) continue;
         } else {
           repeatRun = 0;
@@ -1872,7 +1915,6 @@
       let line = String(rawLine || '').trim();
       if (!line) return '';
 
-      // Strip accidental arrow pairs like "orig -> translated"
       if (line.includes('->')) {
         const parts = line.split('->');
         line = parts[parts.length - 1].trim();
@@ -1885,7 +1927,6 @@
       const hasCjk = /[\u4E00-\u9FFF\u3400-\u4DBF]/.test(line);
       const origHasCjk = /[\u4E00-\u9FFF\u3400-\u4DBF]/.test(String(origText || ''));
 
-      // If target is Burmese and line still has CJK without Myanmar script, mark as untranslated
       if (isBurmese && origHasCjk && hasCjk && !hasMyanmar) {
         return '';
       }
@@ -1924,7 +1965,6 @@
         };
       });
 
-      // Retry any missing/untranslated lines in a focused mini-batch
       const missingIndices = [];
       for (let i = 0; i < results.length; i++) {
         if (!results[i].myText) missingIndices.push(i);
@@ -2035,7 +2075,6 @@
         let desiredEnd = Math.max(cur.end, minEnd);
 
         if (next && next.start > cur.start) {
-          // Avoid overlapping the next subtitle line; leave a tiny 0.06s breath gap when possible
           const maxAllowedEnd = Math.max(cur.start + 0.4, next.start - 0.06);
           if (desiredEnd > maxAllowedEnd) {
             desiredEnd = maxAllowedEnd;
@@ -2198,7 +2237,6 @@
         }
         logLine('Completed in ' + elapsed + 's.');
 
-        // All translation & polishing stages complete -> auto-start video with subtitles ready
         if (sourceKind === 'local') {
           triggerAutoPlayVideo(token);
         }
@@ -2497,6 +2535,8 @@
     document.getElementById('btnRotatePlayer').addEventListener('click', toggleRotatePlayer);
     document.getElementById('btnFullViewPlayer').addEventListener('click', toggleFullViewPlayer);
     document.getElementById('btnExportSrt').addEventListener('click', exportSubtitlesSrt);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
     ['subFontSizeInput', 'subDisplayMode', 'myFontFamilySelect', 'subBgColorSelect'].forEach(function(id) {
       document.getElementById(id).addEventListener('change', function() { applyPlayerPrefs(); saveAllSettings(); });
@@ -2530,6 +2570,7 @@
     });
 
     loadAllSettings();
+    applyRotateClasses();
     updateQueueMeta();
   </script>
 </body>
