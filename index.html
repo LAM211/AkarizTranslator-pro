@@ -6,15 +6,16 @@
   <title>AkarizTranslator-pro v1.0.0.7</title>
   <style>
     :root {
-      --bg: #0b0e14;
-      --surface: #121722;
-      --surface-2: #182030;
-      --surface-3: #0d111a;
-      --line: rgba(148, 163, 184, 0.16);
-      --text: #e5e7eb;
-      --muted: #9ca3af;
+      --bg: #080b10;
+      --surface: #0f141d;
+      --surface-2: #161e2c;
+      --surface-3: #0b0f17;
+      --line: rgba(148, 163, 184, 0.14);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
       --blue: #3b82f6;
       --cyan: #22d3ee;
+      --teal: #14b8a6;
       --green: #10b981;
       --amber: #f59e0b;
       --red: #ef4444;
@@ -26,378 +27,710 @@
       font-family: system-ui, -apple-system, 'Noto Sans Myanmar', sans-serif;
       font-size: 13px;
       line-height: 1.45;
-      padding: 10px;
       padding-bottom: 36px;
     }
-    .container { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 
-    /* Top Bar */
-    .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 9px 12px;
+    /* Top Header (v1.0.0.6 exact style) */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(8, 11, 16, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
-    .topbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .app-name { font-size: 15px; font-weight: 700; color: #f9fafb; }
-    .app-name b { color: var(--cyan); }
-    .ver-pill {
-      font-size: 11px; font-weight: 700; color: #6ee7b7;
-      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35);
-      padding: 2px 7px; border-radius: 6px;
-    }
-    .mini-status { font-size: 11px; color: var(--muted); }
-
-    /* Tip Bar */
-    .tip-bar {
-      background: rgba(59, 130, 246, 0.09);
-      border: 1px solid rgba(59, 130, 246, 0.28);
-      border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 11.5px;
-      color: #dbeafe;
-    }
-
-    /* Section Card */
-    .box {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 11px 12px;
-    }
-    .box-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      margin-bottom: 8px;
-    }
-    .box-title { font-size: 12.5px; font-weight: 700; color: #f3f4f6; }
-
-    .row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-    .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    @media (max-width: 540px) {
-      .cols-2, .cols-3 { grid-template-columns: 1fr; }
-    }
-
-    .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
-    input[type="text"], input[type="password"], input[type="number"], select {
-      width: 100%;
-      background: var(--surface-3);
-      color: var(--text);
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      padding: 6px 8px;
-      font-size: 12px;
-      font-family: inherit;
-    }
-    input:focus, select:focus { outline: none; border-color: var(--blue); }
-
-    button {
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .menu-btn {
+      width: 34px; height: 34px;
+      border-radius: 8px;
       background: var(--surface-2);
-      color: var(--text);
       border: 1px solid var(--line);
-      border-radius: 7px;
-      padding: 6px 10px;
+      color: var(--text);
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .brand-title { font-size: 16px; font-weight: 700; color: #f8fafc; letter-spacing: -0.2px; }
+    .brand-title span { color: #facc15; }
+    .ver-badge {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* Navigation Drawer (v1.0.0.6 exact style) */
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+    .nav-drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+      width: 270px; max-width: 80vw;
+      background: #0d1118;
+      border-right: 1px solid var(--line);
+      padding: 14px;
+      transform: translateX(-100%);
+      transition: transform 0.22s ease;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .nav-drawer.open { transform: translateX(0); }
+    .drawer-top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .drawer-close {
+      width: 30px; height: 30px; border-radius: 7px;
+      background: var(--surface-2); border: 1px solid var(--line);
+      color: var(--text); font-size: 14px; cursor: pointer;
+    }
+    .nav-item {
+      width: 100%; text-align: left;
+      padding: 11px 12px;
+      border-radius: 9px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: #cbd5e1;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-item.active {
+      background: rgba(20, 184, 166, 0.14);
+      border-color: rgba(34, 211, 238, 0.35);
+      color: #f8fafc;
+    }
+
+    /* Main Container */
+    .main-wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      padding-left: 2px;
+    }
+
+    /* Recommendation Banner */
+    .advice-banner {
+      background: rgba(20, 184, 166, 0.09);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 11.5px;
+      color: #cffafe;
+      line-height: 1.45;
+    }
+    .advice-banner strong { color: #67e8f9; }
+
+    /* Cards (v1.0.0.6 rounded dark panels) */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .queue-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+    button.pill-btn {
+      background: #172030;
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 8px 12px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
-    button.btn-blue { background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.45); color: #bfdbfe; }
-    button.btn-green { background: rgba(16, 185, 129, 0.2); border-color: rgba(16, 185, 129, 0.45); color: #a7f3d0; }
-    button.btn-amber { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
-    button.btn-red { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .chk-label {
-      display: inline-flex; align-items: center; gap: 5px;
-      font-size: 11.5px; color: var(--text); cursor: pointer;
-      background: var(--surface-3); border: 1px solid var(--line);
-      padding: 5px 8px; border-radius: 7px;
+    button.pill-btn:active { transform: scale(0.98); }
+    button.pill-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.btn-translate {
+      background: rgba(20, 184, 166, 0.18);
+      border-color: rgba(34, 211, 238, 0.4);
+      color: #ccfbf1;
+      padding: 9px 14px;
+      font-weight: 700;
+    }
+    button.btn-local-active {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: rgba(96, 165, 250, 0.45);
+      color: #dbeafe;
+    }
+    button.btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.38);
+      color: #fecaca;
+    }
+    button.btn-amber {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.38);
+      color: #fde68a;
     }
 
-    /* Info Strip */
-    .info-strip {
-      margin-top: 8px;
-      background: var(--surface-3);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 7px 9px;
+    .link-translate-row {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 4px 10px;
-      font-size: 11.5px;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 9px;
+      align-items: center;
     }
-    .info-strip span { color: var(--muted); }
-    .info-strip strong { color: #f3f4f6; font-weight: 600; }
+    .dark-input, .dark-select {
+      width: 100%;
+      background: #0b0f17;
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+    .dark-input:focus, .dark-select:focus { outline: none; border-color: var(--cyan); }
 
-    /* Progress & Status */
-    .progress-track {
+    .media-action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 9px;
+      flex-wrap: wrap;
+    }
+    .lang-select-pill {
+      background: #131a26;
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Queue Chips */
+    .queue-chips {
+      display: flex; flex-wrap: wrap; gap: 5px;
       margin-top: 8px;
-      height: 7px;
-      background: var(--surface-3);
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      overflow: hidden;
     }
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--blue), var(--green));
-      transition: width 0.2s ease;
+    .q-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #0b0f17; border: 1px solid var(--line);
+      border-radius: 7px; padding: 3px 8px; font-size: 11px; color: #cbd5e1;
     }
-    .status-bar { margin-top: 6px; font-size: 11.5px; font-weight: 600; color: var(--amber); }
-    .status-bar.ok { color: var(--green); }
-    .status-bar.err { color: var(--red); }
+    .q-chip.active { border-color: var(--cyan); color: #fff; }
+    .q-chip button {
+      background: none; border: none; color: var(--red);
+      font-size: 11px; cursor: pointer; padding: 0 2px;
+    }
 
-    /* Player & Subtitles */
-    .player-wrap {
+    /* Video Player Frame (v1.0.0.6 style) */
+    .player-card {
       position: relative;
-      margin-top: 8px;
-      background: #000;
+      background: linear-gradient(180deg, #52525b 0%, #27272a 55%, #09090b 100%);
       border: 1px solid var(--line);
-      border-radius: 8px;
+      border-radius: 14px;
       overflow: hidden;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
-    video { width: 100%; max-height: 250px; display: block; }
-    .sub-box {
-      position: absolute; left: 6px; right: 6px; bottom: 34px;
-      pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    .player-card.rotated {
+      transform: rotate(90deg);
+      width: 100vh;
+      max-width: none;
+      height: 100vw;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      margin-top: -50vw;
+      margin-left: -50vh;
+      z-index: 200;
+      border-radius: 0;
+    }
+    .player-top-controls {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      z-index: 15;
+      display: flex;
+      gap: 6px;
+    }
+    .overlay-chip-btn {
+      background: rgba(15, 20, 29, 0.82);
+      color: #f1f5f9;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    video#mainVideoPlayer {
+      width: 100%;
+      max-height: 270px;
+      display: block;
+      background: transparent;
+    }
+    .player-card:fullscreen video#mainVideoPlayer,
+    .player-card.rotated video#mainVideoPlayer {
+      max-height: 100%;
+      height: 100%;
+    }
+
+    /* Subtitle Overlay inside Player */
+    .sub-overlay {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 42px;
+      z-index: 12;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
       text-align: center;
     }
-    .sub-main {
-      background: rgba(0, 0, 0, 0.82); color: #fff;
-      padding: 3px 8px; border-radius: 5px; font-size: 13px; font-weight: 700;
+    .sub-my {
+      background: rgba(0, 0, 0, 0.84);
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      max-width: 94%;
     }
-    .sub-sub {
-      background: rgba(0, 0, 0, 0.68); color: #d1d5db;
-      padding: 2px 7px; border-radius: 4px; font-size: 10.5px;
+    .sub-orig {
+      background: rgba(0, 0, 0, 0.68);
+      color: #cbd5e1;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      max-width: 92%;
     }
-    audio { width: 100%; margin-top: 6px; height: 32px; }
 
-    /* Chunk Rows */
-    .chunk-list {
-      margin-top: 8px; display: flex; flex-direction: column; gap: 5px;
-      max-height: 220px; overflow-y: auto;
+    /* Status Line (v1.0.0.6 style) */
+    .ready-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 4px;
+      font-size: 12px;
+      color: var(--muted);
     }
-    .chunk-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      background: var(--surface-3); border: 1px solid var(--line); border-radius: 7px;
-      padding: 6px 9px; font-size: 11.5px;
+    .ready-left { display: flex; align-items: center; gap: 7px; }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
     }
-    .tag {
-      display: inline-block; padding: 1px 6px; border-radius: 5px;
-      font-size: 10px; font-weight: 700; margin-left: 4px;
-    }
-    .tag.pending { background: rgba(156, 163, 175, 0.16); color: #d1d5db; }
-    .tag.running { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
-    .tag.done { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
-    .tag.skipped { background: rgba(167, 139, 250, 0.2); color: #ddd6fe; }
-    .tag.error { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .dot.busy { background: var(--amber); }
+    .dot.err { background: var(--red); }
 
-    /* Transcript List */
-    .sub-list {
-      background: var(--surface-3); border: 1px solid var(--line); border-radius: 8px;
-      padding: 8px; max-height: 260px; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 6px;
+    .mini-progress {
+      height: 5px;
+      background: var(--surface);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--line);
     }
-    .sub-row {
-      background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--blue);
-      border-radius: 6px; padding: 6px 8px; cursor: pointer;
+    .mini-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--teal), var(--blue));
+      transition: width 0.2s ease;
     }
-    .sub-row.active { border-left-color: var(--green); }
-    .sub-ts { font-size: 10.5px; color: var(--cyan); font-weight: 700; }
-    .sub-tr { font-size: 12px; font-weight: 600; color: #f9fafb; margin-top: 1px; }
-    .sub-sr { font-size: 11px; color: var(--muted); margin-top: 1px; }
 
-    /* Console Log */
-    .console-log {
-      background: #07090e; border: 1px solid var(--line); border-radius: 8px;
-      padding: 7px 9px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 10.5px; color: var(--muted); max-height: 115px; overflow-y: auto; white-space: pre-wrap;
+    /* Live Subtitles & Chunk Panel below Player */
+    .sub-feed {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .sub-card {
+      background: #0b0f17;
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--teal);
+      border-radius: 8px;
+      padding: 7px 9px;
+      cursor: pointer;
+    }
+    .sub-card .ts { font-size: 10.5px; color: var(--cyan); font-weight: 700; }
+    .sub-card .tr { font-size: 12.5px; color: #f8fafc; font-weight: 600; margin-top: 2px; }
+    .sub-card .sr { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .chunk-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 180px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+    .chunk-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #0b0f17;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11px;
+    }
+    .badge {
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+    .badge.pending { background: rgba(148,163,184,0.16); color: #cbd5e1; }
+    .badge.running { background: rgba(59,130,246,0.22); color: #93c5fd; }
+    .badge.done { background: rgba(16,185,129,0.22); color: #6ee7b7; }
+    .badge.skipped { background: rgba(168,85,247,0.2); color: #e9d5ff; }
+    .badge.error { background: rgba(239,68,68,0.22); color: #fecaca; }
+
+    /* Tab Views */
+    .tab-view { display: none; flex-direction: column; gap: 10px; }
+    .tab-view.active { display: flex; }
+
+    .field-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; }
+    .field-group label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .chk-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #0b0f17; border: 1px solid var(--line);
+      border-radius: 8px; padding: 6px 9px; font-size: 11.5px; cursor: pointer;
+    }
+
+    .log-area {
+      background: #06080c;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+      max-height: 140px;
+      overflow-y: auto;
+      white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Header -->
-    <div class="topbar">
-      <div class="topbar-left">
-        <div class="app-name">Akariz<b>Translator</b>-pro</div>
-        <span class="ver-pill">v1.0.0.7</span>
-      </div>
-      <div class="mini-status">Auto Mono 16kHz Chunk &rarr; Groq &rarr; Gemini</div>
+  <!-- Top Bar -->
+  <header class="app-header">
+    <div class="header-left">
+      <button type="button" class="menu-btn" onclick="toggleDrawer(true)" aria-label="Menu">&#9776;</button>
+      <div class="brand-title">AkarizTranslator-<span>pro</span></div>
     </div>
+    <div class="ver-badge">1.0.0.7</div>
+  </header>
 
-    <!-- Recommendation Notice -->
-    <div class="tip-bar">
-      <strong>အကြံပြုချက်:</strong> File size ကြီးသော ဗီဒီယိုများနှင့် ဇာတ်လမ်းရှည်များအတွက် Online Link မှ တိုက်ရိုက်ဘာသာပြန်ခြင်းထက် ဖုန်းထဲသို့ အရင် Download ဆွဲပြီး <strong>Local Video Translation</strong> ကို အသုံးပြုခြင်းက ပိုမိုမြန်ဆန်တိကျပြီး အထစ်အငေါ့မရှိ ဘာသာပြန်နိုင်ပါသည်။
+  <!-- Sidebar Drawer (v1.0.0.6 structure) -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+  <aside id="navDrawer" class="nav-drawer">
+    <div class="drawer-top">
+      <div class="brand-title">AkarizTranslator-<span>pro</span></div>
+      <button type="button" class="drawer-close" onclick="toggleDrawer(false)">&#10005;</button>
     </div>
+    <button type="button" class="nav-item active" data-tab="player" onclick="switchTab('player', this)">Player</button>
+    <button type="button" class="nav-item" data-tab="playerSetting" onclick="switchTab('playerSetting', this)">Player Setting</button>
+    <button type="button" class="nav-item" data-tab="aiPipeline" onclick="switchTab('aiPipeline', this)">AI Pipeline</button>
+    <button type="button" class="nav-item" data-tab="extractorCookies" onclick="switchTab('extractorCookies', this)">Extractor &amp; Cookies</button>
+  </aside>
 
-    <!-- API & Pipeline Settings -->
-    <div class="box">
-      <div class="box-head">
-        <div class="box-title">API Keys &amp; Pipeline Settings</div>
-        <button type="button" class="btn-blue" onclick="saveApiSettings()" style="padding:4px 9px; font-size:11px;">Save Keys</button>
+  <main class="main-wrap">
+    <!-- ==================== TAB 1: PLAYER ==================== -->
+    <section id="tab-player" class="tab-view active">
+      <div class="section-label">Player</div>
+
+      <!-- Recommendation Notice -->
+      <div class="advice-banner">
+        <strong>အကြံပြုသတိပေးချက်:</strong> File size ကြီးသော ဗီဒီယိုများနှင့် ဇာတ်လမ်းရှည်များအတွက် Online Link မှ တိုက်ရိုက်ဘာသာပြန်ခြင်းထက် ဖုန်းထဲသို့ အရင် Download ဆွဲပြီး <strong>Local Video</strong> ခလုတ်ဖြင့် ဘာသာပြန်ခြင်းက ပိုမိုမြန်ဆန်တိကျပြီး အထစ်အငေါ့မရှိ လုပ်ဆောင်နိုင်ပါသည်။
       </div>
-      <div class="cols-2">
-        <div class="field">
-          <label for="groqKey1">Groq Key #1 (Whisper STT)</label>
-          <input id="groqKey1" type="password" placeholder="gsk_..." />
+
+      <!-- Control Card (v1.0.0.6 exact layout) -->
+      <div class="card">
+        <div class="queue-meta" id="queueMetaText">
+          Queue: 0/10 &middot; Total 0:00/25:00 &middot; Stream &le;250MB &middot; Local &le;450MB
         </div>
-        <div class="field">
-          <label for="groqKey2">Groq Key #2 (Backup STT)</label>
-          <input id="groqKey2" type="password" placeholder="gsk_... (Optional)" />
+
+        <div class="btn-row">
+          <button type="button" class="pill-btn" onclick="addLinkToQueue()">+ Add Link</button>
+          <button type="button" class="pill-btn" onclick="document.getElementById('txtLinksInput').click()">+ TXT</button>
+          <input id="txtLinksInput" type="file" accept=".txt,text/plain" style="display:none" onchange="importLinksFromTxt(event)" />
+          <button type="button" class="pill-btn" onclick="clearLinksQueue()">Clear Links</button>
+          <button type="button" class="pill-btn" onclick="clearPlayerAll()">Clear Player</button>
         </div>
-        <div class="field">
-          <label for="geminiKey1">Gemini Key #3 (Translator)</label>
-          <input id="geminiKey1" type="password" placeholder="AIza..." />
+
+        <div id="linkQueueChips" class="queue-chips"></div>
+
+        <div class="link-translate-row">
+          <input id="linkInputBox" class="dark-input" type="text" placeholder="#1 Link (TikTok / FB / URL / Direct MP4)" />
+          <button type="button" id="btnAiTranslate" class="pill-btn btn-translate" onclick="handleMainAiTranslate()">AI Translate</button>
         </div>
-        <div class="field">
-          <label for="geminiKey2">Gemini Key #4 (Backup Translator)</label>
-          <input id="geminiKey2" type="password" placeholder="AIza... (Optional)" />
-        </div>
-      </div>
-      <div class="cols-3" style="margin-top:8px;">
-        <div class="field">
-          <label for="targetLang">Target Language</label>
-          <select id="targetLang">
-            <option value="Burmese (Myanmar)" selected>Burmese (မြန်မာ)</option>
+
+        <div class="media-action-row">
+          <div class="btn-row">
+            <button type="button" class="pill-btn btn-local-active" onclick="document.getElementById('localVideoInput').click()">Local Video</button>
+            <input id="localVideoInput" type="file" accept="video/*" style="display:none" onchange="onLocalVideoPicked(event)" />
+
+            <button type="button" class="pill-btn" onclick="document.getElementById('localAudioInput').click()">Audio File</button>
+            <input id="localAudioInput" type="file" accept="audio/*" style="display:none" onchange="onLocalAudioPicked(event)" />
+
+            <button type="button" class="pill-btn btn-danger" onclick="clearLocalMediaOnly()" title="Clear Media">&#128465;</button>
+          </div>
+
+          <select id="targetLangSelect" class="lang-select-pill" onchange="saveAllSettings()">
+            <option value="Burmese (Myanmar)" selected>မြန်မာ (Burmese)</option>
             <option value="English">English</option>
-            <option value="Thai">Thai (ไทย)</option>
-            <option value="Japanese">Japanese</option>
-            <option value="Korean">Korean</option>
-            <option value="Chinese">Chinese</option>
+            <option value="Thai">ไทย (Thai)</option>
+            <option value="Japanese">日本語 (Japanese)</option>
+            <option value="Korean">한국어 (Korean)</option>
+            <option value="Chinese">中文 (Chinese)</option>
           </select>
         </div>
-        <div class="field">
-          <label for="chunkSecInput">Chunk Size (sec)</label>
-          <input id="chunkSecInput" type="number" min="30" max="300" step="30" value="120" />
-        </div>
-        <div class="field">
-          <label for="geminiModel">Gemini Model</label>
-          <select id="geminiModel">
-            <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-          </select>
-        </div>
-      </div>
-      <div class="row" style="margin-top:8px;">
-        <label class="chk-label">
-          <input type="checkbox" id="chkSkipSilence" checked />
-          Skip Silent Chunks
-        </label>
-        <label class="chk-label">
-          <input type="checkbox" id="chkAutoRunOnPick" checked />
-          Auto Run on Video Select
-        </label>
-      </div>
-    </div>
 
-    <!-- Local Video & Audio Extraction -->
-    <div class="box">
-      <div class="box-head">
-        <div class="box-title">Local Video Translation</div>
-        <span id="selectedFileLabel" class="mini-status">No file selected</span>
-      </div>
-
-      <div class="row">
-        <button type="button" class="btn-blue" onclick="document.getElementById('localVideoInput').click()">Select Video</button>
-        <input id="localVideoInput" type="file" accept="video/*" style="display:none" onchange="onLocalVideoSelected(event)" />
-        <button type="button" id="btnStartPipeline" class="btn-green" onclick="startAutoLocalVideoPipeline()" disabled>Translate Video</button>
-        <button type="button" id="btnSaveOrigFull" class="btn-amber" onclick="saveFullOriginalAudioManual()" disabled>Save Full Original Audio</button>
-        <button type="button" id="btnCancelPipeline" class="btn-red" onclick="cancelPipeline()" disabled>Cancel</button>
-      </div>
-
-      <div class="info-strip">
-        <div><span>Duration:</span> <strong id="metaDur">-</strong></div>
-        <div><span>Video Size:</span> <strong id="metaVidSize">-</strong></div>
-        <div><span>Audio WAV:</span> <strong id="metaWavSize">0 B</strong></div>
-        <div><span>Elapsed:</span> <strong id="metaElapsed">0.0s</strong></div>
-      </div>
-
-      <div class="progress-track">
-        <div id="progBar" class="progress-fill"></div>
-      </div>
-      <div id="statusLine" class="status-bar">Ready — Select a local video file.</div>
-
-      <div id="videoStage" class="player-wrap" style="display:none;">
-        <video id="localVideoPlayer" controls playsinline></video>
-        <div class="sub-box" id="subOverlay" style="display:none;">
-          <div class="sub-main" id="subLineMy"></div>
-          <div class="sub-sub" id="subLineOrig"></div>
+        <!-- Secondary Local Audio & Cancel Controls -->
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" id="btnSaveFullOrigAudio" class="pill-btn btn-amber" style="padding:6px 10px; font-size:11px;" onclick="saveFullOriginalAudioManual()" disabled>Save Full Original Audio</button>
+          <button type="button" id="btnCancelRun" class="pill-btn btn-danger" style="padding:6px 10px; font-size:11px;" onclick="cancelActivePipeline()" disabled>Cancel</button>
+          <span id="localMediaBadge" style="font-size:11px; color:var(--muted);"></span>
         </div>
       </div>
 
-      <audio id="chunkPreviewAudio" controls style="display:none;"></audio>
-      <div id="chunkListContainer" class="chunk-list"></div>
-    </div>
+      <!-- Video Player Box (v1.0.0.6 style with Rotate & Full View) -->
+      <div id="playerFrame" class="player-card">
+        <div class="player-top-controls">
+          <button type="button" class="overlay-chip-btn" onclick="toggleRotatePlayer()">Rotate</button>
+          <button type="button" class="overlay-chip-btn" onclick="toggleFullViewPlayer()">Full View</button>
+        </div>
 
-    <!-- Subtitles Output -->
-    <div class="box">
-      <div class="box-head">
-        <div class="box-title">Subtitles (<span id="segCountBadge">0</span>)</div>
-        <div class="row">
-          <button type="button" id="btnExportSrt" onclick="exportSrtFile()" style="padding:4px 8px; font-size:11px;" disabled>Export .SRT</button>
-          <button type="button" id="btnCopyText" onclick="copyFullTranscript()" style="padding:4px 8px; font-size:11px;" disabled>Copy Text</button>
+        <video id="mainVideoPlayer" controls playsinline></video>
+
+        <div id="videoSubOverlay" class="sub-overlay" style="display:none;">
+          <div id="overlayLineMy" class="sub-my"></div>
+          <div id="overlayLineOrig" class="sub-orig"></div>
         </div>
       </div>
-      <div id="transcriptBox" class="sub-list">
-        <div class="mini-status">Translated subtitles will appear here automatically...</div>
-      </div>
-    </div>
 
-    <!-- Log -->
-    <div class="box">
-      <div class="box-head">
-        <div class="box-title">Log</div>
-        <button type="button" onclick="clearLog()" style="padding:3px 8px; font-size:11px;">Clear</button>
+      <!-- Progress & Ready Status Bar -->
+      <div class="mini-progress">
+        <div id="pipelineProgFill" class="mini-progress-bar"></div>
       </div>
-      <div id="logBox" class="console-log"></div>
-    </div>
-  </div>
+      <div class="ready-bar">
+        <div class="ready-left">
+          <span id="statusDot" class="dot"></span>
+          <span id="statusText">Ready</span>
+        </div>
+        <span id="elapsedLabel" style="font-size:11px;">0.0s</span>
+      </div>
+
+      <!-- Translated Subtitles & Chunks Card -->
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <strong style="font-size:12.5px;">Subtitles (<span id="subCountLabel">0</span>)</strong>
+          <div class="btn-row">
+            <button type="button" id="btnExportSrt" class="pill-btn" style="padding:5px 9px; font-size:11px;" onclick="exportSubtitlesSrt()" disabled>Export .SRT</button>
+            <button type="button" id="btnCopySubs" class="pill-btn" style="padding:5px 9px; font-size:11px;" onclick="copySubtitlesText()" disabled>Copy Text</button>
+          </div>
+        </div>
+
+        <audio id="chunkPreviewPlayer" controls style="width:100%; height:32px; margin-top:8px; display:none;"></audio>
+        <div id="chunkListBox" class="chunk-grid"></div>
+
+        <div id="subtitleFeedBox" class="sub-feed">
+          <div style="font-size:11.5px; color:var(--muted);">Local Video သို့မဟုတ် Audio File ရွေးချယ်ပြီးသည်နှင့် ဘာသာပြန်စာတန်းများ ဤနေရာတွင် အလိုအလျောက် ပေါ်လာပါမည်။</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PLAYER SETTING ==================== -->
+    <section id="tab-playerSetting" class="tab-view">
+      <div class="section-label">Player Setting</div>
+      <div class="card">
+        <div class="grid-2">
+          <div class="field-group">
+            <label for="subFontSizeInput">Subtitle Font Size (px)</label>
+            <input id="subFontSizeInput" class="dark-input" type="number" min="11" max="28" value="14" onchange="applyPlayerPrefs()" />
+          </div>
+          <div class="field-group">
+            <label for="subDisplayMode">Subtitle Display Mode</label>
+            <select id="subDisplayMode" class="dark-select" onchange="applyPlayerPrefs()">
+              <option value="dual" selected>Dual (မြန်မာ + မူရင်းစာသား)</option>
+              <option value="translated">Translated Only (မြန်မာသီးသန့်)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:4px;">
+          <label class="chk-pill">
+            <input type="checkbox" id="chkAutoStartLocal" checked onchange="saveAllSettings()" />
+            Auto Start Translation on Local Video Select
+          </label>
+          <label class="chk-pill">
+            <input type="checkbox" id="chkSkipSilence" checked onchange="saveAllSettings()" />
+            Skip Silent Audio Chunks
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: AI PIPELINE ==================== -->
+    <section id="tab-aiPipeline" class="tab-view">
+      <div class="section-label">AI Pipeline (Safe Chunked Mono 16kHz &rarr; Groq &rarr; Gemini)</div>
+      <div class="card">
+        <div class="grid-2">
+          <div class="field-group">
+            <label for="groqKey1">Groq Key #1 (Primary Whisper STT)</label>
+            <input id="groqKey1" class="dark-input" type="password" placeholder="gsk_..." />
+          </div>
+          <div class="field-group">
+            <label for="groqKey2">Groq Key #2 (Backup Whisper STT)</label>
+            <input id="groqKey2" class="dark-input" type="password" placeholder="gsk_... (Optional)" />
+          </div>
+          <div class="field-group">
+            <label for="geminiKey1">Gemini Key #3 (Primary Translator)</label>
+            <input id="geminiKey1" class="dark-input" type="password" placeholder="AIza..." />
+          </div>
+          <div class="field-group">
+            <label for="geminiKey2">Gemini Key #4 (Backup Translator)</label>
+            <input id="geminiKey2" class="dark-input" type="password" placeholder="AIza... (Optional)" />
+          </div>
+          <div class="field-group">
+            <label for="chunkDurationSec">Audio Chunk Length (Seconds)</label>
+            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="120" />
+          </div>
+          <div class="field-group">
+            <label for="geminiModelSelect">Gemini Translation Model</label>
+            <select id="geminiModelSelect" class="dark-select">
+              <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="pill-btn btn-translate" onclick="saveAllSettings()">Save AI Keys &amp; Settings</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+          <strong style="font-size:12px;">Pipeline Console Log</strong>
+          <button type="button" class="pill-btn" style="padding:3px 8px; font-size:11px;" onclick="document.getElementById('consoleLogBox').textContent=''">Clear</button>
+        </div>
+        <div id="consoleLogBox" class="log-area"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: EXTRACTOR & COOKIES ==================== -->
+    <section id="tab-extractorCookies" class="tab-view">
+      <div class="section-label">Extractor &amp; Cookies</div>
+      <div class="card">
+        <div class="field-group">
+          <label for="workerEndpointInput">Cloudflare Worker Extractor URL</label>
+          <input id="workerEndpointInput" class="dark-input" type="text" value="https://akariz-extractor.laminn238265.workers.dev" />
+        </div>
+        <div class="field-group">
+          <label for="cookiesTextInput">Optional Cookies (Netscape / Header format for TikTok/FB)</label>
+          <textarea id="cookiesTextInput" class="dark-input" rows="4" placeholder="Paste cookies here if needed..."></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="pill-btn btn-translate" onclick="saveAllSettings()">Save Extractor Settings</button>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <script>
     const TARGET_SAMPLE_RATE = 16000;
     const SILENCE_RMS_THRESHOLD = 0.0022;
-    const MAX_CHUNK_RETRIES = 2;
+    const MAX_RETRIES = 2;
+    const MAX_QUEUE_LINKS = 10;
 
-    let currentVideoFile = null;
-    let currentVideoUrl = null;
-    let pipelineCancelToken = 0;
-    let isPipelineRunning = false;
-    let elapsedTimer = null;
-    let pipelineStartMs = 0;
+    let linkQueue = [];
+    let currentMediaFile = null;
+    let currentMediaUrl = null;
+    let currentMediaDuration = 0;
 
-    let pipelineChunks = [];
-    let allTranslatedSegments = [];
+    let cancelToken = 0;
+    let isRunning = false;
+    let timerHandle = null;
+    let startTimeMs = 0;
 
-    function logMsg(msg) {
-      const box = document.getElementById('logBox');
-      const now = new Date().toLocaleTimeString();
-      box.textContent += `[${now}] ${msg}\n`;
+    let audioChunks = [];
+    let mergedSubtitles = [];
+
+    /* ---------------- Navigation & Drawer ---------------- */
+    function toggleDrawer(open) {
+      document.getElementById('navDrawer').classList.toggle('open', open);
+      document.getElementById('drawerBackdrop').classList.toggle('open', open);
+    }
+
+    function switchTab(tabKey, btnEl) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById('tab-' + tabKey);
+      if (target) target.classList.add('active');
+      if (btnEl) btnEl.classList.add('active');
+      toggleDrawer(false);
+    }
+
+    /* ---------------- Helpers ---------------- */
+    function logLine(msg) {
+      const box = document.getElementById('consoleLogBox');
+      const t = new Date().toLocaleTimeString();
+      box.textContent += `[${t}] ${msg}\n`;
       box.scrollTop = box.scrollHeight;
     }
 
-    function clearLog() {
-      document.getElementById('logBox').textContent = '';
+    function setReadyStatus(text, state = 'ok') {
+      document.getElementById('statusText').textContent = text;
+      const dot = document.getElementById('statusDot');
+      dot.className = 'dot' + (state === 'busy' ? ' busy' : state === 'err' ? ' err' : '');
     }
 
-    function setStatus(msg, cls = '') {
-      const el = document.getElementById('statusLine');
-      el.textContent = msg;
-      el.className = 'status-bar ' + cls;
+    function setProgressPct(pct) {
+      const val = Math.max(0, Math.min(100, pct));
+      document.getElementById('pipelineProgFill').style.width = val.toFixed(1) + '%';
     }
 
-    function setProgress(pct) {
-      const clamped = Math.max(0, Math.min(100, pct));
-      document.getElementById('progBar').style.width = clamped.toFixed(1) + '%';
-    }
-
-    function formatBytes(b) {
-      if (!b || b <= 0) return '0 B';
-      const u = ['B', 'KB', 'MB', 'GB'];
-      const i = Math.min(u.length - 1, Math.floor(Math.log(b) / Math.log(1024)));
-      return `${(b / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${u[i]}`;
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+      return `${(bytes / Math.pow(1024, idx)).toFixed(idx === 0 ? 0 : 2)} ${units[idx]}`;
     }
 
     function formatClock(sec) {
@@ -410,102 +743,112 @@
     }
 
     function formatSrtTime(sec) {
-      const totalMs = Math.max(0, Math.round((Number(sec) || 0) * 1000));
-      const h = Math.floor(totalMs / 3600000);
-      const m = Math.floor((totalMs % 3600000) / 60000);
-      const s = Math.floor((totalMs % 60000) / 1000);
-      const ms = totalMs % 1000;
+      const msTotal = Math.max(0, Math.round((Number(sec) || 0) * 1000));
+      const h = Math.floor(msTotal / 3600000);
+      const m = Math.floor((msTotal % 3600000) / 60000);
+      const s = Math.floor((msTotal % 60000) / 1000);
+      const ms = msTotal % 1000;
       return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
     }
 
-    function startElapsedCounter() {
-      stopElapsedCounter();
-      pipelineStartMs = performance.now();
-      elapsedTimer = setInterval(() => {
-        const sec = ((performance.now() - pipelineStartMs) / 1000).toFixed(1);
-        document.getElementById('metaElapsed').textContent = sec + 's';
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function startTimer() {
+      stopTimer();
+      startTimeMs = performance.now();
+      timerHandle = setInterval(() => {
+        document.getElementById('elapsedLabel').textContent =
+          ((performance.now() - startTimeMs) / 1000).toFixed(1) + 's';
       }, 200);
     }
 
-    function stopElapsedCounter() {
-      if (elapsedTimer) {
-        clearInterval(elapsedTimer);
-        elapsedTimer = null;
+    function stopTimer() {
+      if (timerHandle) {
+        clearInterval(timerHandle);
+        timerHandle = null;
       }
-      if (pipelineStartMs > 0) {
-        const sec = ((performance.now() - pipelineStartMs) / 1000).toFixed(1);
-        document.getElementById('metaElapsed').textContent = sec + 's';
+      if (startTimeMs > 0) {
+        document.getElementById('elapsedLabel').textContent =
+          ((performance.now() - startTimeMs) / 1000).toFixed(1) + 's';
       }
     }
 
-    function releasePipelineMemory() {
-      for (const ch of pipelineChunks) {
-        if (ch.url) {
-          try { URL.revokeObjectURL(ch.url); } catch (e) {}
-          ch.url = null;
-        }
-        ch.blob = null;
-      }
-      pipelineChunks = [];
-      allTranslatedSegments = [];
-      document.getElementById('chunkListContainer').innerHTML = '';
-      document.getElementById('metaWavSize').textContent = '0 B';
-      document.getElementById('segCountBadge').textContent = '0';
-      document.getElementById('btnExportSrt').disabled = true;
-      document.getElementById('btnCopyText').disabled = true;
-      document.getElementById('transcriptBox').innerHTML =
-        '<div class="mini-status">Translated subtitles will appear here automatically...</div>';
-
-      const prevAud = document.getElementById('chunkPreviewAudio');
-      prevAud.pause();
-      prevAud.removeAttribute('src');
-      prevAud.style.display = 'none';
+    function updateQueueMeta() {
+      const durStr = formatClock(currentMediaDuration);
+      document.getElementById('queueMetaText').textContent =
+        `Queue: ${linkQueue.length}/${MAX_QUEUE_LINKS} · Total ${durStr}/25:00 · Stream ≤250MB · Local ≤450MB`;
     }
 
-    function setUiBusy(busy) {
-      isPipelineRunning = busy;
-      document.getElementById('btnStartPipeline').disabled = busy || !currentVideoFile;
-      document.getElementById('btnSaveOrigFull').disabled = busy || !currentVideoFile;
-      document.getElementById('btnCancelPipeline').disabled = !busy;
+    function setBusyState(busy) {
+      isRunning = busy;
+      document.getElementById('btnAiTranslate').disabled = busy;
+      document.getElementById('btnCancelRun').disabled = !busy;
+      document.getElementById('btnSaveFullOrigAudio').disabled = busy || !currentMediaFile;
     }
 
-    function cancelPipeline() {
-      pipelineCancelToken += 1;
-      stopElapsedCounter();
-      setUiBusy(false);
-      setStatus('Cancelled by user.', 'err');
-      logMsg('Pipeline cancelled.');
+    function cancelActivePipeline() {
+      cancelToken += 1;
+      stopTimer();
+      setBusyState(false);
+      setReadyStatus('Cancelled by user.', 'err');
+      logLine('Pipeline cancelled.');
     }
 
-    function loadApiSettings() {
+    /* ---------------- Settings Persistence ---------------- */
+    function loadAllSettings() {
       try {
-        const saved = JSON.parse(localStorage.getItem('akariz_v1007_keys') || '{}');
-        if (saved.groqKey1) document.getElementById('groqKey1').value = saved.groqKey1;
-        if (saved.groqKey2) document.getElementById('groqKey2').value = saved.groqKey2;
-        if (saved.geminiKey1) document.getElementById('geminiKey1').value = saved.geminiKey1;
-        if (saved.geminiKey2) document.getElementById('geminiKey2').value = saved.geminiKey2;
-        if (saved.targetLang) document.getElementById('targetLang').value = saved.targetLang;
-        if (saved.chunkSec) document.getElementById('chunkSecInput').value = saved.chunkSec;
-        if (saved.geminiModel) document.getElementById('geminiModel').value = saved.geminiModel;
+        const d = JSON.parse(localStorage.getItem('akariz_v1007_settings') || '{}');
+        if (d.groqKey1) document.getElementById('groqKey1').value = d.groqKey1;
+        if (d.groqKey2) document.getElementById('groqKey2').value = d.groqKey2;
+        if (d.geminiKey1) document.getElementById('geminiKey1').value = d.geminiKey1;
+        if (d.geminiKey2) document.getElementById('geminiKey2').value = d.geminiKey2;
+        if (d.targetLang) document.getElementById('targetLangSelect').value = d.targetLang;
+        if (d.chunkSec) document.getElementById('chunkDurationSec').value = d.chunkSec;
+        if (d.geminiModel) document.getElementById('geminiModelSelect').value = d.geminiModel;
+        if (d.subFontSize) document.getElementById('subFontSizeInput').value = d.subFontSize;
+        if (d.subDisplayMode) document.getElementById('subDisplayMode').value = d.subDisplayMode;
+        if (typeof d.autoStartLocal === 'boolean') document.getElementById('chkAutoStartLocal').checked = d.autoStartLocal;
+        if (typeof d.skipSilence === 'boolean') document.getElementById('chkSkipSilence').checked = d.skipSilence;
+        if (d.workerUrl) document.getElementById('workerEndpointInput').value = d.workerUrl;
+        if (d.cookiesText) document.getElementById('cookiesTextInput').value = d.cookiesText;
       } catch (e) {}
+      applyPlayerPrefs();
     }
 
-    function saveApiSettings() {
+    function saveAllSettings() {
       const payload = {
         groqKey1: document.getElementById('groqKey1').value.trim(),
         groqKey2: document.getElementById('groqKey2').value.trim(),
         geminiKey1: document.getElementById('geminiKey1').value.trim(),
         geminiKey2: document.getElementById('geminiKey2').value.trim(),
-        targetLang: document.getElementById('targetLang').value,
-        chunkSec: Number(document.getElementById('chunkSecInput').value) || 120,
-        geminiModel: document.getElementById('geminiModel').value
+        targetLang: document.getElementById('targetLangSelect').value,
+        chunkSec: Number(document.getElementById('chunkDurationSec').value) || 120,
+        geminiModel: document.getElementById('geminiModelSelect').value,
+        subFontSize: Number(document.getElementById('subFontSizeInput').value) || 14,
+        subDisplayMode: document.getElementById('subDisplayMode').value,
+        autoStartLocal: document.getElementById('chkAutoStartLocal').checked,
+        skipSilence: document.getElementById('chkSkipSilence').checked,
+        workerUrl: document.getElementById('workerEndpointInput').value.trim(),
+        cookiesText: document.getElementById('cookiesTextInput').value
       };
-      localStorage.setItem('akariz_v1007_keys', JSON.stringify(payload));
-      setStatus('Settings saved.', 'ok');
-      logMsg('Saved API settings.');
+      localStorage.setItem('akariz_v1007_settings', JSON.stringify(payload));
+      applyPlayerPrefs();
+      setReadyStatus('Settings saved.', 'ok');
+      logLine('Saved settings.');
     }
 
-    function getConfiguredKeys() {
+    function applyPlayerPrefs() {
+      const sz = Math.max(11, Math.min(28, Number(document.getElementById('subFontSizeInput').value) || 14));
+      const mode = document.getElementById('subDisplayMode').value;
+      document.getElementById('overlayLineMy').style.fontSize = sz + 'px';
+      document.getElementById('overlayLineOrig').style.display = mode === 'dual' ? 'block' : 'none';
+    }
+
+    function getApiKeys() {
       const groqKeys = [
         document.getElementById('groqKey1').value.trim(),
         document.getElementById('groqKey2').value.trim()
@@ -517,32 +860,164 @@
       return { groqKeys, geminiKeys };
     }
 
-    async function onLocalVideoSelected(e) {
+    /* ---------------- Link Queue Controls (v1.0.0.6 parity) ---------------- */
+    function renderLinkChips() {
+      const box = document.getElementById('linkQueueChips');
+      box.innerHTML = linkQueue.map((url, idx) => `
+        <div class="q-chip ${idx === 0 ? 'active' : ''}">
+          <span>#${idx + 1} ${escapeHtml(url.slice(0, 26))}${url.length > 26 ? '...' : ''}</span>
+          <button type="button" onclick="removeLinkAt(${idx})">&#10005;</button>
+        </div>
+      `).join('');
+      document.getElementById('linkInputBox').placeholder =
+        `#${linkQueue.length + 1} Link (TikTok / FB / URL / Direct MP4)`;
+      updateQueueMeta();
+    }
+
+    function addLinkToQueue() {
+      const inp = document.getElementById('linkInputBox');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (linkQueue.length >= MAX_QUEUE_LINKS) {
+        setReadyStatus(`Queue limit reached (${MAX_QUEUE_LINKS}).`, 'err');
+        return;
+      }
+      linkQueue.push(val);
+      inp.value = '';
+      renderLinkChips();
+      setReadyStatus(`Added link #${linkQueue.length}.`, 'ok');
+    }
+
+    function removeLinkAt(idx) {
+      linkQueue.splice(idx, 1);
+      renderLinkChips();
+    }
+
+    function clearLinksQueue() {
+      linkQueue = [];
+      document.getElementById('linkInputBox').value = '';
+      renderLinkChips();
+      setReadyStatus('Links cleared.', 'ok');
+    }
+
+    async function importLinksFromTxt(e) {
       const file = e.target.files?.[0];
       e.target.value = '';
       if (!file) return;
+      const txt = await file.text();
+      const lines = txt.split(/\r?\n/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
+      for (const u of lines) {
+        if (linkQueue.length < MAX_QUEUE_LINKS) linkQueue.push(u);
+      }
+      renderLinkChips();
+      setReadyStatus(`Loaded ${lines.length} link(s) from TXT.`, 'ok');
+    }
 
-      pipelineCancelToken += 1;
-      stopElapsedCounter();
-      releasePipelineMemory();
-      setProgress(0);
+    /* ---------------- Memory Cleanup ---------------- */
+    function cleanupChunksAndSubtitles() {
+      for (const ch of audioChunks) {
+        if (ch.url) {
+          try { URL.revokeObjectURL(ch.url); } catch (e) {}
+          ch.url = null;
+        }
+        ch.blob = null;
+      }
+      audioChunks = [];
+      mergedSubtitles = [];
+      document.getElementById('chunkListBox').innerHTML = '';
+      document.getElementById('subCountLabel').textContent = '0';
+      document.getElementById('btnExportSrt').disabled = true;
+      document.getElementById('btnCopySubs').disabled = true;
+      document.getElementById('videoSubOverlay').style.display = 'none';
+      document.getElementById('subtitleFeedBox').innerHTML =
+        '<div style="font-size:11.5px; color:var(--muted);">Translated subtitles will appear here...</div>';
 
-      if (currentVideoUrl) {
-        try { URL.revokeObjectURL(currentVideoUrl); } catch (err) {}
-        currentVideoUrl = null;
+      const prev = document.getElementById('chunkPreviewPlayer');
+      prev.pause();
+      prev.removeAttribute('src');
+      prev.style.display = 'none';
+    }
+
+    function clearLocalMediaOnly() {
+      cancelToken += 1;
+      stopTimer();
+      cleanupChunksAndSubtitles();
+      setProgressPct(0);
+
+      if (currentMediaUrl) {
+        try { URL.revokeObjectURL(currentMediaUrl); } catch (e) {}
+        currentMediaUrl = null;
+      }
+      currentMediaFile = null;
+      currentMediaDuration = 0;
+
+      const player = document.getElementById('mainVideoPlayer');
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+
+      document.getElementById('localMediaBadge').textContent = '';
+      updateQueueMeta();
+      setBusyState(false);
+      setReadyStatus('Ready', 'ok');
+    }
+
+    function clearPlayerAll() {
+      clearLinksQueue();
+      clearLocalMediaOnly();
+    }
+
+    /* ---------------- Player Rotate & Full View ---------------- */
+    function toggleRotatePlayer() {
+      document.getElementById('playerFrame').classList.toggle('rotated');
+    }
+
+    function toggleFullViewPlayer() {
+      const frame = document.getElementById('playerFrame');
+      if (!document.fullscreenElement) {
+        frame.requestFullscreen?.().catch(() => {
+          frame.classList.toggle('rotated');
+        });
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    /* ---------------- Local Video / Audio Selection ---------------- */
+    async function onLocalVideoPicked(e) {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      await loadLocalMediaFile(file, 'video');
+    }
+
+    async function onLocalAudioPicked(e) {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      await loadLocalMediaFile(file, 'audio');
+    }
+
+    async function loadLocalMediaFile(file, kind) {
+      cancelToken += 1;
+      stopTimer();
+      cleanupChunksAndSubtitles();
+      setProgressPct(0);
+
+      if (currentMediaUrl) {
+        try { URL.revokeObjectURL(currentMediaUrl); } catch (err) {}
+        currentMediaUrl = null;
       }
 
-      currentVideoFile = file;
-      currentVideoUrl = URL.createObjectURL(file);
+      currentMediaFile = file;
+      currentMediaUrl = URL.createObjectURL(file);
 
-      const player = document.getElementById('localVideoPlayer');
-      player.src = currentVideoUrl;
-      document.getElementById('videoStage').style.display = 'block';
-      document.getElementById('selectedFileLabel').textContent = file.name;
-      document.getElementById('metaVidSize').textContent = formatBytes(file.size);
-      document.getElementById('metaDur').textContent = 'Probing...';
+      const player = document.getElementById('mainVideoPlayer');
+      player.src = currentMediaUrl;
 
-      setUiBusy(false);
+      document.getElementById('localMediaBadge').textContent =
+        `${file.name} (${formatBytes(file.size)})`;
+      setBusyState(false);
 
       const dur = await new Promise((resolve) => {
         const onMeta = () => {
@@ -557,21 +1032,42 @@
         player.addEventListener('error', onErr, { once: true });
       });
 
-      document.getElementById('metaDur').textContent = dur > 0 ? `${formatClock(dur)} (${Math.round(dur)}s)` : 'Unknown';
-      logMsg(`Selected: ${file.name} (${formatBytes(file.size)}, ${formatClock(dur)})`);
+      currentMediaDuration = dur;
+      updateQueueMeta();
+      logLine(`Loaded ${kind}: ${file.name} (${formatBytes(file.size)}, ${formatClock(dur)})`);
 
-      const autoRun = document.getElementById('chkAutoRunOnPick').checked;
-      const { groqKeys, geminiKeys } = getConfiguredKeys();
+      const autoStart = document.getElementById('chkAutoStartLocal').checked;
+      const { groqKeys, geminiKeys } = getApiKeys();
 
-      if (autoRun && groqKeys.length > 0 && geminiKeys.length > 0) {
-        startAutoLocalVideoPipeline();
-      } else if (autoRun) {
-        setStatus('Video ready. Add Groq & Gemini keys, then tap Translate Video.', 'ok');
+      if (autoStart && groqKeys.length > 0 && geminiKeys.length > 0) {
+        runLocalMediaAutoPipeline();
+      } else if (autoStart) {
+        setReadyStatus('Loaded. Add Groq & Gemini keys in AI Pipeline, then tap AI Translate.', 'ok');
       } else {
-        setStatus('Video ready. Tap Translate Video to start.', 'ok');
+        setReadyStatus('Loaded. Tap AI Translate to start.', 'ok');
       }
     }
 
+    /* ---------------- Main AI Translate Dispatcher ---------------- */
+    async function handleMainAiTranslate() {
+      if (isRunning) return;
+
+      if (currentMediaFile) {
+        await runLocalMediaAutoPipeline();
+        return;
+      }
+
+      const directVal = document.getElementById('linkInputBox').value.trim();
+      const targetUrl = directVal || linkQueue[0] || '';
+      if (!targetUrl) {
+        setReadyStatus('Select a Local Video/Audio file or enter a Link first.', 'err');
+        return;
+      }
+
+      await runOnlineLinkPipeline(targetUrl);
+    }
+
+    /* ---------------- Safe Chunked Mono 16kHz WAV Extraction ---------------- */
     function computeRms(float32Arr) {
       if (!float32Arr || float32Arr.length === 0) return 0;
       let sumSq = 0;
@@ -622,12 +1118,13 @@
 
     async function extractChunkedMonoWavInMemory(file, chunkSec, token) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) throw new Error('Web Audio API not supported.');
+      if (!AudioCtx) throw new Error('Web Audio API not supported in this browser.');
 
-      setStatus('Extracting audio in memory (Safe Chunked Mono 16kHz)...');
-      logMsg('Decoding video audio buffer...');
+      setReadyStatus('Extracting audio in memory (Safe Chunked Mono 16kHz)...', 'busy');
+      logLine('Decoding audio track...');
+
       const arrBuf = await file.arrayBuffer();
-      if (token !== pipelineCancelToken) throw new Error('Cancelled');
+      if (token !== cancelToken) throw new Error('Cancelled');
 
       const ctx = new AudioCtx();
       let decoded;
@@ -636,20 +1133,19 @@
       } finally {
         try { await ctx.close(); } catch (e) {}
       }
-      if (token !== pipelineCancelToken) throw new Error('Cancelled');
+      if (token !== cancelToken) throw new Error('Cancelled');
 
       const srcRate = decoded.sampleRate;
       const totalSamples = decoded.length;
       const numCh = decoded.numberOfChannels || 1;
       const samplesPerChunk = Math.max(1, Math.round(chunkSec * srcRate));
       const totalChunks = Math.ceil(totalSamples / samplesPerChunk);
-      const baseName = (file.name || 'audio').replace(/\.[^/.]+$/, '');
+      const baseName = (file.name || 'media').replace(/\.[^/.]+$/, '');
 
-      logMsg(`Decoded ${formatClock(decoded.duration)} (${srcRate}Hz) -> ${totalChunks} chunks.`);
-      let totalWavBytes = 0;
+      logLine(`Decoded ${formatClock(decoded.duration)} (${srcRate}Hz) -> ${totalChunks} chunks.`);
 
       for (let c = 0; c < totalChunks; c++) {
-        if (token !== pipelineCancelToken) throw new Error('Cancelled');
+        if (token !== cancelToken) throw new Error('Cancelled');
 
         const startSample = c * samplesPerChunk;
         const endSample = Math.min(totalSamples, startSample + samplesPerChunk);
@@ -657,7 +1153,7 @@
         const startSec = startSample / srcRate;
         const endSec = endSample / srcRate;
 
-        setStatus(`Extracting chunk ${c + 1}/${totalChunks} (${formatClock(startSec)}–${formatClock(endSec)})...`);
+        setReadyStatus(`Extracting chunk ${c + 1}/${totalChunks} (${formatClock(startSec)}–${formatClock(endSec)})...`, 'busy');
 
         const monoSlice = new Float32Array(len);
         for (let ch = 0; ch < numCh; ch++) {
@@ -675,10 +1171,10 @@
             const offCtx = new OfflineCtx(1, outLen, TARGET_SAMPLE_RATE);
             const buf = offCtx.createBuffer(1, len, srcRate);
             buf.copyToChannel(monoSlice, 0);
-            const node = offCtx.createBufferSource();
-            node.buffer = buf;
-            node.connect(offCtx.destination);
-            node.start(0);
+            const srcNode = offCtx.createBufferSource();
+            srcNode.buffer = buf;
+            srcNode.connect(offCtx.destination);
+            srcNode.start(0);
             const rendered = await offCtx.startRendering();
             resampled = rendered.getChannelData(0);
           } else {
@@ -702,10 +1198,7 @@
         const wavUrl = URL.createObjectURL(wavBlob);
         const chunkName = `${baseName}_part${String(c + 1).padStart(2, '0')}_16k.wav`;
 
-        totalWavBytes += wavBlob.size;
-        document.getElementById('metaWavSize').textContent = formatBytes(totalWavBytes);
-
-        pipelineChunks.push({
+        audioChunks.push({
           index: c,
           startSec,
           endSec,
@@ -719,63 +1212,57 @@
         });
 
         renderChunkRow(c);
-        setProgress(5 + ((c + 1) / totalChunks) * 25);
+        setProgressPct(5 + ((c + 1) / totalChunks) * 25);
         await new Promise(r => setTimeout(r, 12));
       }
 
       decoded = null;
-      logMsg(`Extracted ${totalChunks} chunks (${formatBytes(totalWavBytes)}).`);
     }
 
     function renderChunkRow(idx) {
-      const ch = pipelineChunks[idx];
+      const ch = audioChunks[idx];
       if (!ch) return;
-      const container = document.getElementById('chunkListContainer');
-      let row = document.getElementById(`chunk-row-${idx}`);
+      const box = document.getElementById('chunkListBox');
+      let row = document.getElementById(`chunk-item-${idx}`);
       if (!row) {
         row = document.createElement('div');
-        row.id = `chunk-row-${idx}`;
-        row.className = 'chunk-item';
-        container.appendChild(row);
+        row.id = `chunk-item-${idx}`;
+        row.className = 'chunk-row';
+        box.appendChild(row);
       }
 
-      const tags = {
-        pending: '<span class="tag pending">Queued</span>',
-        running: '<span class="tag running">Translating</span>',
-        done: '<span class="tag done">Done</span>',
-        skipped: '<span class="tag skipped">Silent</span>',
-        error: '<span class="tag error">Error</span>'
+      const badges = {
+        pending: '<span class="badge pending">Queued</span>',
+        running: '<span class="badge running">Translating</span>',
+        done: '<span class="badge done">Done</span>',
+        skipped: '<span class="badge skipped">Silent</span>',
+        error: '<span class="badge error">Error</span>'
       };
 
-      const retryBtn = ch.status === 'error'
-        ? `<button type="button" class="btn-amber" style="padding:3px 7px; font-size:10.5px;" onclick="retrySingleChunk(${idx})">Retry</button>`
+      const retryHtml = ch.status === 'error'
+        ? `<button type="button" class="pill-btn btn-amber" style="padding:3px 7px; font-size:10px;" onclick="retrySingleChunk(${idx})">Retry</button>`
         : '';
 
       row.innerHTML = `
         <div>
-          <strong>#${idx + 1}</strong> (${formatClock(ch.startSec)}–${formatClock(ch.endSec)}) · ${formatBytes(ch.blob ? ch.blob.size : 0)}
-          ${tags[ch.status] || ''}
-          ${ch.errorMsg ? `<div style="color:var(--red); font-size:10.5px; margin-top:2px;">${escapeHtml(ch.errorMsg)}</div>` : ''}
+          <strong>#${idx + 1}</strong> (${formatClock(ch.startSec)}–${formatClock(ch.endSec)}) &middot; ${formatBytes(ch.blob ? ch.blob.size : 0)}
+          ${badges[ch.status] || ''}
+          ${ch.errorMsg ? `<div style="color:var(--red); font-size:10px; margin-top:2px;">${escapeHtml(ch.errorMsg)}</div>` : ''}
         </div>
-        <div class="row" style="gap:5px;">
-          ${retryBtn}
-          <button type="button" style="padding:3px 7px; font-size:11px;" onclick="playChunkPreview(${idx})" ${!ch.url ? 'disabled' : ''}>Play</button>
-          <button type="button" class="btn-green" style="padding:3px 7px; font-size:11px;" onclick="saveSingleChunkManual(${idx})" ${!ch.url ? 'disabled' : ''}>Save</button>
+        <div class="btn-row" style="gap:4px;">
+          ${retryHtml}
+          <button type="button" class="pill-btn" style="padding:3px 7px; font-size:10.5px;" onclick="previewChunkAudio(${idx})" ${!ch.url ? 'disabled' : ''}>Play</button>
+          <button type="button" class="pill-btn btn-translate" style="padding:3px 7px; font-size:10.5px;" onclick="saveSingleChunkManual(${idx})" ${!ch.url ? 'disabled' : ''}>Save</button>
         </div>
       `;
     }
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
-    async function transcribeChunkWithGroq(chunk, groqKeys, token) {
+    /* ---------------- Groq STT + Gemini Translation ---------------- */
+    async function transcribeChunkGroq(chunk, groqKeys, token) {
       let lastErr = null;
-      for (let attempt = 0; attempt <= MAX_CHUNK_RETRIES; attempt++) {
-        if (token !== pipelineCancelToken) throw new Error('Cancelled');
-        const apiKey = groqKeys[(chunk.index + attempt) % groqKeys.length];
+      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+        if (token !== cancelToken) throw new Error('Cancelled');
+        const key = groqKeys[(chunk.index + attempt) % groqKeys.length];
         try {
           const fd = new FormData();
           fd.append('file', chunk.blob, chunk.name);
@@ -785,21 +1272,21 @@
 
           const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
             method: 'POST',
-            headers: { 'Authorization': `Bearer ${apiKey}` },
+            headers: { 'Authorization': `Bearer ${key}` },
             body: fd
           });
 
           if (!res.ok) {
-            const errTxt = await res.text();
-            throw new Error(`Groq HTTP ${res.status}: ${errTxt.slice(0, 120)}`);
+            const errText = await res.text();
+            throw new Error(`Groq HTTP ${res.status}: ${errText.slice(0, 110)}`);
           }
 
           const data = await res.json();
-          const rawSegments = Array.isArray(data.segments) && data.segments.length > 0
+          const rawSegs = Array.isArray(data.segments) && data.segments.length > 0
             ? data.segments
             : (data.text && data.text.trim() ? [{ start: 0, end: chunk.endSec - chunk.startSec, text: data.text.trim() }] : []);
 
-          return rawSegments
+          return rawSegs
             .map(seg => ({
               start: chunk.startSec + (Number(seg.start) || 0),
               end: chunk.startSec + (Number(seg.end) || 0),
@@ -808,28 +1295,28 @@
             .filter(seg => seg.origText.length > 0);
         } catch (err) {
           lastErr = err;
-          logMsg(`Chunk #${chunk.index + 1} Groq retry ${attempt + 1}: ${err.message}`);
+          logLine(`Chunk #${chunk.index + 1} Groq retry ${attempt + 1}: ${err.message}`);
           await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
         }
       }
       throw lastErr || new Error('Groq transcription failed');
     }
 
-    async function translateSegmentsWithGemini(chunkIndex, segments, geminiKeys, targetLang, modelName, token) {
+    async function translateSegmentsGemini(chunkIndex, segments, geminiKeys, targetLang, modelName, token) {
       if (!segments || segments.length === 0) return [];
       let lastErr = null;
 
-      const numberedLines = segments.map((s, i) => `[${i}] ${s.origText}`).join('\n');
+      const numbered = segments.map((s, i) => `[${i}] ${s.origText}`).join('\n');
       const prompt =
-        `Translate the following subtitle lines accurately and naturally into ${targetLang}.\n` +
-        `Keep the exact line index format [0], [1], etc. One translated line per index. Do not add commentary.\n\n` +
-        numberedLines;
+        `Translate the following subtitle lines naturally and accurately into ${targetLang}.\n` +
+        `Keep the exact index format [0], [1], etc. One translated line per index. No extra commentary.\n\n` +
+        numbered;
 
-      for (let attempt = 0; attempt <= MAX_CHUNK_RETRIES; attempt++) {
-        if (token !== pipelineCancelToken) throw new Error('Cancelled');
-        const apiKey = geminiKeys[(chunkIndex + attempt) % geminiKeys.length];
+      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+        if (token !== cancelToken) throw new Error('Cancelled');
+        const key = geminiKeys[(chunkIndex + attempt) % geminiKeys.length];
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(key)}`;
           const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -840,44 +1327,41 @@
           });
 
           if (!res.ok) {
-            const errTxt = await res.text();
-            throw new Error(`Gemini HTTP ${res.status}: ${errTxt.slice(0, 120)}`);
+            const errText = await res.text();
+            throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 110)}`);
           }
 
           const data = await res.json();
-          const outText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const translatedMap = new Map();
-          const lines = outText.split(/\r?\n/);
+          const textOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const map = new Map();
 
-          for (const line of lines) {
+          for (const line of textOut.split(/\r?\n/)) {
             const m = line.match(/^\[(\d+)\]\s*(.+)$/);
-            if (m) {
-              translatedMap.set(Number(m[1]), m[2].trim());
-            }
+            if (m) map.set(Number(m[1]), m[2].trim());
           }
 
           return segments.map((seg, i) => ({
             start: seg.start,
             end: seg.end,
             origText: seg.origText,
-            myText: translatedMap.get(i) || seg.origText
+            myText: map.get(i) || seg.origText
           }));
         } catch (err) {
           lastErr = err;
-          logMsg(`Chunk #${chunkIndex + 1} Gemini retry ${attempt + 1}: ${err.message}`);
+          logLine(`Chunk #${chunkIndex + 1} Gemini retry ${attempt + 1}: ${err.message}`);
           await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
         }
       }
       throw lastErr || new Error('Gemini translation failed');
     }
 
-    async function processSingleChunkThroughAi(chunk, groqKeys, geminiKeys, targetLang, modelName, skipSilence, token) {
+    async function processChunkAi(chunk, groqKeys, geminiKeys, targetLang, modelName, skipSilence, token) {
       if (skipSilence && chunk.rms < SILENCE_RMS_THRESHOLD) {
         chunk.status = 'skipped';
         chunk.errorMsg = '';
         chunk.segments = [];
         renderChunkRow(chunk.index);
-        logMsg(`Chunk #${chunk.index + 1} skipped (silent).`);
+        logLine(`Chunk #${chunk.index + 1} skipped (silent).`);
         return;
       }
 
@@ -886,205 +1370,230 @@
       renderChunkRow(chunk.index);
 
       try {
-        const sttSegments = await transcribeChunkWithGroq(chunk, groqKeys, token);
-        if (token !== pipelineCancelToken) return;
+        const sttSegs = await transcribeChunkGroq(chunk, groqKeys, token);
+        if (token !== cancelToken) return;
 
-        if (sttSegments.length === 0) {
+        if (sttSegs.length === 0) {
           chunk.status = 'done';
           chunk.segments = [];
           renderChunkRow(chunk.index);
           return;
         }
 
-        const translated = await translateSegmentsWithGemini(
-          chunk.index, sttSegments, geminiKeys, targetLang, modelName, token
+        const translatedSegs = await translateSegmentsGemini(
+          chunk.index, sttSegs, geminiKeys, targetLang, modelName, token
         );
-        if (token !== pipelineCancelToken) return;
+        if (token !== cancelToken) return;
 
         chunk.status = 'done';
-        chunk.segments = translated;
+        chunk.segments = translatedSegs;
         renderChunkRow(chunk.index);
-        rebuildMergedTranscript();
-        logMsg(`Chunk #${chunk.index + 1} done (${translated.length} lines).`);
+        rebuildSubtitlesView();
+        logLine(`Chunk #${chunk.index + 1} done (${translatedSegs.length} lines).`);
       } catch (err) {
-        if (token !== pipelineCancelToken || (err && err.message === 'Cancelled')) return;
+        if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
         chunk.status = 'error';
         chunk.errorMsg = err.message || String(err);
         renderChunkRow(chunk.index);
-        logMsg(`Chunk #${chunk.index + 1} error: ${chunk.errorMsg}`);
+        logLine(`Chunk #${chunk.index + 1} error: ${chunk.errorMsg}`);
       }
     }
 
-    async function startAutoLocalVideoPipeline() {
-      if (!currentVideoFile || isPipelineRunning) return;
+    async function runLocalMediaAutoPipeline() {
+      if (!currentMediaFile || isRunning) return;
 
-      const { groqKeys, geminiKeys } = getConfiguredKeys();
+      const { groqKeys, geminiKeys } = getApiKeys();
       if (groqKeys.length === 0 || geminiKeys.length === 0) {
-        setStatus('Enter at least 1 Groq Key and 1 Gemini Key.', 'err');
+        setReadyStatus('Missing Groq or Gemini API key (open Menu -> AI Pipeline).', 'err');
         return;
       }
 
-      saveApiSettings();
-      pipelineCancelToken += 1;
-      const token = pipelineCancelToken;
+      saveAllSettings();
+      cancelToken += 1;
+      const token = cancelToken;
 
-      releasePipelineMemory();
-      setUiBusy(true);
-      setProgress(2);
-      startElapsedCounter();
+      cleanupChunksAndSubtitles();
+      setBusyState(true);
+      setProgressPct(2);
+      startTimer();
 
-      const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkSecInput').value) || 120));
-      const targetLang = document.getElementById('targetLang').value;
-      const modelName = document.getElementById('geminiModel').value;
+      const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 120));
+      const targetLang = document.getElementById('targetLangSelect').value;
+      const modelName = document.getElementById('geminiModelSelect').value;
       const skipSilence = document.getElementById('chkSkipSilence').checked;
 
       try {
-        await extractChunkedMonoWavInMemory(currentVideoFile, chunkSec, token);
-        if (token !== pipelineCancelToken) return;
+        await extractChunkedMonoWavInMemory(currentMediaFile, chunkSec, token);
+        if (token !== cancelToken) return;
 
-        const total = pipelineChunks.length;
+        const total = audioChunks.length;
         const concurrency = Math.min(2, Math.max(1, groqKeys.length));
         let cursor = 0;
-        let completedCount = 0;
+        let doneCount = 0;
 
-        setStatus(`Translating ${total} chunks (Groq -> Gemini)...`);
+        setReadyStatus(`Translating ${total} chunks (Groq -> Gemini)...`, 'busy');
 
-        async function workerLoop() {
-          while (cursor < total && token === pipelineCancelToken) {
+        async function worker() {
+          while (cursor < total && token === cancelToken) {
             const idx = cursor++;
-            const chunk = pipelineChunks[idx];
-            await processSingleChunkThroughAi(
-              chunk, groqKeys, geminiKeys, targetLang, modelName, skipSilence, token
+            await processChunkAi(
+              audioChunks[idx], groqKeys, geminiKeys, targetLang, modelName, skipSilence, token
             );
-            completedCount++;
-            setProgress(30 + (completedCount / total) * 70);
-            setStatus(`Processed ${completedCount}/${total} chunks...`);
+            doneCount++;
+            setProgressPct(30 + (doneCount / total) * 70);
+            setReadyStatus(`Translated ${doneCount}/${total} chunks...`, 'busy');
           }
         }
 
-        const workers = [];
-        for (let w = 0; w < concurrency; w++) {
-          workers.push(workerLoop());
-        }
-        await Promise.all(workers);
+        const pool = [];
+        for (let w = 0; w < concurrency; w++) pool.push(worker());
+        await Promise.all(pool);
 
-        if (token !== pipelineCancelToken) return;
+        if (token !== cancelToken) return;
 
-        stopElapsedCounter();
-        const elapsed = ((performance.now() - pipelineStartMs) / 1000).toFixed(1);
-        const errCount = pipelineChunks.filter(c => c.status === 'error').length;
+        stopTimer();
+        const elapsed = ((performance.now() - startTimeMs) / 1000).toFixed(1);
+        const errs = audioChunks.filter(c => c.status === 'error').length;
 
-        if (errCount > 0) {
-          setStatus(`Finished in ${elapsed}s (${errCount} chunk error(s) — tap Retry).`, 'err');
+        if (errs > 0) {
+          setReadyStatus(`Finished in ${elapsed}s (${errs} chunk error(s) — tap Retry).`, 'err');
         } else {
-          setStatus(`Completed ${total} chunks in ${elapsed}s · ${allTranslatedSegments.length} lines.`, 'ok');
+          setReadyStatus(`Completed in ${elapsed}s · ${mergedSubtitles.length} subtitle lines.`, 'ok');
         }
-        logMsg(`Done in ${elapsed}s. Lines: ${allTranslatedSegments.length}`);
+        logLine(`Pipeline completed in ${elapsed}s.`);
       } catch (err) {
-        stopElapsedCounter();
-        if (token !== pipelineCancelToken || (err && err.message === 'Cancelled')) return;
-        setStatus('Failed: ' + (err.message || err), 'err');
-        logMsg('Error: ' + (err.message || err));
+        stopTimer();
+        if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
+        setReadyStatus('Error: ' + (err.message || err), 'err');
+        logLine('Pipeline error: ' + (err.message || err));
       } finally {
-        if (token === pipelineCancelToken) {
-          setUiBusy(false);
-        }
+        if (token === cancelToken) setBusyState(false);
       }
     }
 
     async function retrySingleChunk(idx) {
-      const chunk = pipelineChunks[idx];
-      if (!chunk || isPipelineRunning) return;
-      const { groqKeys, geminiKeys } = getConfiguredKeys();
+      const chunk = audioChunks[idx];
+      if (!chunk || isRunning) return;
+      const { groqKeys, geminiKeys } = getApiKeys();
       if (groqKeys.length === 0 || geminiKeys.length === 0) {
-        setStatus('Missing Groq or Gemini key.', 'err');
+        setReadyStatus('Missing Groq or Gemini key.', 'err');
         return;
       }
 
-      const targetLang = document.getElementById('targetLang').value;
-      const modelName = document.getElementById('geminiModel').value;
-      setUiBusy(true);
-      setStatus(`Retrying chunk #${idx + 1}...`);
+      const targetLang = document.getElementById('targetLangSelect').value;
+      const modelName = document.getElementById('geminiModelSelect').value;
+      setBusyState(true);
+      setReadyStatus(`Retrying chunk #${idx + 1}...`, 'busy');
       try {
-        await processSingleChunkThroughAi(
-          chunk, groqKeys, geminiKeys, targetLang, modelName, false, pipelineCancelToken
+        await processChunkAi(chunk, groqKeys, geminiKeys, targetLang, modelName, false, cancelToken);
+        const errs = audioChunks.filter(c => c.status === 'error').length;
+        setReadyStatus(
+          errs === 0
+            ? `Chunk #${idx + 1} recovered (${mergedSubtitles.length} lines).`
+            : `Chunk #${idx + 1} done (${errs} error(s) remaining).`,
+          errs === 0 ? 'ok' : 'err'
         );
-        const errCount = pipelineChunks.filter(c => c.status === 'error').length;
-        if (errCount === 0) {
-          setStatus(`Chunk #${idx + 1} recovered (${allTranslatedSegments.length} lines).`, 'ok');
-        } else {
-          setStatus(`Chunk #${idx + 1} done (${errCount} error(s) left).`, 'err');
-        }
       } finally {
-        setUiBusy(false);
+        setBusyState(false);
       }
     }
 
-    function rebuildMergedTranscript() {
-      const merged = [];
-      for (const ch of pipelineChunks) {
+    /* ---------------- Online Link Fallback via Worker ---------------- */
+    async function runOnlineLinkPipeline(url) {
+      const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
+      if (!workerBase) {
+        setReadyStatus('Set Worker URL in Extractor & Cookies.', 'err');
+        return;
+      }
+      setBusyState(true);
+      setReadyStatus('Resolving stream via Worker...', 'busy');
+      logLine('Extracting stream URL: ' + url);
+      try {
+        const res = await fetch(`${workerBase}/?url=${encodeURIComponent(url)}`);
+        if (!res.ok) throw new Error(`Worker HTTP ${res.status}`);
+        const data = await res.json();
+        const streamUrl = data.url || data.videoUrl || data.streamUrl;
+        if (!streamUrl) throw new Error('No playable stream URL returned.');
+
+        const player = document.getElementById('mainVideoPlayer');
+        player.src = streamUrl;
+        player.play().catch(() => {});
+        setReadyStatus('Stream loaded. For long/large videos, download & use Local Video.', 'ok');
+      } catch (err) {
+        setReadyStatus('Link error: ' + (err.message || err), 'err');
+        logLine('Link error: ' + (err.message || err));
+      } finally {
+        setBusyState(false);
+      }
+    }
+
+    /* ---------------- Subtitles Render & Player Sync ---------------- */
+    function rebuildSubtitlesView() {
+      const list = [];
+      for (const ch of audioChunks) {
         if (Array.isArray(ch.segments) && ch.segments.length > 0) {
-          merged.push(...ch.segments);
+          list.push(...ch.segments);
         }
       }
-      merged.sort((a, b) => a.start - b.start);
-      allTranslatedSegments = merged;
+      list.sort((a, b) => a.start - b.start);
+      mergedSubtitles = list;
 
-      document.getElementById('segCountBadge').textContent = String(merged.length);
-      document.getElementById('btnExportSrt').disabled = merged.length === 0;
-      document.getElementById('btnCopyText').disabled = merged.length === 0;
+      document.getElementById('subCountLabel').textContent = String(list.length);
+      document.getElementById('btnExportSrt').disabled = list.length === 0;
+      document.getElementById('btnCopySubs').disabled = list.length === 0;
 
-      const box = document.getElementById('transcriptBox');
-      if (merged.length === 0) {
-        box.innerHTML = '<div class="mini-status">No subtitles yet...</div>';
+      const feed = document.getElementById('subtitleFeedBox');
+      if (list.length === 0) {
+        feed.innerHTML = '<div style="font-size:11.5px; color:var(--muted);">No subtitles yet...</div>';
         return;
       }
 
-      box.innerHTML = merged.map((seg, i) => `
-        <div class="sub-row" id="seg-item-${i}" onclick="seekVideoTo(${seg.start})">
-          <div class="sub-ts">${formatClock(seg.start)} &rarr; ${formatClock(seg.end)}</div>
-          <div class="sub-tr">${escapeHtml(seg.myText)}</div>
-          <div class="sub-sr">${escapeHtml(seg.origText)}</div>
+      feed.innerHTML = list.map((seg, i) => `
+        <div class="sub-card" id="sub-card-${i}" onclick="seekMediaTo(${seg.start})">
+          <div class="ts">${formatClock(seg.start)} &rarr; ${formatClock(seg.end)}</div>
+          <div class="tr">${escapeHtml(seg.myText)}</div>
+          <div class="sr">${escapeHtml(seg.origText)}</div>
         </div>
       `).join('');
     }
 
-    function seekVideoTo(sec) {
-      const player = document.getElementById('localVideoPlayer');
+    function seekMediaTo(sec) {
+      const player = document.getElementById('mainVideoPlayer');
       if (!player || !player.src) return;
       player.currentTime = Math.max(0, sec);
       player.play().catch(() => {});
     }
 
-    document.getElementById('localVideoPlayer').addEventListener('timeupdate', (e) => {
+    document.getElementById('mainVideoPlayer').addEventListener('timeupdate', (e) => {
       const t = e.target.currentTime || 0;
-      const overlay = document.getElementById('subOverlay');
-      if (allTranslatedSegments.length === 0) {
+      const overlay = document.getElementById('videoSubOverlay');
+      if (mergedSubtitles.length === 0) {
         overlay.style.display = 'none';
         return;
       }
-      const activeIdx = allTranslatedSegments.findIndex(s => t >= s.start && t <= (s.end + 0.35));
-      if (activeIdx >= 0) {
-        const seg = allTranslatedSegments[activeIdx];
-        document.getElementById('subLineMy').textContent = seg.myText;
-        document.getElementById('subLineOrig').textContent = seg.origText;
+      const idx = mergedSubtitles.findIndex(s => t >= s.start && t <= (s.end + 0.35));
+      if (idx >= 0) {
+        const seg = mergedSubtitles[idx];
+        document.getElementById('overlayLineMy').textContent = seg.myText;
+        document.getElementById('overlayLineOrig').textContent = seg.origText;
         overlay.style.display = 'flex';
       } else {
         overlay.style.display = 'none';
       }
     });
 
-    function playChunkPreview(idx) {
-      const ch = pipelineChunks[idx];
+    /* ---------------- Manual Chunk Preview / Save / Full Original Audio ---------------- */
+    function previewChunkAudio(idx) {
+      const ch = audioChunks[idx];
       if (!ch || !ch.url) return;
-      const aud = document.getElementById('chunkPreviewAudio');
+      const aud = document.getElementById('chunkPreviewPlayer');
       aud.src = ch.url;
       aud.style.display = 'block';
       aud.play().catch(() => {});
     }
 
     function saveSingleChunkManual(idx) {
-      const ch = pipelineChunks[idx];
+      const ch = audioChunks[idx];
       if (!ch || !ch.url) return;
       const a = document.createElement('a');
       a.href = ch.url;
@@ -1104,15 +1613,15 @@
     }
 
     async function saveFullOriginalAudioManual() {
-      if (!currentVideoFile || isPipelineRunning) return;
-      pipelineCancelToken += 1;
-      const token = pipelineCancelToken;
-      setUiBusy(true);
-      setProgress(10);
-      startElapsedCounter();
+      if (!currentMediaFile || isRunning) return;
+      cancelToken += 1;
+      const token = cancelToken;
+      setBusyState(true);
+      setProgressPct(10);
+      startTimer();
 
-      const baseName = (currentVideoFile.name || 'audio').replace(/\.[^/.]+$/, '');
-      const tempUrl = URL.createObjectURL(currentVideoFile);
+      const baseName = (currentMediaFile.name || 'audio').replace(/\.[^/.]+$/, '');
+      const tempUrl = URL.createObjectURL(currentMediaFile);
       const vid = document.createElement('video');
       vid.preload = 'auto';
       vid.playsInline = true;
@@ -1120,117 +1629,115 @@
       vid.src = tempUrl;
 
       try {
-        setStatus('Extracting full original audio...');
-        logMsg('Extracting full original audio...');
+        setReadyStatus('Extracting full original audio...', 'busy');
+        logLine('Extracting full original audio...');
 
         await new Promise((resolve, reject) => {
-          const onLoaded = () => { cleanup(); resolve(); };
-          const onErr = () => { cleanup(); reject(new Error('Failed to load metadata')); };
-          const cleanup = () => {
-            vid.removeEventListener('loadedmetadata', onLoaded);
+          const onMeta = () => { clean(); resolve(); };
+          const onErr = () => { clean(); reject(new Error('Metadata load error')); };
+          const clean = () => {
+            vid.removeEventListener('loadedmetadata', onMeta);
             vid.removeEventListener('error', onErr);
           };
-          vid.addEventListener('loadedmetadata', onLoaded, { once: true });
+          vid.addEventListener('loadedmetadata', onMeta, { once: true });
           vid.addEventListener('error', onErr, { once: true });
         });
 
-        const captureFn = vid.captureStream || vid.mozCaptureStream;
-        if (typeof captureFn !== 'function' || typeof MediaRecorder === 'undefined') {
+        const capFn = vid.captureStream || vid.mozCaptureStream;
+        if (typeof capFn !== 'function' || typeof MediaRecorder === 'undefined') {
           throw new Error('captureStream / MediaRecorder not supported.');
         }
 
-        const stream = captureFn.call(vid);
-        const audioTracks = stream ? stream.getAudioTracks() : [];
-        if (!audioTracks || audioTracks.length === 0) {
-          throw new Error('No audio track found.');
-        }
+        const stream = capFn.call(vid);
+        const tracks = stream ? stream.getAudioTracks() : [];
+        if (!tracks || tracks.length === 0) throw new Error('No audio track found.');
 
-        const audioOnlyStream = new MediaStream(audioTracks);
+        const audioStream = new MediaStream(tracks);
         const candidates = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
         const chosenMime = candidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
-        const recorder = chosenMime ? new MediaRecorder(audioOnlyStream, { mimeType: chosenMime }) : new MediaRecorder(audioOnlyStream);
-        const chunks = [];
+        const recorder = chosenMime ? new MediaRecorder(audioStream, { mimeType: chosenMime }) : new MediaRecorder(audioStream);
+        const parts = [];
 
         recorder.ondataavailable = (ev) => {
-          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+          if (ev.data && ev.data.size > 0) parts.push(ev.data);
         };
 
         const outBlob = await new Promise((resolve, reject) => {
           recorder.onerror = () => reject(new Error('MediaRecorder error'));
-          recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || chosenMime || 'audio/webm' }));
+          recorder.onstop = () => resolve(new Blob(parts, { type: recorder.mimeType || chosenMime || 'audio/webm' }));
 
           recorder.start(500);
           vid.currentTime = 0;
           vid.muted = true;
           vid.play().catch(() => {});
 
-          const durSec = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 60;
-          const progTimer = setInterval(() => {
-            if (token !== pipelineCancelToken) return;
-            setProgress(10 + Math.min(85, ((vid.currentTime || 0) / durSec) * 85));
+          const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 60;
+          const pTimer = setInterval(() => {
+            if (token !== cancelToken) return;
+            setProgressPct(10 + Math.min(85, ((vid.currentTime || 0) / dur) * 85));
           }, 400);
 
-          const safetyTimer = setTimeout(() => {
+          const sTimer = setTimeout(() => {
             if (recorder.state === 'recording') recorder.stop();
-          }, Math.round((durSec + 4) * 1000));
+          }, Math.round((dur + 4) * 1000));
 
           vid.onended = () => {
-            clearTimeout(safetyTimer);
+            clearTimeout(sTimer);
             setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, 250);
           };
 
-          const cancelPoll = setInterval(() => {
-            if (token !== pipelineCancelToken) {
-              clearInterval(cancelPoll);
-              clearInterval(progTimer);
-              clearTimeout(safetyTimer);
+          const cPoll = setInterval(() => {
+            if (token !== cancelToken) {
+              clearInterval(cPoll);
+              clearInterval(pTimer);
+              clearTimeout(sTimer);
               try { if (recorder.state === 'recording') recorder.stop(); } catch (e) {}
               reject(new Error('Cancelled'));
             }
           }, 200);
 
           recorder.addEventListener('stop', () => {
-            clearInterval(cancelPoll);
-            clearInterval(progTimer);
+            clearInterval(cPoll);
+            clearInterval(pTimer);
           }, { once: true });
         });
 
-        if (token !== pipelineCancelToken) return;
+        if (token !== cancelToken) return;
         const ext = extFromMime(outBlob.type);
-        const fileName = `${baseName}_original_full.${ext}`;
+        const outName = `${baseName}_original_full.${ext}`;
         const dlUrl = URL.createObjectURL(outBlob);
         const a = document.createElement('a');
         a.href = dlUrl;
-        a.download = fileName;
+        a.download = outName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(dlUrl), 2000);
 
-        setProgress(100);
-        stopElapsedCounter();
-        setStatus(`Saved: ${fileName} (${formatBytes(outBlob.size)})`, 'ok');
-        logMsg(`Saved full original audio: ${fileName}`);
+        setProgressPct(100);
+        stopTimer();
+        setReadyStatus(`Saved: ${outName} (${formatBytes(outBlob.size)})`, 'ok');
+        logLine(`Saved full original audio: ${outName}`);
       } catch (err) {
-        stopElapsedCounter();
-        if (token !== pipelineCancelToken || (err && err.message === 'Cancelled')) return;
-        setStatus('Save failed: ' + (err.message || err), 'err');
-        logMsg('Save error: ' + (err.message || err));
+        stopTimer();
+        if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
+        setReadyStatus('Save failed: ' + (err.message || err), 'err');
+        logLine('Save error: ' + (err.message || err));
       } finally {
         try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) {}
         URL.revokeObjectURL(tempUrl);
-        if (token === pipelineCancelToken) setUiBusy(false);
+        if (token === cancelToken) setBusyState(false);
       }
     }
 
-    function exportSrtFile() {
-      if (allTranslatedSegments.length === 0) return;
-      const baseName = (currentVideoFile?.name || 'subtitles').replace(/\.[^/.]+$/, '');
-      const srtBody = allTranslatedSegments.map((seg, idx) =>
-        `${idx + 1}\n${formatSrtTime(seg.start)} --> ${formatSrtTime(seg.end)}\n${seg.myText}\n`
+    function exportSubtitlesSrt() {
+      if (mergedSubtitles.length === 0) return;
+      const baseName = (currentMediaFile?.name || 'subtitles').replace(/\.[^/.]+$/, '');
+      const srtText = mergedSubtitles.map((seg, i) =>
+        `${i + 1}\n${formatSrtTime(seg.start)} --> ${formatSrtTime(seg.end)}\n${seg.myText}\n`
       ).join('\n');
 
-      const blob = new Blob([srtBody], { type: 'text/plain;charset=utf-8' });
+      const blob = new Blob([srtText], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -1241,22 +1748,23 @@
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
-    function copyFullTranscript() {
-      if (allTranslatedSegments.length === 0) return;
-      const txt = allTranslatedSegments.map(s => `[${formatClock(s.start)}] ${s.myText}`).join('\n');
+    function copySubtitlesText() {
+      if (mergedSubtitles.length === 0) return;
+      const txt = mergedSubtitles.map(s => `[${formatClock(s.start)}] ${s.myText}`).join('\n');
       navigator.clipboard?.writeText(txt).then(() => {
-        setStatus('Copied transcript.', 'ok');
+        setReadyStatus('Copied translated subtitles.', 'ok');
       }).catch(() => {});
     }
 
     window.addEventListener('beforeunload', () => {
-      releasePipelineMemory();
-      if (currentVideoUrl) {
-        try { URL.revokeObjectURL(currentVideoUrl); } catch (e) {}
+      cleanupChunksAndSubtitles();
+      if (currentMediaUrl) {
+        try { URL.revokeObjectURL(currentMediaUrl); } catch (e) {}
       }
     });
 
-    loadApiSettings();
+    loadAllSettings();
+    updateQueueMeta();
   </script>
 </body>
 </html>
