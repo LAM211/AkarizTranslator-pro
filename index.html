@@ -236,6 +236,9 @@
       font-family: inherit;
     }
     .dark-input:focus, .dark-select:focus { outline: none; border-color: var(--cyan); }
+    .custom-model-wrap { margin-top: 6px; display: none; }
+    .custom-model-wrap.visible { display: block; }
+
     .range-wrap {
       display: flex;
       align-items: center;
@@ -276,24 +279,25 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       margin-top: 9px;
       flex-wrap: wrap;
     }
     .lang-pair-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
     }
     .lang-select-pill {
       background: #131a26;
       color: #e2e8f0;
       border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 12px;
+      border-radius: 8px;
+      padding: 5px 7px;
+      font-size: 11px;
       font-weight: 600;
+      max-width: 112px;
     }
     .media-badge { font-size: 11px; color: var(--muted); }
     .hidden-input { display: none; }
@@ -582,22 +586,22 @@
 
           <div class="lang-pair-group">
             <select id="sourceLangSelect" class="lang-select-pill" title="Source Language" onchange="saveAllSettings()">
-              <option value="auto" data-label="Auto Detect" selected>Src: Auto Detect</option>
-              <option value="zh" data-label="Chinese">Src: Chinese (中文)</option>
-              <option value="ja" data-label="Japanese">Src: Japanese (日本語)</option>
-              <option value="ko" data-label="Korean">Src: Korean (한국어)</option>
-              <option value="th" data-label="Thai">Src: Thai (ไทย)</option>
+              <option value="auto" data-label="Auto Detect" selected>Src: Auto</option>
+              <option value="zh" data-label="Chinese">Src: 中文</option>
+              <option value="ja" data-label="Japanese">Src: 日本語</option>
+              <option value="ko" data-label="Korean">Src: 한국어</option>
+              <option value="th" data-label="Thai">Src: ไทย</option>
               <option value="en" data-label="English">Src: English</option>
-              <option value="my" data-label="Burmese">Src: Burmese (မြန်မာ)</option>
+              <option value="my" data-label="Burmese">Src: မြန်မာ</option>
             </select>
 
             <select id="targetLangSelect" class="lang-select-pill" title="Target Language" onchange="saveAllSettings()">
-              <option value="Burmese (Myanmar)" selected>မြန်မာ (Burmese)</option>
+              <option value="Burmese (Myanmar)" selected>မြန်မာ</option>
               <option value="English">English</option>
-              <option value="Thai">ไทย (Thai)</option>
-              <option value="Japanese">日本語 (Japanese)</option>
-              <option value="Korean">한국어 (Korean)</option>
-              <option value="Chinese">中文 (Chinese)</option>
+              <option value="Thai">ไทย</option>
+              <option value="Japanese">日本語</option>
+              <option value="Korean">한국어</option>
+              <option value="Chinese">中文</option>
             </select>
           </div>
         </div>
@@ -750,15 +754,36 @@
             <input id="geminiKey2" class="dark-input" type="password" placeholder="AIza... (Optional)" />
           </div>
           <div class="field-group">
-            <label for="chunkDurationSec">Audio Chunk Length (Seconds)</label>
-            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="180" />
+            <label for="groqModelSelect">Groq STT Model (Free Tier)</label>
+            <select id="groqModelSelect" class="dark-select" onchange="syncCustomModelVisibility()">
+              <option value="whisper-large-v3-turbo" selected>whisper-large-v3-turbo</option>
+              <option value="whisper-large-v3">whisper-large-v3</option>
+              <option value="custom">Custom Model ID...</option>
+            </select>
+            <div id="groqCustomModelWrap" class="custom-model-wrap">
+              <input id="groqCustomModelInput" class="dark-input" type="text" placeholder="Enter Groq model ID..." />
+            </div>
           </div>
           <div class="field-group">
-            <label for="geminiModelSelect">Gemini Model</label>
-            <select id="geminiModelSelect" class="dark-select">
-              <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <label for="geminiModelSelect">Gemini Model (Free Tier Series)</label>
+            <select id="geminiModelSelect" class="dark-select" onchange="syncCustomModelVisibility()">
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4)</option>
+              <option value="gemini-3.8-flash" selected>gemini-3.8-flash (Gemini 3.8)</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash (Gemini 3.6)</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Gemini 3.5)</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Gemini 3.1)</option>
+              <option value="gemini-3-flash-preview">gemini-3-flash-preview (Gemini 3)</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Gemini 2.5)</option>
+              <option value="gemini-2.5-flash">gemini-2.5-flash (Gemini 2.5)</option>
+              <option value="custom">Custom Model ID...</option>
             </select>
+            <div id="geminiCustomModelWrap" class="custom-model-wrap">
+              <input id="geminiCustomModelInput" class="dark-input" type="text" placeholder="Enter Gemini model ID..." />
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="chunkDurationSec">Audio Chunk Length (Seconds)</label>
+            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="180" />
           </div>
         </div>
         <div class="field-group">
@@ -767,6 +792,7 @@
         </div>
         <div class="btn-row">
           <button type="button" class="pill-btn btn-translate" onclick="saveAllSettings()">Save AI Keys &amp; Settings</button>
+          <button type="button" id="btnTestApis" class="pill-btn btn-amber" onclick="testAllConfiguredApis()">Test APIs</button>
         </div>
       </div>
 
@@ -935,6 +961,29 @@
       return { code, label };
     }
 
+    function syncCustomModelVisibility() {
+      const gSel = document.getElementById('groqModelSelect').value;
+      const mSel = document.getElementById('geminiModelSelect').value;
+      document.getElementById('groqCustomModelWrap').classList.toggle('visible', gSel === 'custom');
+      document.getElementById('geminiCustomModelWrap').classList.toggle('visible', mSel === 'custom');
+    }
+
+    function getActiveGroqModel() {
+      const sel = document.getElementById('groqModelSelect').value;
+      if (sel === 'custom') {
+        return document.getElementById('groqCustomModelInput').value.trim() || 'whisper-large-v3-turbo';
+      }
+      return sel || 'whisper-large-v3-turbo';
+    }
+
+    function getActiveGeminiModel() {
+      const sel = document.getElementById('geminiModelSelect').value;
+      if (sel === 'custom') {
+        return document.getElementById('geminiCustomModelInput').value.trim() || 'gemini-3.8-flash';
+      }
+      return sel || 'gemini-3.8-flash';
+    }
+
     function startTimer() {
       stopTimer();
       startTimeMs = performance.now();
@@ -964,6 +1013,7 @@
     function setBusyState(busy) {
       isRunning = busy;
       document.getElementById('btnAiTranslate').disabled = busy;
+      document.getElementById('btnTestApis').disabled = busy;
       document.getElementById('btnCancelRun').disabled = !busy;
       document.getElementById('btnSaveFullOrigAudio').disabled = busy || !currentMediaFile;
     }
@@ -1023,6 +1073,18 @@
       document.getElementById('subBottomOffsetLabel').textContent = bottomPx + 'px';
     }
 
+    function setSelectValueOrCustom(selectId, customInputId, savedVal) {
+      if (!savedVal) return;
+      const sel = document.getElementById(selectId);
+      const exists = Array.from(sel.options).some(o => o.value === savedVal);
+      if (exists) {
+        sel.value = savedVal;
+      } else {
+        sel.value = 'custom';
+        document.getElementById(customInputId).value = savedVal;
+      }
+    }
+
     function loadAllSettings() {
       try {
         const d = JSON.parse(
@@ -1037,7 +1099,8 @@
         if (d.sourceLang) document.getElementById('sourceLangSelect').value = d.sourceLang;
         if (d.targetLang) document.getElementById('targetLangSelect').value = d.targetLang;
         if (d.chunkSec) document.getElementById('chunkDurationSec').value = d.chunkSec;
-        if (d.geminiModel) document.getElementById('geminiModelSelect').value = d.geminiModel;
+        setSelectValueOrCustom('groqModelSelect', 'groqCustomModelInput', d.groqModel);
+        setSelectValueOrCustom('geminiModelSelect', 'geminiCustomModelInput', d.geminiModel);
         if (d.glossaryText) document.getElementById('glossaryInput').value = d.glossaryText;
         if (d.subFontSize) document.getElementById('subFontSizeInput').value = d.subFontSize;
         if (d.subDisplayMode) document.getElementById('subDisplayMode').value = d.subDisplayMode;
@@ -1054,10 +1117,12 @@
         if (d.workerUrl) document.getElementById('workerEndpointInput').value = d.workerUrl;
         if (d.cookiesText) document.getElementById('cookiesTextInput').value = d.cookiesText;
       } catch (e) {}
+      syncCustomModelVisibility();
       applyPlayerPrefs();
     }
 
     function saveAllSettings() {
+      syncCustomModelVisibility();
       const payload = {
         groqKey1: document.getElementById('groqKey1').value.trim(),
         groqKey2: document.getElementById('groqKey2').value.trim(),
@@ -1066,7 +1131,8 @@
         sourceLang: document.getElementById('sourceLangSelect').value,
         targetLang: document.getElementById('targetLangSelect').value,
         chunkSec: Number(document.getElementById('chunkDurationSec').value) || 180,
-        geminiModel: document.getElementById('geminiModelSelect').value,
+        groqModel: getActiveGroqModel(),
+        geminiModel: getActiveGeminiModel(),
         glossaryText: document.getElementById('glossaryInput').value,
         subFontSize: Number(document.getElementById('subFontSizeInput').value) || 14,
         subDisplayMode: document.getElementById('subDisplayMode').value,
@@ -1083,7 +1149,7 @@
       localStorage.setItem('akariz_v1008_settings', JSON.stringify(payload));
       applyPlayerPrefs();
       setReadyStatus('Settings saved.', 'ok');
-      logLine('Saved settings.');
+      logLine(`Saved settings (Groq: ${payload.groqModel}, Gemini: ${payload.geminiModel}).`);
     }
 
     function getApiKeys() {
@@ -1096,6 +1162,69 @@
         document.getElementById('geminiKey2').value.trim()
       ].filter(Boolean);
       return { groqKeys, geminiKeys };
+    }
+
+    /* ---------------- API Key Connectivity Tester ---------------- */
+    async function testAllConfiguredApis() {
+      if (isRunning) return;
+      saveAllSettings();
+      const groqModel = getActiveGroqModel();
+      const geminiModel = getActiveGeminiModel();
+      const slots = [
+        { label: 'Groq #1', type: 'groq', key: document.getElementById('groqKey1').value.trim() },
+        { label: 'Groq #2', type: 'groq', key: document.getElementById('groqKey2').value.trim() },
+        { label: 'Gemini #3', type: 'gemini', key: document.getElementById('geminiKey1').value.trim() },
+        { label: 'Gemini #4', type: 'gemini', key: document.getElementById('geminiKey2').value.trim() }
+      ].filter(s => s.key);
+
+      if (slots.length === 0) {
+        setReadyStatus('No API keys entered to test.', 'err');
+        logLine('API test skipped: no keys entered.');
+        return;
+      }
+
+      setBusyState(true);
+      setReadyStatus(`Testing ${slots.length} API key(s)...`, 'busy');
+      logLine(`Testing ${slots.length} API key(s)...`);
+
+      let okCount = 0;
+      for (const s of slots) {
+        try {
+          if (s.type === 'groq') {
+            const res = await fetch(`https://api.groq.com/openai/v1/models/${encodeURIComponent(groqModel)}`, {
+              headers: { 'Authorization': `Bearer ${s.key}` }
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            okCount++;
+            logLine(`${s.label} (${groqModel}): OK`);
+          } else {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(s.key)}`;
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: 'hi' }] }],
+                generationConfig: { maxOutputTokens: 8, temperature: 0 }
+              })
+            });
+            if (!res.ok) {
+              const txt = await res.text();
+              throw new Error(`HTTP ${res.status} ${txt.slice(0, 70)}`);
+            }
+            okCount++;
+            logLine(`${s.label} (${geminiModel}): OK`);
+          }
+        } catch (err) {
+          logLine(`${s.label}: FAIL (${err.message})`);
+        }
+      }
+
+      setBusyState(false);
+      if (okCount === slots.length) {
+        setReadyStatus(`All ${okCount}/${slots.length} API keys working.`, 'ok');
+      } else {
+        setReadyStatus(`API test: ${okCount}/${slots.length} working (check Console Log).`, 'err');
+      }
     }
 
     /* ---------------- Glossary Management ---------------- */
@@ -1562,7 +1691,7 @@
     }
 
     /* ---------------- Groq STT (#1 & #2) ---------------- */
-    async function transcribeChunkGroq(chunk, groqKeys, srcLangCode, token) {
+    async function transcribeChunkGroq(chunk, groqKeys, groqModel, srcLangCode, token) {
       let lastErr = null;
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         if (token !== cancelToken) throw new Error('Cancelled');
@@ -1570,7 +1699,7 @@
         try {
           const fd = new FormData();
           fd.append('file', chunk.blob, chunk.name);
-          fd.append('model', 'whisper-large-v3-turbo');
+          fd.append('model', groqModel);
           if (srcLangCode && srcLangCode !== 'auto') {
             fd.append('language', srcLangCode);
           }
@@ -1746,7 +1875,8 @@
       const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 180));
       const { code: srcLangCode, label: srcLangLabel } = getSourceLanguageConfig();
       const targetLang = document.getElementById('targetLangSelect').value;
-      const modelName = document.getElementById('geminiModelSelect').value;
+      const groqModel = getActiveGroqModel();
+      const modelName = getActiveGeminiModel();
       const skipSilence = document.getElementById('chkSkipSilence').checked;
 
       try {
@@ -1773,7 +1903,7 @@
               ch.errorMsg = '';
               renderChunkRow(ch.index);
               try {
-                ch.rawSegments = await transcribeChunkGroq(ch, groqKeys, srcLangCode, token);
+                ch.rawSegments = await transcribeChunkGroq(ch, groqKeys, groqModel, srcLangCode, token);
                 ch.status = 'pending';
                 renderChunkRow(ch.index);
               } catch (err) {
@@ -1902,7 +2032,8 @@
 
       const { code: srcLangCode, label: srcLangLabel } = getSourceLanguageConfig();
       const targetLang = document.getElementById('targetLangSelect').value;
-      const modelName = document.getElementById('geminiModelSelect').value;
+      const groqModel = getActiveGroqModel();
+      const modelName = getActiveGeminiModel();
       setBusyState(true);
       setReadyStatus(`Retrying chunk #${idx + 1}...`, 'busy');
       try {
@@ -1911,7 +2042,7 @@
         chunk.segments = [];
         renderChunkRow(idx);
 
-        const raw = await transcribeChunkGroq(chunk, groqKeys, srcLangCode, cancelToken);
+        const raw = await transcribeChunkGroq(chunk, groqKeys, groqModel, srcLangCode, cancelToken);
         chunk.rawSegments = raw;
         const translated = await translateBatchGemini(
           idx, raw, activeGlossaryMap, '', geminiKeys, srcLangLabel, targetLang, modelName, cancelToken
