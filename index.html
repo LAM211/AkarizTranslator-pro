@@ -623,7 +623,7 @@
 
     <!-- ==================== TAB 3: AI PIPELINE ==================== -->
     <section id="tab-aiPipeline" class="tab-view">
-      <div class="section-label">AI Pipeline (Safe Chunked Mono 16kHz &rarr; Groq &rarr; Gemini)</div>
+      <div class="section-label">AI Pipeline (Groq STT &rarr; Glossary &rarr; Gemini Translate &rarr; Final Polish)</div>
       <div class="card">
         <div class="grid-2">
           <div class="field-group">
@@ -635,24 +635,28 @@
             <input id="groqKey2" class="dark-input" type="password" placeholder="gsk_... (Optional)" />
           </div>
           <div class="field-group">
-            <label for="geminiKey1">Gemini Key #3 (Primary Translator)</label>
+            <label for="geminiKey1">Gemini Key #3 (Primary Translate &amp; Polish)</label>
             <input id="geminiKey1" class="dark-input" type="password" placeholder="AIza..." />
           </div>
           <div class="field-group">
-            <label for="geminiKey2">Gemini Key #4 (Backup Translator)</label>
+            <label for="geminiKey2">Gemini Key #4 (Backup Glossary &amp; Consistency)</label>
             <input id="geminiKey2" class="dark-input" type="password" placeholder="AIza... (Optional)" />
           </div>
           <div class="field-group">
             <label for="chunkDurationSec">Audio Chunk Length (Seconds)</label>
-            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="120" />
+            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="180" />
           </div>
           <div class="field-group">
-            <label for="geminiModelSelect">Gemini Translation Model</label>
+            <label for="geminiModelSelect">Gemini Model</label>
             <select id="geminiModelSelect" class="dark-select">
               <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
               <option value="gemini-2.0-flash">gemini-2.0-flash</option>
             </select>
           </div>
+        </div>
+        <div class="field-group">
+          <label for="glossaryInput">Character / Sect / Term Glossary (One mapping per line, e.g. စီမာရူ = Sima Ru)</label>
+          <textarea id="glossaryInput" class="dark-input" rows="3" placeholder="စီမာရူ = Sima Ru"></textarea>
         </div>
         <div class="btn-row">
           <button type="button" class="pill-btn btn-translate" onclick="saveAllSettings()">Save AI Keys &amp; Settings</button>
@@ -677,7 +681,7 @@
           <input id="workerEndpointInput" class="dark-input" type="text" value="https://akariz-extractor.laminn238265.workers.dev" />
         </div>
         <div class="field-group">
-          <label for="cookiesTextInput">Optional Cookies (Netscape / Header format for TikTok/FB)</label>
+          <label for="cookiesTextInput">Optional Cookies (Netscape / Header format for TikTok/FB &le;25m)</label>
           <textarea id="cookiesTextInput" class="dark-input" rows="4" placeholder="Paste cookies here if needed..."></textarea>
         </div>
         <div class="btn-row">
@@ -692,6 +696,9 @@
     const SILENCE_RMS_THRESHOLD = 0.0022;
     const MAX_RETRIES = 2;
     const MAX_QUEUE_LINKS = 10;
+    const MAX_STREAM_SECONDS = 1500; // 25:00 limit for online links
+    const TRANSLATE_BATCH_SIZE = 28;
+    const POLISH_BATCH_SIZE = 45;
 
     let linkQueue = [];
     let currentMediaFile = null;
@@ -705,6 +712,7 @@
 
     let audioChunks = [];
     let mergedSubtitles = [];
+    let activeGlossaryMap = new Map(); // normalized key -> target term (Manual overrides Auto)
 
     /* ---------------- Navigation & Drawer ---------------- */
     function toggleDrawer(open) {
@@ -815,7 +823,11 @@
     /* ---------------- Settings Persistence ---------------- */
     function loadAllSettings() {
       try {
-        const d = JSON.parse(localStorage.getItem('akariz_v1008_settings') || localStorage.getItem('akariz_v1007_settings') || '{}');
+        const d = JSON.parse(
+          localStorage.getItem('akariz_v1008_settings') ||
+          localStorage.getItem('akariz_v1007_settings') ||
+          '{}'
+        );
         if (d.groqKey1) document.getElementById('groqKey1').value = d.groqKey1;
         if (d.groqKey2) document.getElementById('groqKey2').value = d.groqKey2;
         if (d.geminiKey1) document.getElementById('geminiKey1').value = d.geminiKey1;
@@ -823,6 +835,7 @@
         if (d.targetLang) document.getElementById('targetLangSelect').value = d.targetLang;
         if (d.chunkSec) document.getElementById('chunkDurationSec').value = d.chunkSec;
         if (d.geminiModel) document.getElementById('geminiModelSelect').value = d.geminiModel;
+        if (d.glossaryText) document.getElementById('glossaryInput').value = d.glossaryText;
         if (d.subFontSize) document.getElementById('subFontSizeInput').value = d.subFontSize;
         if (d.subDisplayMode) document.getElementById('subDisplayMode').value = d.subDisplayMode;
         if (typeof d.autoStartLocal === 'boolean') document.getElementById('chkAutoStartLocal').checked = d.autoStartLocal;
@@ -840,8 +853,9 @@
         geminiKey1: document.getElementById('geminiKey1').value.trim(),
         geminiKey2: document.getElementById('geminiKey2').value.trim(),
         targetLang: document.getElementById('targetLangSelect').value,
-        chunkSec: Number(document.getElementById('chunkDurationSec').value) || 120,
+        chunkSec: Number(document.getElementById('chunkDurationSec').value) || 180,
         geminiModel: document.getElementById('geminiModelSelect').value,
+        glossaryText: document.getElementById('glossaryInput').value,
         subFontSize: Number(document.getElementById('subFontSizeInput').value) || 14,
         subDisplayMode: document.getElementById('subDisplayMode').value,
         autoStartLocal: document.getElementById('chkAutoStartLocal').checked,
@@ -872,6 +886,41 @@
         document.getElementById('geminiKey2').value.trim()
       ].filter(Boolean);
       return { groqKeys, geminiKeys };
+    }
+
+    /* ---------------- Glossary Management ---------------- */
+    function parseManualGlossary() {
+      const map = new Map();
+      const raw = document.getElementById('glossaryInput').value || '';
+      for (const line of raw.split(/\r?\n/)) {
+        const idx = line.indexOf('=');
+        if (idx <= 0) continue;
+        const left = line.slice(0, idx).trim();
+        const right = line.slice(idx + 1).trim();
+        if (left && right) {
+          map.set(left.toLowerCase(), { src: left, dst: right, locked: true });
+        }
+      }
+      return map;
+    }
+
+    function buildGlossaryPromptSlice(glossaryMap, linesText) {
+      if (!glossaryMap || glossaryMap.size === 0) return '';
+      const hay = String(linesText || '').toLowerCase();
+      const hits = [];
+      for (const item of glossaryMap.values()) {
+        if (hay.includes(item.src.toLowerCase()) || hay.includes(item.dst.toLowerCase())) {
+          hits.push(`${item.src}=${item.dst}`);
+        }
+        if (hits.length >= 35) break;
+      }
+      if (hits.length === 0) {
+        for (const item of glossaryMap.values()) {
+          hits.push(`${item.src}=${item.dst}`);
+          if (hits.length >= 20) break;
+        }
+      }
+      return hits.length > 0 ? `Terms: ${hits.join(' | ')}\n` : '';
     }
 
     /* ---------------- Link Queue Controls ---------------- */
@@ -938,6 +987,7 @@
       }
       audioChunks = [];
       mergedSubtitles = [];
+      activeGlossaryMap = parseManualGlossary();
       document.getElementById('chunkListBox').innerHTML = '';
       document.getElementById('subCountLabel').textContent = '0';
       document.getElementById('btnExportSrt').disabled = true;
@@ -1051,7 +1101,7 @@
       const { groqKeys, geminiKeys } = getApiKeys();
 
       if (autoStart && groqKeys.length > 0 && geminiKeys.length > 0) {
-        runLocalMediaAutoPipeline();
+        runMediaPipeline(file, kind);
       } else if (autoStart) {
         setReadyStatus('Loaded. Add Groq & Gemini keys in AI Pipeline, then tap AI Translate.', 'ok');
       } else {
@@ -1064,7 +1114,7 @@
       if (isRunning) return;
 
       if (currentMediaFile) {
-        await runLocalMediaAutoPipeline();
+        await runMediaPipeline(currentMediaFile, 'local');
         return;
       }
 
@@ -1127,14 +1177,12 @@
       return new Blob([buffer], { type: 'audio/wav' });
     }
 
-    async function extractChunkedMonoWavInMemory(file, chunkSec, token) {
+    async function extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) throw new Error('Web Audio API not supported in this browser.');
 
-      setReadyStatus('Extracting audio in memory (Safe Chunked Mono 16kHz)...', 'busy');
-      logLine('Decoding audio track...');
-
-      const arrBuf = await file.arrayBuffer();
+      setReadyStatus('Extracting mono 16kHz audio chunks...', 'busy');
+      const arrBuf = await fileOrBlob.arrayBuffer();
       if (token !== cancelToken) throw new Error('Cancelled');
 
       const ctx = new AudioCtx();
@@ -1151,7 +1199,7 @@
       const numCh = decoded.numberOfChannels || 1;
       const samplesPerChunk = Math.max(1, Math.round(chunkSec * srcRate));
       const totalChunks = Math.ceil(totalSamples / samplesPerChunk);
-      const baseName = (file.name || 'media').replace(/\.[^/.]+$/, '');
+      const baseName = (fileOrBlob.name || 'stream_media').replace(/\.[^/.]+$/, '');
 
       logLine(`Decoded ${formatClock(decoded.duration)} (${srcRate}Hz) -> ${totalChunks} chunks.`);
 
@@ -1163,8 +1211,6 @@
         const len = endSample - startSample;
         const startSec = startSample / srcRate;
         const endSec = endSample / srcRate;
-
-        setReadyStatus(`Extracting chunk ${c + 1}/${totalChunks} (${formatClock(startSec)}–${formatClock(endSec)})...`, 'busy');
 
         const monoSlice = new Float32Array(len);
         for (let ch = 0; ch < numCh; ch++) {
@@ -1219,12 +1265,13 @@
           rms,
           status: 'pending',
           errorMsg: '',
+          rawSegments: [],
           segments: []
         });
 
         renderChunkRow(c);
-        setProgressPct(5 + ((c + 1) / totalChunks) * 25);
-        await new Promise(r => setTimeout(r, 12));
+        setProgressPct(5 + ((c + 1) / totalChunks) * 20);
+        await new Promise(r => setTimeout(r, 10));
       }
 
       decoded = null;
@@ -1268,7 +1315,43 @@
       `;
     }
 
-    /* ---------------- Groq STT + Gemini Translation ---------------- */
+    /* ---------------- Gemini Low-Token Caller with Key Pool ---------------- */
+    async function callGeminiCompact(prompt, geminiKeys, keyOffset, modelName, token, maxOut = 2048) {
+      let lastErr = null;
+      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+        if (token !== cancelToken) throw new Error('Cancelled');
+        const key = geminiKeys[(keyOffset + attempt) % geminiKeys.length];
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(key)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.15,
+                maxOutputTokens: maxOut
+              }
+            })
+          });
+
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 100)}`);
+          }
+
+          const data = await res.json();
+          return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        } catch (err) {
+          lastErr = err;
+          logLine(`Gemini key #${((keyOffset + attempt) % geminiKeys.length) + 1} retry ${attempt + 1}: ${err.message}`);
+          await new Promise(r => setTimeout(r, 650 * (attempt + 1)));
+        }
+      }
+      throw lastErr || new Error('Gemini request failed');
+    }
+
+    /* ---------------- Groq STT (#1 & #2) ---------------- */
     async function transcribeChunkGroq(chunk, groqKeys, token) {
       let lastErr = null;
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -1289,7 +1372,7 @@
 
           if (!res.ok) {
             const errText = await res.text();
-            throw new Error(`Groq HTTP ${res.status}: ${errText.slice(0, 110)}`);
+            throw new Error(`Groq HTTP ${res.status}: ${errText.slice(0, 100)}`);
           }
 
           const data = await res.json();
@@ -1307,111 +1390,127 @@
         } catch (err) {
           lastErr = err;
           logLine(`Chunk #${chunk.index + 1} Groq retry ${attempt + 1}: ${err.message}`);
-          await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
+          await new Promise(r => setTimeout(r, 650 * (attempt + 1)));
         }
       }
       throw lastErr || new Error('Groq transcription failed');
     }
 
-    async function translateSegmentsGemini(chunkIndex, segments, geminiKeys, targetLang, modelName, token) {
-      if (!segments || segments.length === 0) return [];
-      let lastErr = null;
+    /* ---------------- Step 2: Auto Glossary Extraction (Low-Token) ---------------- */
+    async function extractAutoGlossary(allRawSegments, geminiKeys, targetLang, modelName, token) {
+      const mergedMap = parseManualGlossary();
+      if (!allRawSegments || allRawSegments.length === 0 || geminiKeys.length === 0) {
+        return mergedMap;
+      }
 
-      const numbered = segments.map((s, i) => `[${i}] ${s.origText}`).join('\n');
+      const sampleLines = allRawSegments
+        .slice(0, 140)
+        .map(s => s.origText)
+        .join(' / ')
+        .slice(0, 4500);
+
+      const lockedList = Array.from(mergedMap.values()).map(m => `${m.src}=${m.dst}`).join(' | ');
       const prompt =
-        `Translate the following subtitle lines naturally and accurately into ${targetLang}.\n` +
-        `Keep the exact index format [0], [1], etc. One translated line per index. No extra commentary.\n\n` +
-        numbered;
-
-      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-        if (token !== cancelToken) throw new Error('Cancelled');
-        const key = geminiKeys[(chunkIndex + attempt) % geminiKeys.length];
-        try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(key)}`;
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.2 }
-            })
-          });
-
-          if (!res.ok) {
-            const errText = await res.text();
-            throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 110)}`);
-          }
-
-          const data = await res.json();
-          const textOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const map = new Map();
-
-          for (const line of textOut.split(/\r?\n/)) {
-            const m = line.match(/^\[(\d+)\]\s*(.+)$/);
-            if (m) map.set(Number(m[1]), m[2].trim());
-          }
-
-          return segments.map((seg, i) => ({
-            start: seg.start,
-            end: seg.end,
-            origText: seg.origText,
-            myText: map.get(i) || seg.origText
-          }));
-        } catch (err) {
-          lastErr = err;
-          logLine(`Chunk #${chunkIndex + 1} Gemini retry ${attempt + 1}: ${err.message}`);
-          await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
-        }
-      }
-      throw lastErr || new Error('Gemini translation failed');
-    }
-
-    async function processChunkAi(chunk, groqKeys, geminiKeys, targetLang, modelName, skipSilence, token) {
-      if (skipSilence && chunk.rms < SILENCE_RMS_THRESHOLD) {
-        chunk.status = 'skipped';
-        chunk.errorMsg = '';
-        chunk.segments = [];
-        renderChunkRow(chunk.index);
-        logLine(`Chunk #${chunk.index + 1} skipped (silent).`);
-        return;
-      }
-
-      chunk.status = 'running';
-      chunk.errorMsg = '';
-      renderChunkRow(chunk.index);
+        `Extract key character/sect/proper-noun/term mappings for ${targetLang} from this transcript.\n` +
+        (lockedList ? `Keep exact locked terms: ${lockedList}\n` : '') +
+        `Output max 25 lines as SRC=DST only. No bullets or notes.\n\n${sampleLines}`;
 
       try {
-        const sttSegs = await transcribeChunkGroq(chunk, groqKeys, token);
-        if (token !== cancelToken) return;
-
-        if (sttSegs.length === 0) {
-          chunk.status = 'done';
-          chunk.segments = [];
-          renderChunkRow(chunk.index);
-          return;
+        const out = await callGeminiCompact(prompt, geminiKeys, 1, modelName, token, 700);
+        for (const line of out.split(/\r?\n/)) {
+          const clean = line.replace(/^[-*\d.)\s]+/, '').trim();
+          const eq = clean.indexOf('=');
+          if (eq <= 0) continue;
+          const src = clean.slice(0, eq).trim();
+          const dst = clean.slice(eq + 1).trim();
+          if (!src || !dst) continue;
+          const k = src.toLowerCase();
+          if (!mergedMap.has(k)) {
+            mergedMap.set(k, { src, dst, locked: false });
+          }
         }
-
-        const translatedSegs = await translateSegmentsGemini(
-          chunk.index, sttSegs, geminiKeys, targetLang, modelName, token
-        );
-        if (token !== cancelToken) return;
-
-        chunk.status = 'done';
-        chunk.segments = translatedSegs;
-        renderChunkRow(chunk.index);
-        rebuildSubtitlesState();
-        logLine(`Chunk #${chunk.index + 1} done (${translatedSegs.length} lines).`);
+        logLine(`Glossary ready (${mergedMap.size} terms).`);
       } catch (err) {
-        if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
-        chunk.status = 'error';
-        chunk.errorMsg = err.message || String(err);
-        renderChunkRow(chunk.index);
-        logLine(`Chunk #${chunk.index + 1} error: ${chunk.errorMsg}`);
+        logLine(`Auto-glossary skipped (${err.message}); using manual glossary.`);
       }
+      return mergedMap;
     }
 
-    async function runLocalMediaAutoPipeline() {
-      if (!currentMediaFile || isRunning) return;
+    /* ---------------- Step 3: Batch Translation with Sliding Context ---------------- */
+    async function translateBatchGemini(batchIndex, segments, glossaryMap, prevContextTail, geminiKeys, targetLang, modelName, token) {
+      if (!segments || segments.length === 0) return [];
+      const joined = segments.map((s, i) => `[${i}] ${s.origText}`).join('\n');
+      const termLine = buildGlossaryPromptSlice(glossaryMap, joined);
+      const ctxLine = prevContextTail ? `Prev: ${prevContextTail}\n` : '';
+
+      const prompt =
+        `Translate to natural ${targetLang}. Keep [index] exact. No extra text.\n` +
+        termLine + ctxLine + '\n' + joined;
+
+      const textOut = await callGeminiCompact(prompt, geminiKeys, batchIndex, modelName, token, 2400);
+      const parsed = new Map();
+      for (const line of textOut.split(/\r?\n/)) {
+        const m = line.match(/^\[(\d+)\]\s*(.+)$/);
+        if (m) parsed.set(Number(m[1]), m[2].trim());
+      }
+
+      return segments.map((seg, i) => ({
+        start: seg.start,
+        end: seg.end,
+        origText: seg.origText,
+        myText: parsed.get(i) || seg.origText
+      }));
+    }
+
+    /* ---------------- Step 4: Final Subtitle Analysis & Consistency Patch ---------------- */
+    async function polishFinalSubtitlesConsistency(subtitles, glossaryMap, geminiKeys, targetLang, modelName, token) {
+      if (!subtitles || subtitles.length === 0 || geminiKeys.length === 0) return subtitles;
+
+      const updated = subtitles.map(s => ({ ...s }));
+      const glossarySummary = Array.from(glossaryMap.values())
+        .slice(0, 35)
+        .map(m => `${m.src}=${m.dst}`)
+        .join(' | ');
+
+      for (let startIdx = 0; startIdx < updated.length; startIdx += POLISH_BATCH_SIZE) {
+        if (token !== cancelToken) throw new Error('Cancelled');
+        const slice = updated.slice(startIdx, startIdx + POLISH_BATCH_SIZE);
+        const packed = slice.map((s, i) => `[${startIdx + i}] ${s.myText}`).join('\n');
+
+        const prompt =
+          `Review ${targetLang} subtitles for name/term consistency and story continuity.\n` +
+          (glossarySummary ? `Terms: ${glossarySummary}\n` : '') +
+          `Return ONLY lines that need fixing in format [id] fixed_line. If all fine, return NONE.\n\n${packed}`;
+
+        try {
+          const out = (await callGeminiCompact(prompt, geminiKeys, startIdx + 1, modelName, token, 2000)).trim();
+          if (!out || /^none$/i.test(out)) continue;
+
+          let fixCount = 0;
+          for (const line of out.split(/\r?\n/)) {
+            const m = line.match(/^\[(\d+)\]\s*(.+)$/);
+            if (!m) continue;
+            const globalIdx = Number(m[1]);
+            const fixedLine = m[2].trim();
+            if (globalIdx >= 0 && globalIdx < updated.length && fixedLine) {
+              updated[globalIdx].myText = fixedLine;
+              fixCount++;
+            }
+          }
+          if (fixCount > 0) {
+            logLine(`Consistency patch #${Math.floor(startIdx / POLISH_BATCH_SIZE) + 1}: refined ${fixCount} line(s).`);
+          }
+        } catch (err) {
+          logLine(`Consistency pass warning: ${err.message}`);
+        }
+      }
+
+      return updated;
+    }
+
+    /* ---------------- Full Pipeline Orchestrator ---------------- */
+    async function runMediaPipeline(fileOrBlob, sourceKind) {
+      if (!fileOrBlob || isRunning) return;
 
       const { groqKeys, geminiKeys } = getApiKeys();
       if (groqKeys.length === 0 || geminiKeys.length === 0) {
@@ -1428,53 +1527,146 @@
       setProgressPct(2);
       startTimer();
 
-      const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 120));
+      const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 180));
       const targetLang = document.getElementById('targetLangSelect').value;
       const modelName = document.getElementById('geminiModelSelect').value;
       const skipSilence = document.getElementById('chkSkipSilence').checked;
 
       try {
-        await extractChunkedMonoWavInMemory(currentMediaFile, chunkSec, token);
+        await extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token);
         if (token !== cancelToken) return;
 
-        const total = audioChunks.length;
-        const concurrency = Math.min(2, Math.max(1, groqKeys.length));
-        let cursor = 0;
-        let doneCount = 0;
+        // Pass 1: Groq STT across chunks
+        setReadyStatus(`Transcribing ${audioChunks.length} chunk(s) via Groq...`, 'busy');
+        const sttConcurrency = Math.min(2, Math.max(1, groqKeys.length));
+        let sttCursor = 0;
+        let sttDone = 0;
 
-        setReadyStatus(`Translating ${total} chunks (Groq -> Gemini)...`, 'busy');
-
-        async function worker() {
-          while (cursor < total && token === cancelToken) {
-            const idx = cursor++;
-            await processChunkAi(
-              audioChunks[idx], groqKeys, geminiKeys, targetLang, modelName, skipSilence, token
-            );
-            doneCount++;
-            setProgressPct(30 + (doneCount / total) * 70);
-            setReadyStatus(`Translated ${doneCount}/${total} chunks...`, 'busy');
+        async function sttWorker() {
+          while (sttCursor < audioChunks.length && token === cancelToken) {
+            const ch = audioChunks[sttCursor++];
+            if (skipSilence && ch.rms < SILENCE_RMS_THRESHOLD) {
+              ch.status = 'skipped';
+              ch.rawSegments = [];
+              ch.segments = [];
+              renderChunkRow(ch.index);
+              logLine(`Chunk #${ch.index + 1} skipped (silent).`);
+            } else {
+              ch.status = 'running';
+              ch.errorMsg = '';
+              renderChunkRow(ch.index);
+              try {
+                ch.rawSegments = await transcribeChunkGroq(ch, groqKeys, token);
+                ch.status = 'pending';
+                renderChunkRow(ch.index);
+              } catch (err) {
+                if (token !== cancelToken || err?.message === 'Cancelled') return;
+                ch.status = 'error';
+                ch.errorMsg = err.message || String(err);
+                renderChunkRow(ch.index);
+                logLine(`Chunk #${ch.index + 1} STT error: ${ch.errorMsg}`);
+              }
+            }
+            sttDone++;
+            setProgressPct(25 + (sttDone / audioChunks.length) * 25);
           }
         }
 
-        const pool = [];
-        for (let w = 0; w < concurrency; w++) pool.push(worker());
-        await Promise.all(pool);
-
+        const sttPool = [];
+        for (let i = 0; i < sttConcurrency; i++) sttPool.push(sttWorker());
+        await Promise.all(sttPool);
         if (token !== cancelToken) return;
 
+        // Pass 2: Glossary Extraction (Manual + Auto)
+        const allRaw = [];
+        for (const ch of audioChunks) {
+          if (Array.isArray(ch.rawSegments)) allRaw.push(...ch.rawSegments);
+        }
+        setReadyStatus('Building Glossary & context terms...', 'busy');
+        activeGlossaryMap = await extractAutoGlossary(allRaw, geminiKeys, targetLang, modelName, token);
+        if (token !== cancelToken) return;
+        setProgressPct(55);
+
+        // Pass 3: Batch Translation with Sliding Context
+        const batches = [];
+        for (const ch of audioChunks) {
+          if (ch.status === 'skipped' || ch.status === 'error') continue;
+          ch.status = 'running';
+          renderChunkRow(ch.index);
+
+          const segs = ch.rawSegments || [];
+          for (let s = 0; s < segs.length; s += TRANSLATE_BATCH_SIZE) {
+            batches.push({
+              chunk: ch,
+              segs: segs.slice(s, s + TRANSLATE_BATCH_SIZE),
+              isLastOfChunk: (s + TRANSLATE_BATCH_SIZE) >= segs.length
+            });
+          }
+          if (segs.length === 0) {
+            ch.status = 'done';
+            ch.segments = [];
+            renderChunkRow(ch.index);
+          }
+        }
+
+        let prevTail = '';
+        for (let b = 0; b < batches.length; b++) {
+          if (token !== cancelToken) throw new Error('Cancelled');
+          const item = batches[b];
+          setReadyStatus(`Translating batch ${b + 1}/${batches.length}...`, 'busy');
+
+          try {
+            const translated = await translateBatchGemini(
+              b, item.segs, activeGlossaryMap, prevTail, geminiKeys, targetLang, modelName, token
+            );
+            item.chunk.segments.push(...translated);
+            if (translated.length > 0) {
+              prevTail = translated.slice(-2).map(x => x.myText).join(' / ').slice(0, 180);
+            }
+            if (item.isLastOfChunk && item.chunk.status !== 'error') {
+              item.chunk.status = 'done';
+              renderChunkRow(item.chunk.index);
+              rebuildSubtitlesState();
+            }
+          } catch (err) {
+            if (token !== cancelToken || err?.message === 'Cancelled') return;
+            item.chunk.status = 'error';
+            item.chunk.errorMsg = err.message || String(err);
+            renderChunkRow(item.chunk.index);
+            logLine(`Chunk #${item.chunk.index + 1} translate error: ${item.chunk.errorMsg}`);
+          }
+          setProgressPct(55 + ((b + 1) / Math.max(1, batches.length)) * 30);
+        }
+
+        rebuildSubtitlesState();
+        if (token !== cancelToken) return;
+
+        // Pass 4: Final Subtitle Analysis & Consistency Check
+        if (mergedSubtitles.length > 0) {
+          setReadyStatus('Analyzing final subtitles for consistency...', 'busy');
+          const polished = await polishFinalSubtitlesConsistency(
+            mergedSubtitles, activeGlossaryMap, geminiKeys, targetLang, modelName, token
+          );
+          if (token !== cancelToken) return;
+          mergedSubtitles = polished;
+          document.getElementById('subCountLabel').textContent = String(mergedSubtitles.length);
+          document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+        }
+
+        setProgressPct(100);
         stopTimer();
         const elapsed = ((performance.now() - startTimeMs) / 1000).toFixed(1);
         const errs = audioChunks.filter(c => c.status === 'error').length;
 
         if (errs > 0) {
-          setReadyStatus(`Finished in ${elapsed}s (${errs} chunk error(s) — tap Retry).`, 'err');
+          setReadyStatus(`Finished (${sourceKind}) in ${elapsed}s (${errs} chunk error(s) — tap Retry).`, 'err');
         } else {
-          setReadyStatus(`Completed in ${elapsed}s · ${mergedSubtitles.length} subtitle lines.`, 'ok');
+          setReadyStatus(`Completed (${sourceKind}) in ${elapsed}s · ${mergedSubtitles.length} lines.`, 'ok');
         }
-        logLine(`Pipeline completed in ${elapsed}s.`);
+        logLine(`Completed in ${elapsed}s.`);
       } catch (err) {
         stopTimer();
-        if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
+        if (token !== cancelToken || err?.message === 'Cancelled') return;
         setReadyStatus('Error: ' + (err.message || err), 'err');
         logLine('Pipeline error: ' + (err.message || err));
       } finally {
@@ -1496,20 +1688,32 @@
       setBusyState(true);
       setReadyStatus(`Retrying chunk #${idx + 1}...`, 'busy');
       try {
-        await processChunkAi(chunk, groqKeys, geminiKeys, targetLang, modelName, false, cancelToken);
-        const errs = audioChunks.filter(c => c.status === 'error').length;
-        setReadyStatus(
-          errs === 0
-            ? `Chunk #${idx + 1} recovered (${mergedSubtitles.length} lines).`
-            : `Chunk #${idx + 1} done (${errs} error(s) remaining).`,
-          errs === 0 ? 'ok' : 'err'
+        chunk.status = 'running';
+        chunk.errorMsg = '';
+        chunk.segments = [];
+        renderChunkRow(idx);
+
+        const raw = await transcribeChunkGroq(chunk, groqKeys, cancelToken);
+        chunk.rawSegments = raw;
+        const translated = await translateBatchGemini(
+          idx, raw, activeGlossaryMap, '', geminiKeys, targetLang, modelName, cancelToken
         );
+        chunk.segments = translated;
+        chunk.status = 'done';
+        renderChunkRow(idx);
+        rebuildSubtitlesState();
+        setReadyStatus(`Chunk #${idx + 1} recovered (${mergedSubtitles.length} lines).`, 'ok');
+      } catch (err) {
+        chunk.status = 'error';
+        chunk.errorMsg = err.message || String(err);
+        renderChunkRow(idx);
+        setReadyStatus(`Chunk #${idx + 1} retry failed.`, 'err');
       } finally {
         setBusyState(false);
       }
     }
 
-    /* ---------------- Online Link Fallback via Worker ---------------- */
+    /* ---------------- Online Link Pipeline (≤25:00 + Cookies) ---------------- */
     async function runOnlineLinkPipeline(url) {
       const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
       const cookiesVal = document.getElementById('cookiesTextInput').value.trim();
@@ -1517,25 +1721,54 @@
         setReadyStatus('Set Worker URL in Extractor & Cookies.', 'err');
         return;
       }
+
       setBusyState(true);
-      setReadyStatus('Resolving stream via Worker...', 'busy');
-      logLine('Extracting stream URL: ' + url);
+      setProgressPct(5);
+      startTimer();
+      setReadyStatus('Extracting stream via Worker...', 'busy');
+      logLine('Extracting stream: ' + url);
+
       try {
-        const queryUrl = `${workerBase}/?url=${encodeURIComponent(url)}`;
-        const fetchOpts = cookiesVal
-          ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, cookies: cookiesVal }) }
-          : { method: 'GET' };
-        const res = await fetch(cookiesVal ? workerBase : queryUrl, fetchOpts);
+        const res = cookiesVal
+          ? await fetch(workerBase, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url, cookies: cookiesVal })
+            })
+          : await fetch(`${workerBase}/?url=${encodeURIComponent(url)}`);
+
         if (!res.ok) throw new Error(`Worker HTTP ${res.status}`);
         const data = await res.json();
-        const streamUrl = data.url || data.videoUrl || data.streamUrl;
+        const streamUrl = data.url || data.videoUrl || data.streamUrl || data.downloadUrl || data.mediaUrl;
         if (!streamUrl) throw new Error('No playable stream URL returned.');
+
+        const dur = Number(data.duration || data.durationSec || 0);
+        if (dur > MAX_STREAM_SECONDS) {
+          throw new Error(`Duration ${formatClock(dur)} exceeds 25:00 stream limit.`);
+        }
+        if (dur > 0) {
+          currentMediaDuration = dur;
+          updateQueueMeta();
+        }
 
         const player = document.getElementById('mainVideoPlayer');
         player.src = streamUrl;
         player.play().catch(() => {});
-        setReadyStatus('Stream loaded. For long/large videos, download & use Local Video.', 'ok');
+
+        const { groqKeys, geminiKeys } = getApiKeys();
+        if (groqKeys.length > 0 && geminiKeys.length > 0) {
+          setReadyStatus('Downloading stream media for AI pipeline...', 'busy');
+          const mediaRes = await fetch(streamUrl);
+          if (!mediaRes.ok) throw new Error(`Stream fetch HTTP ${mediaRes.status}`);
+          const blob = await mediaRes.blob();
+          blob.name = 'online_video.mp4';
+          await runMediaPipeline(blob, 'online');
+        } else {
+          stopTimer();
+          setReadyStatus('Stream loaded. Add Groq & Gemini keys to auto-translate.', 'ok');
+        }
       } catch (err) {
+        stopTimer();
         setReadyStatus('Link error: ' + (err.message || err), 'err');
         logLine('Link error: ' + (err.message || err));
       } finally {
