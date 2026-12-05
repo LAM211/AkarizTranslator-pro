@@ -296,9 +296,9 @@
     .lang-chip-btn:hover { border-color: var(--cyan); }
     .lang-pop-menu {
       position: fixed;
-      z-index: 80;
-      min-width: 106px;
-      max-height: 148px;
+      z-index: 120;
+      min-width: 104px;
+      max-height: 144px;
       overflow-y: auto;
       background: #101722;
       border: 1px solid rgba(34, 211, 238, 0.35);
@@ -511,23 +511,23 @@
   <!-- Top Bar -->
   <header class="app-header">
     <div class="header-left">
-      <button type="button" class="menu-btn" onclick="toggleDrawer(true)" aria-label="Menu">&#9776;</button>
-      <div class="brand-title">AkarizTranslator-<span class="pro-secret-trigger" onclick="handleProSecretTap()" title="">pro</span></div>
+      <button type="button" id="menuOpenBtn" class="menu-btn" aria-label="Menu">&#9776;</button>
+      <div class="brand-title">AkarizTranslator-<span id="headerProTrigger" class="pro-secret-trigger">pro</span></div>
     </div>
     <div class="ver-badge">1.0.0.9</div>
   </header>
 
   <!-- Sidebar Drawer -->
-  <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
   <aside id="navDrawer" class="nav-drawer">
     <div class="drawer-top">
-      <div class="brand-title">AkarizTranslator-<span class="pro-secret-trigger" onclick="handleProSecretTap()" title="">pro</span></div>
-      <button type="button" class="drawer-close" onclick="toggleDrawer(false)">&#10005;</button>
+      <div class="brand-title">AkarizTranslator-<span id="drawerProTrigger" class="pro-secret-trigger">pro</span></div>
+      <button type="button" id="drawerCloseBtn" class="drawer-close">&#10005;</button>
     </div>
-    <button type="button" class="nav-item active" data-tab="player" onclick="switchTab('player', this)">Player</button>
-    <button type="button" class="nav-item" data-tab="playerSetting" onclick="switchTab('playerSetting', this)">Player Setting</button>
-    <button type="button" class="nav-item" data-tab="aiPipeline" onclick="switchTab('aiPipeline', this)">AI Pipeline</button>
-    <button type="button" class="nav-item" data-tab="extractorCookies" onclick="switchTab('extractorCookies', this)">Extractor &amp; Cookies</button>
+    <button type="button" class="nav-item active" data-tab="player">Player</button>
+    <button type="button" class="nav-item" data-tab="playerSetting">Player Setting</button>
+    <button type="button" class="nav-item" data-tab="aiPipeline">AI Pipeline</button>
+    <button type="button" class="nav-item" data-tab="extractorCookies">Extractor &amp; Cookies</button>
   </aside>
 
   <!-- Floating Compact Language Popovers -->
@@ -551,45 +551,45 @@
         </div>
 
         <div class="btn-row">
-          <button type="button" class="pill-btn" onclick="addLinkToQueue()">+ Add Link</button>
-          <button type="button" class="pill-btn" onclick="document.getElementById('txtLinksInput').click()">+ TXT</button>
-          <input id="txtLinksInput" class="hidden-input" type="file" accept=".txt,text/plain" onchange="importLinksFromTxt(event)" />
-          <button type="button" class="pill-btn" onclick="clearLinksQueue()">Clear Links</button>
-          <button type="button" class="pill-btn" onclick="clearPlayerAll()">Clear Player</button>
+          <button type="button" id="btnAddLink" class="pill-btn">+ Add Link</button>
+          <button type="button" id="btnImportTxt" class="pill-btn">+ TXT</button>
+          <input id="txtLinksInput" class="hidden-input" type="file" accept=".txt,text/plain" />
+          <button type="button" id="btnClearLinks" class="pill-btn">Clear Links</button>
+          <button type="button" id="btnClearPlayer" class="pill-btn">Clear Player</button>
         </div>
 
         <div id="linkQueueChips" class="queue-chips"></div>
 
         <div class="link-translate-row">
           <input id="linkInputBox" class="dark-input" type="text" placeholder="#1 Link (TikTok / FB / URL / Direct MP4)" />
-          <button type="button" id="btnAiTranslate" class="pill-btn btn-translate" onclick="handleMainAiTranslate()">AI Translate</button>
+          <button type="button" id="btnAiTranslate" class="pill-btn btn-translate">AI Translate</button>
         </div>
 
         <div class="media-action-row">
           <div class="btn-row">
-            <button type="button" class="pill-btn btn-local-active" onclick="document.getElementById('localVideoInput').click()">Local Video</button>
-            <input id="localVideoInput" class="hidden-input" type="file" accept="video/*" onchange="onLocalVideoPicked(event)" />
+            <button type="button" id="btnPickLocalVideo" class="pill-btn btn-local-active">Local Video</button>
+            <input id="localVideoInput" class="hidden-input" type="file" accept="video/*" />
 
-            <button type="button" class="pill-btn" onclick="document.getElementById('localAudioInput').click()">Audio File</button>
-            <input id="localAudioInput" class="hidden-input" type="file" accept="audio/*" onchange="onLocalAudioPicked(event)" />
+            <button type="button" id="btnPickLocalAudio" class="pill-btn">Audio File</button>
+            <input id="localAudioInput" class="hidden-input" type="file" accept="audio/*" />
 
-            <button type="button" class="pill-btn btn-danger" onclick="clearLocalMediaOnly()" title="Clear Media">&#128465;</button>
+            <button type="button" id="btnClearLocalMedia" class="pill-btn btn-danger" title="Clear Media">&#128465;</button>
           </div>
 
           <div class="lang-pair-group">
             <div class="lang-pop-wrap">
-              <button type="button" id="sourceLangBtn" class="lang-chip-btn" onclick="toggleLangPopover('source', this)">Src: Auto Detect</button>
+              <button type="button" id="sourceLangBtn" class="lang-chip-btn">Src: Auto Detect</button>
             </div>
             <div class="lang-pop-wrap">
-              <button type="button" id="targetLangBtn" class="lang-chip-btn" onclick="toggleLangPopover('target', this)">Burmese</button>
+              <button type="button" id="targetLangBtn" class="lang-chip-btn">Burmese</button>
             </div>
           </div>
         </div>
 
         <!-- Secondary Local Audio & Cancel Controls -->
         <div class="btn-row btn-row-spaced">
-          <button type="button" id="btnSaveFullOrigAudio" class="pill-btn btn-amber btn-sm" onclick="saveFullOriginalAudioManual()" disabled>Save Full Original Audio</button>
-          <button type="button" id="btnCancelRun" class="pill-btn btn-danger btn-sm" onclick="cancelActivePipeline()" disabled>Cancel</button>
+          <button type="button" id="btnSaveFullOrigAudio" class="pill-btn btn-amber btn-sm" disabled>Save Full Original Audio</button>
+          <button type="button" id="btnCancelRun" class="pill-btn btn-danger btn-sm" disabled>Cancel</button>
           <span id="localMediaBadge" class="media-badge"></span>
         </div>
       </div>
@@ -597,8 +597,8 @@
       <!-- Video Player Box -->
       <div id="playerFrame" class="player-card">
         <div class="player-top-controls">
-          <button type="button" class="overlay-chip-btn" onclick="toggleRotatePlayer()">Rotate</button>
-          <button type="button" class="overlay-chip-btn" onclick="toggleFullViewPlayer()">Full View</button>
+          <button type="button" id="btnRotatePlayer" class="overlay-chip-btn">Rotate</button>
+          <button type="button" id="btnFullViewPlayer" class="overlay-chip-btn">Full View</button>
         </div>
 
         <video id="mainVideoPlayer" controls playsinline></video>
@@ -619,7 +619,7 @@
           <span id="statusText">Ready</span>
         </div>
         <div class="ready-right">
-          <button type="button" id="btnExportSrt" class="pill-btn btn-xs" onclick="exportSubtitlesSrt()" disabled>Export .SRT</button>
+          <button type="button" id="btnExportSrt" class="pill-btn btn-xs" disabled>Export .SRT</button>
           <span id="elapsedLabel" class="elapsed-text">0.0s</span>
         </div>
       </div>
@@ -632,11 +632,11 @@
         <div class="grid-2">
           <div class="field-group">
             <label for="subFontSizeInput">Subtitle Font Size (px)</label>
-            <input id="subFontSizeInput" class="dark-input" type="number" min="11" max="28" value="14" onchange="applyPlayerPrefs(); saveAllSettings();" />
+            <input id="subFontSizeInput" class="dark-input" type="number" min="11" max="28" value="14" />
           </div>
           <div class="field-group">
             <label for="subDisplayMode">Subtitle Display Mode</label>
-            <select id="subDisplayMode" class="dark-select" onchange="applyPlayerPrefs(); saveAllSettings();">
+            <select id="subDisplayMode" class="dark-select">
               <option value="dual" selected>Dual (Burmese + Original)</option>
               <option value="translated">Translated Only (Burmese)</option>
             </select>
@@ -644,19 +644,19 @@
           <div class="field-group">
             <label for="subFontColorSelect">Font Color</label>
             <div class="color-row">
-              <select id="subFontColorSelect" class="dark-select" onchange="syncFontColorFromPreset(); applyPlayerPrefs(); saveAllSettings();">
+              <select id="subFontColorSelect" class="dark-select">
                 <option value="#ffffff" selected>White</option>
                 <option value="#facc15">Yellow</option>
                 <option value="#22d3ee">Cyan</option>
                 <option value="#4ade80">Light Green</option>
                 <option value="custom">Custom</option>
               </select>
-              <input id="subFontColorPicker" class="color-picker-box" type="color" value="#ffffff" oninput="syncFontColorFromPicker(); applyPlayerPrefs();" onchange="saveAllSettings()" />
+              <input id="subFontColorPicker" class="color-picker-box" type="color" value="#ffffff" />
             </div>
           </div>
           <div class="field-group">
             <label for="myFontFamilySelect">Myanmar Font</label>
-            <select id="myFontFamilySelect" class="dark-select" onchange="applyPlayerPrefs(); saveAllSettings();">
+            <select id="myFontFamilySelect" class="dark-select">
               <option value="system-ui, -apple-system, 'Noto Sans Myanmar', sans-serif" selected>System Default</option>
               <option value="'Noto Sans Myanmar', sans-serif">Noto Sans Myanmar</option>
               <option value="'Padauk', 'Noto Sans Myanmar', sans-serif">Padauk</option>
@@ -665,7 +665,7 @@
           </div>
           <div class="field-group">
             <label for="subBgColorSelect">Background Color</label>
-            <select id="subBgColorSelect" class="dark-select" onchange="applyPlayerPrefs(); saveAllSettings();">
+            <select id="subBgColorSelect" class="dark-select">
               <option value="0, 0, 0" selected>Black</option>
               <option value="15, 23, 42">Dark Slate</option>
               <option value="24, 24, 27">Charcoal</option>
@@ -675,7 +675,7 @@
           <div class="field-group">
             <label for="subBgOpacityRange">Background Opacity</label>
             <div class="range-wrap">
-              <input id="subBgOpacityRange" type="range" min="0" max="100" step="5" value="85" oninput="applyPlayerPrefs()" onchange="saveAllSettings()" />
+              <input id="subBgOpacityRange" type="range" min="0" max="100" step="5" value="85" />
               <span id="subBgOpacityLabel" class="range-val">85%</span>
             </div>
           </div>
@@ -684,14 +684,14 @@
         <div class="field-group">
           <label for="subBottomOffsetRange">Vertical Position / Bottom Offset</label>
           <div class="range-wrap">
-            <input id="subBottomOffsetRange" type="range" min="10" max="150" step="2" value="42" oninput="applyPlayerPrefs()" onchange="saveAllSettings()" />
+            <input id="subBottomOffsetRange" type="range" min="10" max="150" step="2" value="42" />
             <span id="subBottomOffsetLabel" class="range-val">42px</span>
           </div>
         </div>
 
         <div class="btn-row btn-row-top">
           <label class="chk-pill">
-            <input type="checkbox" id="chkSkipSilence" checked onchange="saveAllSettings()" />
+            <input type="checkbox" id="chkSkipSilence" checked />
             Skip Silent Audio Chunks
           </label>
         </div>
@@ -721,7 +721,7 @@
           </div>
           <div class="field-group">
             <label for="groqModelSelect">Groq STT Model (Free Tier)</label>
-            <select id="groqModelSelect" class="dark-select" onchange="syncCustomModelVisibility()">
+            <select id="groqModelSelect" class="dark-select">
               <option value="whisper-large-v3-turbo" selected>whisper-large-v3-turbo</option>
               <option value="whisper-large-v3">whisper-large-v3</option>
               <option value="custom">Custom Model ID...</option>
@@ -732,7 +732,7 @@
           </div>
           <div class="field-group">
             <label for="geminiModelSelect">Gemini Model (Free Tier Series)</label>
-            <select id="geminiModelSelect" class="dark-select" onchange="syncCustomModelVisibility()">
+            <select id="geminiModelSelect" class="dark-select">
               <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4)</option>
               <option value="gemini-3.8-flash" selected>gemini-3.8-flash (Gemini 3.8)</option>
               <option value="gemini-3.6-flash">gemini-3.6-flash (Gemini 3.6)</option>
@@ -757,15 +757,15 @@
           <textarea id="glossaryInput" class="dark-input" rows="3" placeholder="စီမာရူ = Sima Ru"></textarea>
         </div>
         <div class="btn-row">
-          <button type="button" class="pill-btn btn-translate" onclick="saveAllSettings()">Save AI Keys &amp; Settings</button>
-          <button type="button" id="btnTestApis" class="pill-btn btn-amber" onclick="testAllConfiguredApis()">Test APIs</button>
+          <button type="button" id="btnSaveAiSettings" class="pill-btn btn-translate">Save AI Keys &amp; Settings</button>
+          <button type="button" id="btnTestApis" class="pill-btn btn-amber">Test APIs</button>
         </div>
       </div>
 
       <div class="card">
         <div class="log-header">
           <strong class="card-title">Pipeline Console Log</strong>
-          <button type="button" class="pill-btn btn-log-clear" onclick="document.getElementById('consoleLogBox').textContent=''">Clear</button>
+          <button type="button" id="btnClearLog" class="pill-btn btn-log-clear">Clear</button>
         </div>
         <div id="consoleLogBox" class="log-area"></div>
       </div>
@@ -784,7 +784,7 @@
           <textarea id="cookiesTextInput" class="dark-input" rows="4" placeholder="Paste cookies here if needed..."></textarea>
         </div>
         <div class="btn-row">
-          <button type="button" class="pill-btn btn-translate" onclick="saveExtractorSettingsAndHide()">Save Extractor Settings</button>
+          <button type="button" id="btnSaveExtractor" class="pill-btn btn-translate">Save Extractor Settings</button>
         </div>
       </div>
     </section>
@@ -795,7 +795,7 @@
     const SILENCE_RMS_THRESHOLD = 0.0022;
     const MAX_RETRIES = 2;
     const MAX_QUEUE_LINKS = 10;
-    const MAX_STREAM_SECONDS = 1500; // 25:00 limit for online links
+    const MAX_STREAM_SECONDS = 1500;
     const TRANSLATE_BATCH_SIZE = 28;
     const POLISH_BATCH_SIZE = 45;
     const PRO_TAP_WINDOW_MS = 2500;
@@ -823,6 +823,7 @@
 
     let selectedSourceLang = 'auto';
     let selectedTargetLang = 'Burmese (Myanmar)';
+    let openLangKind = null;
 
     let linkQueue = [];
     let currentMediaFile = null;
@@ -841,78 +842,132 @@
     let proTapTimestamps = [];
     let workerHideTimer = null;
 
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+      });
+    }
+
+    function logLine(msg) {
+      const box = document.getElementById('consoleLogBox');
+      const t = new Date().toLocaleTimeString();
+      box.textContent += '[' + t + '] ' + msg + '\n';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setReadyStatus(text, state) {
+      const st = state || 'ok';
+      document.getElementById('statusText').textContent = text;
+      const dot = document.getElementById('statusDot');
+      dot.className = 'dot' + (st === 'busy' ? ' busy' : st === 'err' ? ' err' : '');
+    }
+
+    function setProgressPct(pct) {
+      const val = Math.max(0, Math.min(100, pct));
+      document.getElementById('pipelineProgFill').style.width = val.toFixed(1) + '%';
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+      return (bytes / Math.pow(1024, idx)).toFixed(idx === 0 ? 0 : 2) + ' ' + units[idx];
+    }
+
+    function formatClock(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+      return m + ':' + String(r).padStart(2, '0');
+    }
+
+    function formatSrtTime(sec) {
+      const msTotal = Math.max(0, Math.round((Number(sec) || 0) * 1000));
+      const h = Math.floor(msTotal / 3600000);
+      const m = Math.floor((msTotal % 3600000) / 60000);
+      const s = Math.floor((msTotal % 60000) / 1000);
+      const ms = msTotal % 1000;
+      return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ',' + String(ms).padStart(3, '0');
+    }
+
     /* ---------------- Compact Language Popovers ---------------- */
     function renderLangPopovers() {
       const srcMenu = document.getElementById('sourceLangMenu');
       const tgtMenu = document.getElementById('targetLangMenu');
 
-      srcMenu.innerHTML = SOURCE_LANG_OPTIONS.map(opt => `
-        <button type="button" class="lang-pop-item ${opt.code === selectedSourceLang ? 'active' : ''}"
-          onclick="selectSourceLanguage('${opt.code}')">${escapeHtml(opt.label)}</button>
-      `).join('');
+      srcMenu.innerHTML = SOURCE_LANG_OPTIONS.map(function(opt) {
+        const cls = opt.code === selectedSourceLang ? 'lang-pop-item active' : 'lang-pop-item';
+        return '<button type="button" class="' + cls + '" data-src-code="' + escapeHtml(opt.code) + '">' + escapeHtml(opt.label) + '</button>';
+      }).join('');
 
-      tgtMenu.innerHTML = TARGET_LANG_OPTIONS.map(opt => `
-        <button type="button" class="lang-pop-item ${opt.value === selectedTargetLang ? 'active' : ''}"
-          onclick="selectTargetLanguage('${escapeHtml(opt.value)}')">${escapeHtml(opt.label)}</button>
-      `).join('');
+      tgtMenu.innerHTML = TARGET_LANG_OPTIONS.map(function(opt) {
+        const cls = opt.value === selectedTargetLang ? 'lang-pop-item active' : 'lang-pop-item';
+        return '<button type="button" class="' + cls + '" data-tgt-val="' + escapeHtml(opt.value) + '">' + escapeHtml(opt.label) + '</button>';
+      }).join('');
 
-      const srcObj = SOURCE_LANG_OPTIONS.find(o => o.code === selectedSourceLang) || SOURCE_LANG_OPTIONS[0];
-      const tgtObj = TARGET_LANG_OPTIONS.find(o => o.value === selectedTargetLang) || TARGET_LANG_OPTIONS[0];
+      srcMenu.querySelectorAll('[data-src-code]').forEach(function(btn) {
+        btn.addEventListener('click', function(ev) {
+          ev.stopPropagation();
+          selectedSourceLang = btn.getAttribute('data-src-code');
+          closeAllLangPopovers();
+          renderLangPopovers();
+          saveAllSettings();
+        });
+      });
+
+      tgtMenu.querySelectorAll('[data-tgt-val]').forEach(function(btn) {
+        btn.addEventListener('click', function(ev) {
+          ev.stopPropagation();
+          selectedTargetLang = btn.getAttribute('data-tgt-val');
+          closeAllLangPopovers();
+          renderLangPopovers();
+          saveAllSettings();
+        });
+      });
+
+      const srcObj = SOURCE_LANG_OPTIONS.find(function(o) { return o.code === selectedSourceLang; }) || SOURCE_LANG_OPTIONS[0];
+      const tgtObj = TARGET_LANG_OPTIONS.find(function(o) { return o.value === selectedTargetLang; }) || TARGET_LANG_OPTIONS[0];
       document.getElementById('sourceLangBtn').textContent = srcObj.chip;
       document.getElementById('targetLangBtn').textContent = tgtObj.label;
     }
 
     function closeAllLangPopovers() {
+      openLangKind = null;
       document.getElementById('sourceLangMenu').classList.remove('open');
       document.getElementById('targetLangMenu').classList.remove('open');
     }
 
     function toggleLangPopover(kind, btnEl) {
-      const menu = document.getElementById(kind === 'source' ? 'sourceLangMenu' : 'targetLangMenu');
-      const wasOpen = menu.classList.contains('open');
-      closeAllLangPopovers();
-      if (!wasOpen && btnEl) {
-        const rect = btnEl.getBoundingClientRect();
-        const menuW = 112;
-        const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.left));
-        const top = Math.min(window.innerHeight - 160, rect.bottom + 4);
-        menu.style.left = left + 'px';
-        menu.style.top = top + 'px';
-        menu.classList.add('open');
-      }
-    }
-
-    function selectSourceLanguage(code) {
-      selectedSourceLang = code;
-      closeAllLangPopovers();
-      renderLangPopovers();
-      saveAllSettings();
-    }
-
-    function selectTargetLanguage(val) {
-      selectedTargetLang = val;
-      closeAllLangPopovers();
-      renderLangPopovers();
-      saveAllSettings();
-    }
-
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.lang-pop-wrap') && !e.target.closest('.lang-pop-menu')) {
+      if (openLangKind === kind) {
         closeAllLangPopovers();
+        return;
       }
-    });
+      closeAllLangPopovers();
+      const menu = document.getElementById(kind === 'source' ? 'sourceLangMenu' : 'targetLangMenu');
+      if (!menu || !btnEl) return;
+      const rect = btnEl.getBoundingClientRect();
+      const menuW = 108;
+      const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.left));
+      const top = Math.max(8, Math.min(window.innerHeight - 154, rect.bottom + 4));
+      menu.style.left = left + 'px';
+      menu.style.top = top + 'px';
+      menu.classList.add('open');
+      openLangKind = kind;
+    }
 
     /* ---------------- Navigation & Drawer ---------------- */
     function toggleDrawer(open) {
       closeAllLangPopovers();
-      document.getElementById('navDrawer').classList.toggle('open', open);
-      document.getElementById('drawerBackdrop').classList.toggle('open', open);
+      document.getElementById('navDrawer').classList.toggle('open', Boolean(open));
+      document.getElementById('drawerBackdrop').classList.toggle('open', Boolean(open));
     }
 
     function switchTab(tabKey, btnEl) {
       closeAllLangPopovers();
-      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-view').forEach(function(el) { el.classList.remove('active'); });
+      document.querySelectorAll('.nav-item').forEach(function(el) { el.classList.remove('active'); });
       const target = document.getElementById('tab-' + tabKey);
       if (target) target.classList.add('active');
       if (btnEl) btnEl.classList.add('active');
@@ -922,7 +977,7 @@
       toggleDrawer(false);
     }
 
-    /* ---------------- Secret "pro" Tap Trigger (5 taps in 2.5s + Auto-Hide) ---------------- */
+    /* ---------------- Secret "pro" Tap Trigger (5 taps in 2.5s + 20s Auto-Hide) ---------------- */
     function hideWorkerUrlField() {
       if (workerHideTimer) {
         clearTimeout(workerHideTimer);
@@ -937,7 +992,7 @@
       if (!grp) return;
       grp.classList.add('revealed');
       if (workerHideTimer) clearTimeout(workerHideTimer);
-      workerHideTimer = setTimeout(() => {
+      workerHideTimer = setTimeout(function() {
         hideWorkerUrlField();
         logLine('Worker URL auto-hidden after 20s.');
       }, WORKER_AUTO_HIDE_MS);
@@ -945,7 +1000,7 @@
 
     function handleProSecretTap() {
       const now = performance.now();
-      proTapTimestamps = proTapTimestamps.filter(ts => (now - ts) <= PRO_TAP_WINDOW_MS);
+      proTapTimestamps = proTapTimestamps.filter(function(ts) { return (now - ts) <= PRO_TAP_WINDOW_MS; });
       proTapTimestamps.push(now);
 
       if (proTapTimestamps.length >= PRO_TAP_REQUIRED) {
@@ -956,64 +1011,8 @@
       }
     }
 
-    function saveExtractorSettingsAndHide() {
-      saveAllSettings();
-      hideWorkerUrlField();
-    }
-
-    /* ---------------- Helpers ---------------- */
-    function logLine(msg) {
-      const box = document.getElementById('consoleLogBox');
-      const t = new Date().toLocaleTimeString();
-      box.textContent += `[${t}] ${msg}
-`;
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function setReadyStatus(text, state = 'ok') {
-      document.getElementById('statusText').textContent = text;
-      const dot = document.getElementById('statusDot');
-      dot.className = 'dot' + (state === 'busy' ? ' busy' : state === 'err' ? ' err' : '');
-    }
-
-    function setProgressPct(pct) {
-      const val = Math.max(0, Math.min(100, pct));
-      document.getElementById('pipelineProgFill').style.width = val.toFixed(1) + '%';
-    }
-
-    function formatBytes(bytes) {
-      if (!bytes || bytes <= 0) return '0 B';
-      const units = ['B', 'KB', 'MB', 'GB'];
-      const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-      return `${(bytes / Math.pow(1024, idx)).toFixed(idx === 0 ? 0 : 2)} ${units[idx]}`;
-    }
-
-    function formatClock(sec) {
-      const s = Math.max(0, Math.floor(Number(sec) || 0));
-      const h = Math.floor(s / 3600);
-      const m = Math.floor((s % 3600) / 60);
-      const r = s % 60;
-      if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
-      return `${m}:${String(r).padStart(2, '0')}`;
-    }
-
-    function formatSrtTime(sec) {
-      const msTotal = Math.max(0, Math.round((Number(sec) || 0) * 1000));
-      const h = Math.floor(msTotal / 3600000);
-      const m = Math.floor((msTotal % 3600000) / 60000);
-      const s = Math.floor((msTotal % 60000) / 1000);
-      const ms = msTotal % 1000;
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
     function getSourceLanguageConfig() {
-      const found = SOURCE_LANG_OPTIONS.find(o => o.code === selectedSourceLang) || SOURCE_LANG_OPTIONS[0];
+      const found = SOURCE_LANG_OPTIONS.find(function(o) { return o.code === selectedSourceLang; }) || SOURCE_LANG_OPTIONS[0];
       return { code: found.code, label: found.label };
     }
 
@@ -1043,7 +1042,7 @@
     function startTimer() {
       stopTimer();
       startTimeMs = performance.now();
-      timerHandle = setInterval(() => {
+      timerHandle = setInterval(function() {
         document.getElementById('elapsedLabel').textContent =
           ((performance.now() - startTimeMs) / 1000).toFixed(1) + 's';
       }, 200);
@@ -1063,15 +1062,15 @@
     function updateQueueMeta() {
       const durStr = formatClock(currentMediaDuration);
       document.getElementById('queueMetaText').textContent =
-        `Queue: ${linkQueue.length}/${MAX_QUEUE_LINKS} · Total ${durStr}/25:00 · Stream ≤250MB · Local ≤450MB`;
+        'Queue: ' + linkQueue.length + '/' + MAX_QUEUE_LINKS + ' · Total ' + durStr + '/25:00 · Stream ≤250MB · Local ≤450MB';
     }
 
     function setBusyState(busy) {
-      isRunning = busy;
-      document.getElementById('btnAiTranslate').disabled = busy;
-      document.getElementById('btnTestApis').disabled = busy;
-      document.getElementById('btnCancelRun').disabled = !busy;
-      document.getElementById('btnSaveFullOrigAudio').disabled = busy || !currentMediaFile;
+      isRunning = Boolean(busy);
+      document.getElementById('btnAiTranslate').disabled = isRunning;
+      document.getElementById('btnTestApis').disabled = isRunning;
+      document.getElementById('btnCancelRun').disabled = !isRunning;
+      document.getElementById('btnSaveFullOrigAudio').disabled = isRunning || !currentMediaFile;
     }
 
     function cancelActivePipeline() {
@@ -1086,7 +1085,7 @@
       if (token !== cancelToken) return;
       const player = document.getElementById('mainVideoPlayer');
       if (player && player.src) {
-        player.play().catch(() => {});
+        player.play().catch(function() {});
       }
     }
 
@@ -1103,7 +1102,7 @@
       const sel = document.getElementById('subFontColorSelect');
       const picker = document.getElementById('subFontColorPicker');
       const val = picker.value.toLowerCase();
-      const matchOpt = Array.from(sel.options).find(o => o.value.toLowerCase() === val);
+      const matchOpt = Array.from(sel.options).find(function(o) { return o.value.toLowerCase() === val; });
       sel.value = matchOpt ? matchOpt.value : 'custom';
     }
 
@@ -1117,7 +1116,7 @@
       const bottomPx = Math.max(10, Math.min(150, Number(document.getElementById('subBottomOffsetRange').value) ?? 42));
 
       const alpha = (opacityPct / 100).toFixed(2);
-      const bgCss = `rgba(${bgRgb}, ${alpha})`;
+      const bgCss = 'rgba(' + bgRgb + ', ' + alpha + ')';
 
       const overlay = document.getElementById('videoSubOverlay');
       const myEl = document.getElementById('overlayLineMy');
@@ -1130,7 +1129,7 @@
       myEl.style.backgroundColor = bgCss;
 
       origEl.style.fontFamily = fontFamily;
-      origEl.style.backgroundColor = `rgba(${bgRgb}, ${(Math.min(100, opacityPct + 5) / 100).toFixed(2)})`;
+      origEl.style.backgroundColor = 'rgba(' + bgRgb + ', ' + (Math.min(100, opacityPct + 5) / 100).toFixed(2) + ')';
       origEl.classList.toggle('hidden', mode !== 'dual');
 
       document.getElementById('subBgOpacityLabel').textContent = opacityPct + '%';
@@ -1140,7 +1139,7 @@
     function setSelectValueOrCustom(selectId, customInputId, savedVal) {
       if (!savedVal) return;
       const sel = document.getElementById(selectId);
-      const exists = Array.from(sel.options).some(o => o.value === savedVal);
+      const exists = Array.from(sel.options).some(function(o) { return o.value === savedVal; });
       if (exists) {
         sel.value = savedVal;
       } else {
@@ -1161,10 +1160,10 @@
         if (d.groqKey2) document.getElementById('groqKey2').value = d.groqKey2;
         if (d.geminiKey1) document.getElementById('geminiKey1').value = d.geminiKey1;
         if (d.geminiKey2) document.getElementById('geminiKey2').value = d.geminiKey2;
-        if (d.sourceLang && SOURCE_LANG_OPTIONS.some(o => o.code === d.sourceLang)) {
+        if (d.sourceLang && SOURCE_LANG_OPTIONS.some(function(o) { return o.code === d.sourceLang; })) {
           selectedSourceLang = d.sourceLang;
         }
-        if (d.targetLang && TARGET_LANG_OPTIONS.some(o => o.value === d.targetLang)) {
+        if (d.targetLang && TARGET_LANG_OPTIONS.some(function(o) { return o.value === d.targetLang; })) {
           selectedTargetLang = d.targetLang;
         }
         if (d.chunkSec) document.getElementById('chunkDurationSec').value = d.chunkSec;
@@ -1217,7 +1216,7 @@
       localStorage.setItem('akariz_v1009_settings', JSON.stringify(payload));
       applyPlayerPrefs();
       setReadyStatus('Settings saved.', 'ok');
-      logLine(`Saved settings (Groq: ${payload.groqModel}, Gemini: ${payload.geminiModel}).`);
+      logLine('Saved settings (Groq: ' + payload.groqModel + ', Gemini: ' + payload.geminiModel + ').');
     }
 
     function getApiKeys() {
@@ -1229,7 +1228,7 @@
         document.getElementById('geminiKey1').value.trim(),
         document.getElementById('geminiKey2').value.trim()
       ].filter(Boolean);
-      return { groqKeys, geminiKeys };
+      return { groqKeys: groqKeys, geminiKeys: geminiKeys };
     }
 
     /* ---------------- API Key Connectivity Tester ---------------- */
@@ -1243,7 +1242,7 @@
         { label: 'Groq #2', type: 'groq', key: document.getElementById('groqKey2').value.trim() },
         { label: 'Gemini #3', type: 'gemini', key: document.getElementById('geminiKey1').value.trim() },
         { label: 'Gemini #4', type: 'gemini', key: document.getElementById('geminiKey2').value.trim() }
-      ].filter(s => s.key);
+      ].filter(function(s) { return Boolean(s.key); });
 
       if (slots.length === 0) {
         setReadyStatus('No API keys entered to test.', 'err');
@@ -1252,21 +1251,22 @@
       }
 
       setBusyState(true);
-      setReadyStatus(`Testing ${slots.length} API key(s)...`, 'busy');
-      logLine(`Testing ${slots.length} API key(s)...`);
+      setReadyStatus('Testing ' + slots.length + ' API key(s)...', 'busy');
+      logLine('Testing ' + slots.length + ' API key(s)...');
 
       let okCount = 0;
-      for (const s of slots) {
+      for (let i = 0; i < slots.length; i++) {
+        const s = slots[i];
         try {
           if (s.type === 'groq') {
-            const res = await fetch(`https://api.groq.com/openai/v1/models/${encodeURIComponent(groqModel)}`, {
-              headers: { 'Authorization': `Bearer ${s.key}` }
+            const res = await fetch('https://api.groq.com/openai/v1/models/' + encodeURIComponent(groqModel), {
+              headers: { Authorization: 'Bearer ' + s.key }
             });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             okCount++;
-            logLine(`${s.label} (${groqModel}): OK`);
+            logLine(s.label + ' (' + groqModel + '): OK');
           } else {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(s.key)}`;
+            const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(geminiModel) + ':generateContent?key=' + encodeURIComponent(s.key);
             const res = await fetch(url, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -1277,21 +1277,21 @@
             });
             if (!res.ok) {
               const txt = await res.text();
-              throw new Error(`HTTP ${res.status} ${txt.slice(0, 70)}`);
+              throw new Error('HTTP ' + res.status + ' ' + txt.slice(0, 70));
             }
             okCount++;
-            logLine(`${s.label} (${geminiModel}): OK`);
+            logLine(s.label + ' (' + geminiModel + '): OK');
           }
         } catch (err) {
-          logLine(`${s.label}: FAIL (${err.message})`);
+          logLine(s.label + ': FAIL (' + err.message + ')');
         }
       }
 
       setBusyState(false);
       if (okCount === slots.length) {
-        setReadyStatus(`All ${okCount}/${slots.length} API keys working.`, 'ok');
+        setReadyStatus('All ' + okCount + '/' + slots.length + ' API keys working.', 'ok');
       } else {
-        setReadyStatus(`API test: ${okCount}/${slots.length} working (check Console Log).`, 'err');
+        setReadyStatus('API test: ' + okCount + '/' + slots.length + ' working (check Console Log).', 'err');
       }
     }
 
@@ -1299,9 +1299,9 @@
     function parseManualGlossary() {
       const map = new Map();
       const raw = document.getElementById('glossaryInput').value || '';
-      for (const line of raw.split(/
-?
-/)) {
+      const lines = raw.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
         const idx = line.indexOf('=');
         if (idx <= 0) continue;
         const left = line.slice(0, idx).trim();
@@ -1317,33 +1317,36 @@
       if (!glossaryMap || glossaryMap.size === 0) return '';
       const hay = String(linesText || '').toLowerCase();
       const hits = [];
-      for (const item of glossaryMap.values()) {
+      glossaryMap.forEach(function(item) {
+        if (hits.length >= 35) return;
         if (hay.includes(item.src.toLowerCase()) || hay.includes(item.dst.toLowerCase())) {
-          hits.push(`${item.src}=${item.dst}`);
+          hits.push(item.src + '=' + item.dst);
         }
-        if (hits.length >= 35) break;
-      }
+      });
       if (hits.length === 0) {
-        for (const item of glossaryMap.values()) {
-          hits.push(`${item.src}=${item.dst}`);
-          if (hits.length >= 20) break;
-        }
+        glossaryMap.forEach(function(item) {
+          if (hits.length >= 20) return;
+          hits.push(item.src + '=' + item.dst);
+        });
       }
-      return hits.length > 0 ? `Terms: ${hits.join(' | ')}
-` : '';
+      return hits.length > 0 ? 'Terms: ' + hits.join(' | ') + '\n' : '';
     }
 
     /* ---------------- Link Queue Controls ---------------- */
     function renderLinkChips() {
       const box = document.getElementById('linkQueueChips');
-      box.innerHTML = linkQueue.map((url, idx) => `
-        <div class="q-chip ${idx === 0 ? 'active' : ''}">
-          <span>#${idx + 1} ${escapeHtml(url.slice(0, 26))}${url.length > 26 ? '...' : ''}</span>
-          <button type="button" onclick="removeLinkAt(${idx})">&#10005;</button>
-        </div>
-      `).join('');
-      document.getElementById('linkInputBox').placeholder =
-        `#${linkQueue.length + 1} Link (TikTok / FB / URL / Direct MP4)`;
+      box.innerHTML = linkQueue.map(function(url, idx) {
+        const activeCls = idx === 0 ? 'q-chip active' : 'q-chip';
+        const shortUrl = url.slice(0, 26) + (url.length > 26 ? '...' : '');
+        return '<div class="' + activeCls + '"><span>#' + (idx + 1) + ' ' + escapeHtml(shortUrl) + '</span><button type="button" data-rm-idx="' + idx + '">&#10005;</button></div>';
+      }).join('');
+      box.querySelectorAll('[data-rm-idx]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          linkQueue.splice(Number(btn.getAttribute('data-rm-idx')), 1);
+          renderLinkChips();
+        });
+      });
+      document.getElementById('linkInputBox').placeholder = '#' + (linkQueue.length + 1) + ' Link (TikTok / FB / URL / Direct MP4)';
       updateQueueMeta();
     }
 
@@ -1352,18 +1355,13 @@
       const val = inp.value.trim();
       if (!val) return;
       if (linkQueue.length >= MAX_QUEUE_LINKS) {
-        setReadyStatus(`Queue limit reached (${MAX_QUEUE_LINKS}).`, 'err');
+        setReadyStatus('Queue limit reached (' + MAX_QUEUE_LINKS + ').', 'err');
         return;
       }
       linkQueue.push(val);
       inp.value = '';
       renderLinkChips();
-      setReadyStatus(`Added link #${linkQueue.length}.`, 'ok');
-    }
-
-    function removeLinkAt(idx) {
-      linkQueue.splice(idx, 1);
-      renderLinkChips();
+      setReadyStatus('Added link #' + linkQueue.length + '.', 'ok');
     }
 
     function clearLinksQueue() {
@@ -1374,23 +1372,22 @@
     }
 
     async function importLinksFromTxt(e) {
-      const file = e.target.files?.[0];
+      const file = e.target.files && e.target.files[0];
       e.target.value = '';
       if (!file) return;
       const txt = await file.text();
-      const lines = txt.split(/
-?
-/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
-      for (const u of lines) {
-        if (linkQueue.length < MAX_QUEUE_LINKS) linkQueue.push(u);
+      const lines = txt.split(/\r?\n/).map(function(s) { return s.trim(); }).filter(function(s) { return /^https?:\/\//i.test(s); });
+      for (let i = 0; i < lines.length; i++) {
+        if (linkQueue.length < MAX_QUEUE_LINKS) linkQueue.push(lines[i]);
       }
       renderLinkChips();
-      setReadyStatus(`Loaded ${lines.length} link(s) from TXT.`, 'ok');
+      setReadyStatus('Loaded ' + lines.length + ' link(s) from TXT.', 'ok');
     }
 
     /* ---------------- Memory Cleanup ---------------- */
     function cleanupChunksAndSubtitles() {
-      for (const ch of audioChunks) {
+      for (let i = 0; i < audioChunks.length; i++) {
+        const ch = audioChunks[i];
         if (ch.url) {
           try { URL.revokeObjectURL(ch.url); } catch (e) {}
           ch.url = null;
@@ -1441,24 +1438,26 @@
     function toggleFullViewPlayer() {
       const frame = document.getElementById('playerFrame');
       if (!document.fullscreenElement) {
-        frame.requestFullscreen?.().catch(() => {
+        if (frame.requestFullscreen) {
+          frame.requestFullscreen().catch(function() { frame.classList.toggle('rotated'); });
+        } else {
           frame.classList.toggle('rotated');
-        });
-      } else {
-        document.exitFullscreen?.().catch(() => {});
+        }
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen().catch(function() {});
       }
     }
 
     /* ---------------- Local Video / Audio Selection (No Auto AI Process) ---------------- */
     async function onLocalVideoPicked(e) {
-      const file = e.target.files?.[0];
+      const file = e.target.files && e.target.files[0];
       e.target.value = '';
       if (!file) return;
       await loadLocalMediaFile(file, 'video');
     }
 
     async function onLocalAudioPicked(e) {
-      const file = e.target.files?.[0];
+      const file = e.target.files && e.target.files[0];
       e.target.value = '';
       if (!file) return;
       await loadLocalMediaFile(file, 'audio');
@@ -1482,16 +1481,15 @@
       player.pause();
       player.src = currentMediaUrl;
 
-      document.getElementById('localMediaBadge').textContent =
-        `${file.name} (${formatBytes(file.size)})`;
+      document.getElementById('localMediaBadge').textContent = file.name + ' (' + formatBytes(file.size) + ')';
       setBusyState(false);
 
-      const dur = await new Promise((resolve) => {
-        const onMeta = () => {
+      const dur = await new Promise(function(resolve) {
+        const onMeta = function() {
           player.removeEventListener('error', onErr);
           resolve(Number.isFinite(player.duration) ? player.duration : 0);
         };
-        const onErr = () => {
+        const onErr = function() {
           player.removeEventListener('loadedmetadata', onMeta);
           resolve(0);
         };
@@ -1501,26 +1499,23 @@
 
       currentMediaDuration = dur;
       updateQueueMeta();
-      logLine(`Loaded ${kind}: ${file.name} (${formatBytes(file.size)}, ${formatClock(dur)})`);
+      logLine('Loaded ' + kind + ': ' + file.name + ' (' + formatBytes(file.size) + ', ' + formatClock(dur) + ')');
       setReadyStatus('Loaded. Tap AI Translate to start.', 'ok');
     }
 
     /* ---------------- Main AI Translate Dispatcher ---------------- */
     async function handleMainAiTranslate() {
       if (isRunning) return;
-
       if (currentMediaFile) {
         await runMediaPipeline(currentMediaFile, 'local');
         return;
       }
-
       const directVal = document.getElementById('linkInputBox').value.trim();
       const targetUrl = directVal || linkQueue[0] || '';
       if (!targetUrl) {
         setReadyStatus('Select a Local Video/Audio file or enter a Link first.', 'err');
         return;
       }
-
       await runOnlineLinkPipeline(targetUrl);
     }
 
@@ -1545,7 +1540,7 @@
       const buffer = new ArrayBuffer(44 + dataSize);
       const view = new DataView(buffer);
 
-      const writeStr = (off, s) => {
+      const writeStr = function(off, s) {
         for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
       };
 
@@ -1597,7 +1592,7 @@
       const totalChunks = Math.ceil(totalSamples / samplesPerChunk);
       const baseName = (fileOrBlob.name || 'stream_media').replace(/\.[^/.]+$/, '');
 
-      logLine(`Decoded ${formatClock(decoded.duration)} (${srcRate}Hz) -> ${totalChunks} chunks.`);
+      logLine('Decoded ' + formatClock(decoded.duration) + ' (' + srcRate + 'Hz) -> ' + totalChunks + ' chunks.');
 
       for (let c = 0; c < totalChunks; c++) {
         if (token !== cancelToken) throw new Error('Cancelled');
@@ -1648,15 +1643,15 @@
 
         const rms = computeRms(resampled);
         const wavBlob = encodeMonoWavBlob(resampled, TARGET_SAMPLE_RATE);
-        const chunkName = `${baseName}_part${String(c + 1).padStart(2, '0')}_16k.wav`;
+        const chunkName = baseName + '_part' + String(c + 1).padStart(2, '0') + '_16k.wav';
 
         audioChunks.push({
           index: c,
-          startSec,
-          endSec,
+          startSec: startSec,
+          endSec: endSec,
           blob: wavBlob,
           name: chunkName,
-          rms,
+          rms: rms,
           status: 'pending',
           errorMsg: '',
           rawSegments: [],
@@ -1664,43 +1659,39 @@
         });
 
         setProgressPct(5 + ((c + 1) / totalChunks) * 20);
-        await new Promise(r => setTimeout(r, 10));
+        await new Promise(function(r) { setTimeout(r, 10); });
       }
-
-      decoded = null;
     }
 
-    /* ---------------- Gemini Low-Token Caller with Key Pool ---------------- */
-    async function callGeminiCompact(prompt, geminiKeys, keyOffset, modelName, token, maxOut = 2048) {
+    /* ---------------- Gemini Caller with Key Pool ---------------- */
+    async function callGeminiCompact(prompt, geminiKeys, keyOffset, modelName, token, maxOut) {
+      const outTokens = maxOut || 2048;
       let lastErr = null;
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         if (token !== cancelToken) throw new Error('Cancelled');
         const key = geminiKeys[(keyOffset + attempt) % geminiKeys.length];
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(key)}`;
+          const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(key);
           const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: {
-                temperature: 0.15,
-                maxOutputTokens: maxOut
-              }
+              generationConfig: { temperature: 0.15, maxOutputTokens: outTokens }
             })
           });
-
           if (!res.ok) {
             const errText = await res.text();
-            throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 100)}`);
+            throw new Error('Gemini HTTP ' + res.status + ': ' + errText.slice(0, 100));
           }
-
           const data = await res.json();
-          return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cand = data && data.candidates && data.candidates[0];
+          const part = cand && cand.content && cand.content.parts && cand.content.parts[0];
+          return (part && part.text) || '';
         } catch (err) {
           lastErr = err;
-          logLine(`Gemini key #${((keyOffset + attempt) % geminiKeys.length) + 1} retry ${attempt + 1}: ${err.message}`);
-          await new Promise(r => setTimeout(r, 650 * (attempt + 1)));
+          logLine('Gemini key #' + (((keyOffset + attempt) % geminiKeys.length) + 1) + ' retry ' + (attempt + 1) + ': ' + err.message);
+          await new Promise(function(r) { setTimeout(r, 650 * (attempt + 1)); });
         }
       }
       throw lastErr || new Error('Gemini request failed');
@@ -1724,68 +1715,57 @@
 
           const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
             method: 'POST',
-            headers: { 'Authorization': `Bearer ${key}` },
+            headers: { Authorization: 'Bearer ' + key },
             body: fd
           });
-
           if (!res.ok) {
             const errText = await res.text();
-            throw new Error(`Groq HTTP ${res.status}: ${errText.slice(0, 100)}`);
+            throw new Error('Groq HTTP ' + res.status + ': ' + errText.slice(0, 100));
           }
-
           const data = await res.json();
           const rawSegs = Array.isArray(data.segments) && data.segments.length > 0
             ? data.segments
             : (data.text && data.text.trim() ? [{ start: 0, end: chunk.endSec - chunk.startSec, text: data.text.trim() }] : []);
 
-          return rawSegs
-            .map(seg => ({
+          return rawSegs.map(function(seg) {
+            return {
               start: chunk.startSec + (Number(seg.start) || 0),
               end: chunk.startSec + (Number(seg.end) || 0),
               origText: String(seg.text || '').trim()
-            }))
-            .filter(seg => seg.origText.length > 0);
+            };
+          }).filter(function(seg) { return seg.origText.length > 0; });
         } catch (err) {
           lastErr = err;
-          logLine(`Chunk #${chunk.index + 1} Groq retry ${attempt + 1}: ${err.message}`);
-          await new Promise(r => setTimeout(r, 650 * (attempt + 1)));
+          logLine('Chunk #' + (chunk.index + 1) + ' Groq retry ' + (attempt + 1) + ': ' + err.message);
+          await new Promise(function(r) { setTimeout(r, 650 * (attempt + 1)); });
         }
       }
       throw lastErr || new Error('Groq transcription failed');
     }
 
-    /* ---------------- Step 2: Auto Glossary Extraction (Low-Token) ---------------- */
+    /* ---------------- Step 2: Auto Glossary Extraction ---------------- */
     async function extractAutoGlossary(allRawSegments, geminiKeys, srcLangLabel, targetLang, modelName, token) {
       const mergedMap = parseManualGlossary();
       if (!allRawSegments || allRawSegments.length === 0 || geminiKeys.length === 0) {
         return mergedMap;
       }
 
-      const sampleLines = allRawSegments
-        .slice(0, 140)
-        .map(s => s.origText)
-        .join(' / ')
-        .slice(0, 4500);
+      const sampleLines = allRawSegments.slice(0, 140).map(function(s) { return s.origText; }).join(' / ').slice(0, 4500);
+      const lockedList = [];
+      mergedMap.forEach(function(m) { lockedList.push(m.src + '=' + m.dst); });
 
-      const lockedList = Array.from(mergedMap.values()).map(m => `${m.src}=${m.dst}`).join(' | ');
       const prompt =
-        `Src: ${srcLangLabel} -> Dst: ${targetLang}
-` +
-        `Extract key character/sect/proper-noun/term mappings from this transcript.
-` +
-        (lockedList ? `Keep exact locked terms: ${lockedList}
-` : '') +
-        `Output max 25 lines as SRC=DST only. No bullets or notes.
-
-${sampleLines}`;
+        'Src: ' + srcLangLabel + ' -> Dst: ' + targetLang + '\n' +
+        'Extract key character/sect/proper-noun/term mappings from this transcript.\n' +
+        (lockedList.length > 0 ? 'Keep exact locked terms: ' + lockedList.join(' | ') + '\n' : '') +
+        'Output max 25 lines as SRC=DST only. No bullets or notes.\n\n' + sampleLines;
 
       try {
         const out = await callGeminiCompact(prompt, geminiKeys, 1, modelName, token, 700);
-        const autoAdded = [];
-        for (const line of out.split(/
-?
-/)) {
-          const clean = line.replace(/^[-*\d.)\s]+/, '').trim();
+        let autoCount = 0;
+        const lines = out.split(/\r?\n/);
+        for (let i = 0; i < lines.length; i++) {
+          const clean = lines[i].replace(/^[-*\d.)\s]+/, '').trim();
           const eq = clean.indexOf('=');
           if (eq <= 0) continue;
           const src = clean.slice(0, eq).trim();
@@ -1793,83 +1773,76 @@ ${sampleLines}`;
           if (!src || !dst) continue;
           const k = src.toLowerCase();
           if (!mergedMap.has(k)) {
-            mergedMap.set(k, { src, dst, locked: false });
-            autoAdded.push(`${src}=${dst}`);
+            mergedMap.set(k, { src: src, dst: dst, locked: false });
+            autoCount++;
           }
         }
-        logLine(`Glossary ready (${mergedMap.size} terms; ${autoAdded.length} auto).`);
+        logLine('Glossary ready (' + mergedMap.size + ' terms; ' + autoCount + ' auto).');
       } catch (err) {
-        logLine(`Auto-glossary skipped (${err.message}); using manual glossary.`);
+        logLine('Auto-glossary skipped (' + err.message + '); using manual glossary.');
       }
       return mergedMap;
     }
 
-    /* ---------------- Step 3: Batch Translation with Sliding Context ---------------- */
+    /* ---------------- Step 3: Batch Translation ---------------- */
     async function translateBatchGemini(batchIndex, segments, glossaryMap, prevContextTail, geminiKeys, srcLangLabel, targetLang, modelName, token) {
       if (!segments || segments.length === 0) return [];
-      const joined = segments.map((s, i) => `[${i}] ${s.origText}`).join('
-');
+      const joined = segments.map(function(s, i) { return '[' + i + '] ' + s.origText; }).join('\n');
       const termLine = buildGlossaryPromptSlice(glossaryMap, joined);
-      const ctxLine = prevContextTail ? `Prev: ${prevContextTail}
-` : '';
+      const ctxLine = prevContextTail ? 'Prev: ' + prevContextTail + '\n' : '';
 
       const prompt =
-        `Src: ${srcLangLabel} -> Translate to natural ${targetLang}. Keep [index] exact. No extra text.
-` +
-        termLine + ctxLine + '
-' + joined;
+        'Src: ' + srcLangLabel + ' -> Translate to natural ' + targetLang + '. Keep [index] exact. No extra text.\n' +
+        termLine + ctxLine + '\n' + joined;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, batchIndex, modelName, token, 2400);
       const parsed = new Map();
-      for (const line of textOut.split(/
-?
-/)) {
-        const m = line.match(/^\[(\d+)\]\s*(.+)$/);
+      const lines = textOut.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const m = lines[i].match(/^\[(\d+)\]\s*(.+)$/);
         if (m) parsed.set(Number(m[1]), m[2].trim());
       }
 
-      return segments.map((seg, i) => ({
-        start: seg.start,
-        end: seg.end,
-        origText: seg.origText,
-        myText: parsed.get(i) || seg.origText
-      }));
+      return segments.map(function(seg, i) {
+        return {
+          start: seg.start,
+          end: seg.end,
+          origText: seg.origText,
+          myText: parsed.get(i) || seg.origText
+        };
+      });
     }
 
-    /* ---------------- Step 4: Final Subtitle Analysis & Consistency Patch ---------------- */
+    /* ---------------- Step 4: Final Subtitle Consistency Check ---------------- */
     async function polishFinalSubtitlesConsistency(subtitles, glossaryMap, geminiKeys, srcLangLabel, targetLang, modelName, token) {
       if (!subtitles || subtitles.length === 0 || geminiKeys.length === 0) return subtitles;
 
-      const updated = subtitles.map(s => ({ ...s }));
-      const glossarySummary = Array.from(glossaryMap.values())
-        .slice(0, 35)
-        .map(m => `${m.src}=${m.dst}`)
-        .join(' | ');
+      const updated = subtitles.map(function(s) {
+        return { start: s.start, end: s.end, origText: s.origText, myText: s.myText };
+      });
+      const glossarySummary = [];
+      glossaryMap.forEach(function(m) {
+        if (glossarySummary.length < 35) glossarySummary.push(m.src + '=' + m.dst);
+      });
 
       for (let startIdx = 0; startIdx < updated.length; startIdx += POLISH_BATCH_SIZE) {
         if (token !== cancelToken) throw new Error('Cancelled');
         const slice = updated.slice(startIdx, startIdx + POLISH_BATCH_SIZE);
-        const packed = slice.map((s, i) => `[${startIdx + i}] ${s.myText}`).join('
-');
+        const packed = slice.map(function(s, i) { return '[' + (startIdx + i) + '] ' + s.myText; }).join('\n');
 
         const prompt =
-          `Src: ${srcLangLabel} -> Review ${targetLang} subtitles for name/term consistency and story continuity.
-` +
-          (glossarySummary ? `Terms: ${glossarySummary}
-` : '') +
-          `Return ONLY lines that need fixing in format [id] fixed_line. If all fine, return NONE.
-
-${packed}`;
+          'Src: ' + srcLangLabel + ' -> Review ' + targetLang + ' subtitles for name/term consistency and story continuity.\n' +
+          (glossarySummary.length > 0 ? 'Terms: ' + glossarySummary.join(' | ') + '\n' : '') +
+          'Return ONLY lines that need fixing in format [id] fixed_line. If all fine, return NONE.\n\n' + packed;
 
         try {
           const out = (await callGeminiCompact(prompt, geminiKeys, startIdx + 1, modelName, token, 2000)).trim();
           if (!out || /^none$/i.test(out)) continue;
 
           let fixCount = 0;
-          for (const line of out.split(/
-?
-/)) {
-            const m = line.match(/^\[(\d+)\]\s*(.+)$/);
+          const lines = out.split(/\r?\n/);
+          for (let i = 0; i < lines.length; i++) {
+            const m = lines[i].match(/^\[(\d+)\]\s*(.+)$/);
             if (!m) continue;
             const globalIdx = Number(m[1]);
             const fixedLine = m[2].trim();
@@ -1879,10 +1852,10 @@ ${packed}`;
             }
           }
           if (fixCount > 0) {
-            logLine(`Consistency patch #${Math.floor(startIdx / POLISH_BATCH_SIZE) + 1}: refined ${fixCount} line(s).`);
+            logLine('Consistency patch #' + (Math.floor(startIdx / POLISH_BATCH_SIZE) + 1) + ': refined ' + fixCount + ' line(s).');
           }
         } catch (err) {
-          logLine(`Consistency pass warning: ${err.message}`);
+          logLine('Consistency pass warning: ' + err.message);
         }
       }
 
@@ -1893,7 +1866,9 @@ ${packed}`;
     async function runMediaPipeline(fileOrBlob, sourceKind) {
       if (!fileOrBlob || isRunning) return;
 
-      const { groqKeys, geminiKeys } = getApiKeys();
+      const keys = getApiKeys();
+      const groqKeys = keys.groqKeys;
+      const geminiKeys = keys.geminiKeys;
       if (groqKeys.length === 0 || geminiKeys.length === 0) {
         setReadyStatus('Missing Groq or Gemini API key (open Menu -> AI Pipeline).', 'err');
         return;
@@ -1909,7 +1884,9 @@ ${packed}`;
       startTimer();
 
       const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 180));
-      const { code: srcLangCode, label: srcLangLabel } = getSourceLanguageConfig();
+      const srcCfg = getSourceLanguageConfig();
+      const srcLangCode = srcCfg.code;
+      const srcLangLabel = srcCfg.label;
       const targetLang = selectedTargetLang;
       const groqModel = getActiveGroqModel();
       const modelName = getActiveGeminiModel();
@@ -1919,11 +1896,10 @@ ${packed}`;
         await extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token);
         if (token !== cancelToken) return;
 
-        // Auto-start video playback once audio chunks are ready
+        // Auto-start video playback once audio/chunk extraction is ready
         triggerAutoPlayVideo(token);
 
-        // Pass 1: Groq STT across chunks
-        setReadyStatus(`Transcribing ${audioChunks.length} chunk(s) via Groq (${srcLangLabel})...`, 'busy');
+        setReadyStatus('Transcribing ' + audioChunks.length + ' chunk(s) via Groq (' + srcLangLabel + ')...', 'busy');
         const sttConcurrency = Math.min(2, Math.max(1, groqKeys.length));
         let sttCursor = 0;
         let sttDone = 0;
@@ -1935,7 +1911,7 @@ ${packed}`;
               ch.status = 'skipped';
               ch.rawSegments = [];
               ch.segments = [];
-              logLine(`Chunk #${ch.index + 1} skipped (silent).`);
+              logLine('Chunk #' + (ch.index + 1) + ' skipped (silent).');
             } else {
               ch.status = 'running';
               ch.errorMsg = '';
@@ -1943,10 +1919,10 @@ ${packed}`;
                 ch.rawSegments = await transcribeChunkGroq(ch, groqKeys, groqModel, srcLangCode, token);
                 ch.status = 'pending';
               } catch (err) {
-                if (token !== cancelToken || err?.message === 'Cancelled') return;
+                if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
                 ch.status = 'error';
                 ch.errorMsg = err.message || String(err);
-                logLine(`Chunk #${ch.index + 1} STT error: ${ch.errorMsg}`);
+                logLine('Chunk #' + (ch.index + 1) + ' STT error: ' + ch.errorMsg);
               }
             }
             sttDone++;
@@ -1959,22 +1935,20 @@ ${packed}`;
         await Promise.all(sttPool);
         if (token !== cancelToken) return;
 
-        // Pass 2: Glossary Extraction (Manual + Auto)
         const allRaw = [];
-        for (const ch of audioChunks) {
-          if (Array.isArray(ch.rawSegments)) allRaw.push(...ch.rawSegments);
+        for (let i = 0; i < audioChunks.length; i++) {
+          if (Array.isArray(audioChunks[i].rawSegments)) allRaw.push.apply(allRaw, audioChunks[i].rawSegments);
         }
         setReadyStatus('Building Glossary & context terms...', 'busy');
         activeGlossaryMap = await extractAutoGlossary(allRaw, geminiKeys, srcLangLabel, targetLang, modelName, token);
         if (token !== cancelToken) return;
         setProgressPct(55);
 
-        // Pass 3: Batch Translation with Sliding Context
         const batches = [];
-        for (const ch of audioChunks) {
+        for (let i = 0; i < audioChunks.length; i++) {
+          const ch = audioChunks[i];
           if (ch.status === 'skipped' || ch.status === 'error') continue;
           ch.status = 'running';
-
           const segs = ch.rawSegments || [];
           for (let s = 0; s < segs.length; s += TRANSLATE_BATCH_SIZE) {
             batches.push({
@@ -1993,25 +1967,25 @@ ${packed}`;
         for (let b = 0; b < batches.length; b++) {
           if (token !== cancelToken) throw new Error('Cancelled');
           const item = batches[b];
-          setReadyStatus(`Translating batch ${b + 1}/${batches.length}...`, 'busy');
+          setReadyStatus('Translating batch ' + (b + 1) + '/' + batches.length + '...', 'busy');
 
           try {
             const translated = await translateBatchGemini(
               b, item.segs, activeGlossaryMap, prevTail, geminiKeys, srcLangLabel, targetLang, modelName, token
             );
-            item.chunk.segments.push(...translated);
+            item.chunk.segments.push.apply(item.chunk.segments, translated);
             if (translated.length > 0) {
-              prevTail = translated.slice(-2).map(x => x.myText).join(' / ').slice(0, 180);
+              prevTail = translated.slice(-2).map(function(x) { return x.myText; }).join(' / ').slice(0, 180);
             }
             if (item.isLastOfChunk && item.chunk.status !== 'error') {
               item.chunk.status = 'done';
               rebuildSubtitlesState();
             }
           } catch (err) {
-            if (token !== cancelToken || err?.message === 'Cancelled') return;
+            if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
             item.chunk.status = 'error';
             item.chunk.errorMsg = err.message || String(err);
-            logLine(`Chunk #${item.chunk.index + 1} translate error: ${item.chunk.errorMsg}`);
+            logLine('Chunk #' + (item.chunk.index + 1) + ' translate error: ' + item.chunk.errorMsg);
           }
           setProgressPct(55 + ((b + 1) / Math.max(1, batches.length)) * 30);
         }
@@ -2019,7 +1993,6 @@ ${packed}`;
         rebuildSubtitlesState();
         if (token !== cancelToken) return;
 
-        // Pass 4: Final Subtitle Analysis & Consistency Check
         if (mergedSubtitles.length > 0) {
           setReadyStatus('Analyzing final subtitles for consistency...', 'busy');
           const polished = await polishFinalSubtitlesConsistency(
@@ -2033,17 +2006,17 @@ ${packed}`;
         setProgressPct(100);
         stopTimer();
         const elapsed = ((performance.now() - startTimeMs) / 1000).toFixed(1);
-        const errs = audioChunks.filter(c => c.status === 'error').length;
+        const errs = audioChunks.filter(function(c) { return c.status === 'error'; }).length;
 
         if (errs > 0) {
-          setReadyStatus(`Finished (${sourceKind}) in ${elapsed}s (${errs} chunk error(s)).`, 'err');
+          setReadyStatus('Finished (' + sourceKind + ') in ' + elapsed + 's (' + errs + ' chunk error(s)).', 'err');
         } else {
-          setReadyStatus(`Completed (${sourceKind}) in ${elapsed}s · ${mergedSubtitles.length} lines.`, 'ok');
+          setReadyStatus('Completed (' + sourceKind + ') in ' + elapsed + 's · ' + mergedSubtitles.length + ' lines.', 'ok');
         }
-        logLine(`Completed in ${elapsed}s.`);
+        logLine('Completed in ' + elapsed + 's.');
       } catch (err) {
         stopTimer();
-        if (token !== cancelToken || err?.message === 'Cancelled') return;
+        if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
         setReadyStatus('Error: ' + (err.message || err), 'err');
         logLine('Pipeline error: ' + (err.message || err));
       } finally {
@@ -2051,7 +2024,7 @@ ${packed}`;
       }
     }
 
-    /* ---------------- Online Link Pipeline (≤25:00 + Cookies) ---------------- */
+    /* ---------------- Online Link Pipeline ---------------- */
     async function runOnlineLinkPipeline(url) {
       const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
       const cookiesVal = document.getElementById('cookiesTextInput').value.trim();
@@ -2071,18 +2044,18 @@ ${packed}`;
           ? await fetch(workerBase, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ url, cookies: cookiesVal })
+              body: JSON.stringify({ url: url, cookies: cookiesVal })
             })
-          : await fetch(`${workerBase}/?url=${encodeURIComponent(url)}`);
+          : await fetch(workerBase + '/?url=' + encodeURIComponent(url));
 
-        if (!res.ok) throw new Error(`Worker HTTP ${res.status}`);
+        if (!res.ok) throw new Error('Worker HTTP ' + res.status);
         const data = await res.json();
         const streamUrl = data.url || data.videoUrl || data.streamUrl || data.downloadUrl || data.mediaUrl;
         if (!streamUrl) throw new Error('No playable stream URL returned.');
 
         const dur = Number(data.duration || data.durationSec || 0);
         if (dur > MAX_STREAM_SECONDS) {
-          throw new Error(`Duration ${formatClock(dur)} exceeds 25:00 stream limit.`);
+          throw new Error('Duration ' + formatClock(dur) + ' exceeds 25:00 stream limit.');
         }
         if (dur > 0) {
           currentMediaDuration = dur;
@@ -2092,16 +2065,16 @@ ${packed}`;
         const player = document.getElementById('mainVideoPlayer');
         player.src = streamUrl;
 
-        const { groqKeys, geminiKeys } = getApiKeys();
-        if (groqKeys.length > 0 && geminiKeys.length > 0) {
+        const keys = getApiKeys();
+        if (keys.groqKeys.length > 0 && keys.geminiKeys.length > 0) {
           setReadyStatus('Downloading stream media for AI pipeline...', 'busy');
           const mediaRes = await fetch(streamUrl);
-          if (!mediaRes.ok) throw new Error(`Stream fetch HTTP ${mediaRes.status}`);
+          if (!mediaRes.ok) throw new Error('Stream fetch HTTP ' + mediaRes.status);
           const blob = await mediaRes.blob();
           blob.name = 'online_video.mp4';
           await runMediaPipeline(blob, 'online');
         } else {
-          player.play().catch(() => {});
+          player.play().catch(function() {});
           stopTimer();
           setReadyStatus('Stream loaded. Add Groq & Gemini keys to auto-translate.', 'ok');
         }
@@ -2117,24 +2090,25 @@ ${packed}`;
     /* ---------------- Subtitles State & Player Overlay Sync ---------------- */
     function rebuildSubtitlesState() {
       const list = [];
-      for (const ch of audioChunks) {
+      for (let i = 0; i < audioChunks.length; i++) {
+        const ch = audioChunks[i];
         if (Array.isArray(ch.segments) && ch.segments.length > 0) {
-          list.push(...ch.segments);
+          list.push.apply(list, ch.segments);
         }
       }
-      list.sort((a, b) => a.start - b.start);
+      list.sort(function(a, b) { return a.start - b.start; });
       mergedSubtitles = list;
       document.getElementById('btnExportSrt').disabled = list.length === 0;
     }
 
-    document.getElementById('mainVideoPlayer').addEventListener('timeupdate', (e) => {
+    document.getElementById('mainVideoPlayer').addEventListener('timeupdate', function(e) {
       const t = e.target.currentTime || 0;
       const overlay = document.getElementById('videoSubOverlay');
       if (mergedSubtitles.length === 0) {
         overlay.classList.remove('visible');
         return;
       }
-      const seg = mergedSubtitles.find(s => t >= s.start && t <= (s.end + 0.35));
+      const seg = mergedSubtitles.find(function(s) { return t >= s.start && t <= (s.end + 0.35); });
       if (seg) {
         document.getElementById('overlayLineMy').textContent = seg.myText;
         document.getElementById('overlayLineOrig').textContent = seg.origText;
@@ -2174,13 +2148,13 @@ ${packed}`;
         setReadyStatus('Extracting full original audio...', 'busy');
         logLine('Extracting full original audio...');
 
-        await new Promise((resolve, reject) => {
-          const onMeta = () => { clean(); resolve(); };
-          const onErr = () => { clean(); reject(new Error('Metadata load error')); };
-          const clean = () => {
+        await new Promise(function(resolve, reject) {
+          const clean = function() {
             vid.removeEventListener('loadedmetadata', onMeta);
             vid.removeEventListener('error', onErr);
           };
+          const onMeta = function() { clean(); resolve(); };
+          const onErr = function() { clean(); reject(new Error('Metadata load error')); };
           vid.addEventListener('loadedmetadata', onMeta, { once: true });
           vid.addEventListener('error', onErr, { once: true });
         });
@@ -2196,39 +2170,39 @@ ${packed}`;
 
         const audioStream = new MediaStream(tracks);
         const candidates = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
-        const chosenMime = candidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+        const chosenMime = candidates.find(function(m) { return MediaRecorder.isTypeSupported(m); }) || '';
         const recorder = chosenMime ? new MediaRecorder(audioStream, { mimeType: chosenMime }) : new MediaRecorder(audioStream);
         const parts = [];
 
-        recorder.ondataavailable = (ev) => {
+        recorder.ondataavailable = function(ev) {
           if (ev.data && ev.data.size > 0) parts.push(ev.data);
         };
 
-        const outBlob = await new Promise((resolve, reject) => {
-          recorder.onerror = () => reject(new Error('MediaRecorder error'));
-          recorder.onstop = () => resolve(new Blob(parts, { type: recorder.mimeType || chosenMime || 'audio/webm' }));
+        const outBlob = await new Promise(function(resolve, reject) {
+          recorder.onerror = function() { reject(new Error('MediaRecorder error')); };
+          recorder.onstop = function() { resolve(new Blob(parts, { type: recorder.mimeType || chosenMime || 'audio/webm' })); };
 
           recorder.start(500);
           vid.currentTime = 0;
           vid.muted = true;
-          vid.play().catch(() => {});
+          vid.play().catch(function() {});
 
           const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 60;
-          const pTimer = setInterval(() => {
+          const pTimer = setInterval(function() {
             if (token !== cancelToken) return;
             setProgressPct(10 + Math.min(85, ((vid.currentTime || 0) / dur) * 85));
           }, 400);
 
-          const sTimer = setTimeout(() => {
+          const sTimer = setTimeout(function() {
             if (recorder.state === 'recording') recorder.stop();
           }, Math.round((dur + 4) * 1000));
 
-          vid.onended = () => {
+          vid.onended = function() {
             clearTimeout(sTimer);
-            setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, 250);
+            setTimeout(function() { if (recorder.state === 'recording') recorder.stop(); }, 250);
           };
 
-          const cPoll = setInterval(() => {
+          const cPoll = setInterval(function() {
             if (token !== cancelToken) {
               clearInterval(cPoll);
               clearInterval(pTimer);
@@ -2238,7 +2212,7 @@ ${packed}`;
             }
           }, 200);
 
-          recorder.addEventListener('stop', () => {
+          recorder.addEventListener('stop', function() {
             clearInterval(cPoll);
             clearInterval(pTimer);
           }, { once: true });
@@ -2246,7 +2220,7 @@ ${packed}`;
 
         if (token !== cancelToken) return;
         const ext = extFromMime(outBlob.type);
-        const outName = `${baseName}_original_full.${ext}`;
+        const outName = baseName + '_original_full.' + ext;
         const dlUrl = URL.createObjectURL(outBlob);
         const a = document.createElement('a');
         a.href = dlUrl;
@@ -2254,12 +2228,12 @@ ${packed}`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(dlUrl), 2000);
+        setTimeout(function() { URL.revokeObjectURL(dlUrl); }, 2000);
 
         setProgressPct(100);
         stopTimer();
-        setReadyStatus(`Saved: ${outName} (${formatBytes(outBlob.size)})`, 'ok');
-        logLine(`Saved full original audio: ${outName}`);
+        setReadyStatus('Saved: ' + outName + ' (' + formatBytes(outBlob.size) + ')', 'ok');
+        logLine('Saved full original audio: ' + outName);
       } catch (err) {
         stopTimer();
         if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
@@ -2274,27 +2248,93 @@ ${packed}`;
 
     function exportSubtitlesSrt() {
       if (mergedSubtitles.length === 0) return;
-      const baseName = (currentMediaFile?.name || 'subtitles').replace(/\.[^/.]+$/, '');
-      const srtText = mergedSubtitles.map((seg, i) =>
-        `${i + 1}
-${formatSrtTime(seg.start)} --> ${formatSrtTime(seg.end)}
-${seg.myText}
-`
-      ).join('
-');
+      const baseName = (currentMediaFile && currentMediaFile.name ? currentMediaFile.name : 'subtitles').replace(/\.[^/.]+$/, '');
+      const srtText = mergedSubtitles.map(function(seg, i) {
+        return (i + 1) + '\n' + formatSrtTime(seg.start) + ' --> ' + formatSrtTime(seg.end) + '\n' + seg.myText + '\n';
+      }).join('\n');
 
       const blob = new Blob([srtText], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${baseName}_translated.srt`;
+      a.download = baseName + '_translated.srt';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
     }
 
-    window.addEventListener('beforeunload', () => {
+    /* ---------------- Event Listeners ---------------- */
+    document.getElementById('menuOpenBtn').addEventListener('click', function() { toggleDrawer(true); });
+    document.getElementById('drawerCloseBtn').addEventListener('click', function() { toggleDrawer(false); });
+    document.getElementById('drawerBackdrop').addEventListener('click', function() { toggleDrawer(false); });
+    document.getElementById('headerProTrigger').addEventListener('click', function(ev) { ev.stopPropagation(); handleProSecretTap(); });
+    document.getElementById('drawerProTrigger').addEventListener('click', function(ev) { ev.stopPropagation(); handleProSecretTap(); });
+
+    document.querySelectorAll('#navDrawer .nav-item').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        switchTab(btn.getAttribute('data-tab'), btn);
+      });
+    });
+
+    document.getElementById('sourceLangBtn').addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      toggleLangPopover('source', ev.currentTarget);
+    });
+    document.getElementById('targetLangBtn').addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      toggleLangPopover('target', ev.currentTarget);
+    });
+
+    document.addEventListener('click', function(ev) {
+      if (!ev.target.closest('.lang-pop-wrap') && !ev.target.closest('.lang-pop-menu')) {
+        closeAllLangPopovers();
+      }
+    });
+
+    document.getElementById('btnAddLink').addEventListener('click', addLinkToQueue);
+    document.getElementById('btnImportTxt').addEventListener('click', function() { document.getElementById('txtLinksInput').click(); });
+    document.getElementById('txtLinksInput').addEventListener('change', importLinksFromTxt);
+    document.getElementById('btnClearLinks').addEventListener('click', clearLinksQueue);
+    document.getElementById('btnClearPlayer').addEventListener('click', clearPlayerAll);
+    document.getElementById('btnAiTranslate').addEventListener('click', handleMainAiTranslate);
+
+    document.getElementById('btnPickLocalVideo').addEventListener('click', function() { document.getElementById('localVideoInput').click(); });
+    document.getElementById('localVideoInput').addEventListener('change', onLocalVideoPicked);
+    document.getElementById('btnPickLocalAudio').addEventListener('click', function() { document.getElementById('localAudioInput').click(); });
+    document.getElementById('localAudioInput').addEventListener('change', onLocalAudioPicked);
+    document.getElementById('btnClearLocalMedia').addEventListener('click', clearLocalMediaOnly);
+
+    document.getElementById('btnSaveFullOrigAudio').addEventListener('click', saveFullOriginalAudioManual);
+    document.getElementById('btnCancelRun').addEventListener('click', cancelActivePipeline);
+    document.getElementById('btnRotatePlayer').addEventListener('click', toggleRotatePlayer);
+    document.getElementById('btnFullViewPlayer').addEventListener('click', toggleFullViewPlayer);
+    document.getElementById('btnExportSrt').addEventListener('click', exportSubtitlesSrt);
+
+    ['subFontSizeInput', 'subDisplayMode', 'myFontFamilySelect', 'subBgColorSelect'].forEach(function(id) {
+      document.getElementById(id).addEventListener('change', function() { applyPlayerPrefs(); saveAllSettings(); });
+    });
+    document.getElementById('subFontColorSelect').addEventListener('change', function() { syncFontColorFromPreset(); applyPlayerPrefs(); saveAllSettings(); });
+    document.getElementById('subFontColorPicker').addEventListener('input', function() { syncFontColorFromPicker(); applyPlayerPrefs(); });
+    document.getElementById('subFontColorPicker').addEventListener('change', saveAllSettings);
+    document.getElementById('subBgOpacityRange').addEventListener('input', applyPlayerPrefs);
+    document.getElementById('subBgOpacityRange').addEventListener('change', saveAllSettings);
+    document.getElementById('subBottomOffsetRange').addEventListener('input', applyPlayerPrefs);
+    document.getElementById('subBottomOffsetRange').addEventListener('change', saveAllSettings);
+    document.getElementById('chkSkipSilence').addEventListener('change', saveAllSettings);
+
+    document.getElementById('groqModelSelect').addEventListener('change', syncCustomModelVisibility);
+    document.getElementById('geminiModelSelect').addEventListener('change', syncCustomModelVisibility);
+    document.getElementById('btnSaveAiSettings').addEventListener('click', saveAllSettings);
+    document.getElementById('btnTestApis').addEventListener('click', testAllConfiguredApis);
+    document.getElementById('btnClearLog').addEventListener('click', function() { document.getElementById('consoleLogBox').textContent = ''; });
+
+    document.getElementById('btnSaveExtractor').addEventListener('click', function() {
+      saveAllSettings();
+      hideWorkerUrlField();
+    });
+
+    window.addEventListener('beforeunload', function() {
       hideWorkerUrlField();
       cleanupChunksAndSubtitles();
       if (currentMediaUrl) {
