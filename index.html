@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+ancel Controls -<!DOCTYPE html>
 <html lang="my">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AkarizTranslator-pro v1.0.0.9</title>
+  <title>AkarizTranslator-pro v1.0.0.10</title>
   <style>
     :root {
       --bg: #080b10;
@@ -431,14 +431,14 @@
       position: absolute;
       top: 9px;
       right: 9px;
-      z-index: 130;
+      z-index: 160;
       display: flex;
       gap: 6px;
     }
     .overlay-chip-btn {
-      background: rgba(15, 20, 29, 0.85);
+      background: rgba(15, 20, 29, 0.88);
       color: #f1f5f9;
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.24);
       border-radius: 7px;
       padding: 5px 10px;
       font-size: 11px;
@@ -452,6 +452,8 @@
       object-fit: contain;
       display: block;
       background: transparent;
+      position: relative;
+      z-index: 1;
     }
     video#mainVideoPlayer::-webkit-media-controls-fullscreen-button {
       display: none !important;
@@ -467,13 +469,13 @@
       object-fit: contain;
     }
 
-    /* Subtitle Overlay inside Player */
+    /* Subtitle Overlay inside Player - Always above video & native controls */
     .sub-overlay {
       position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 42px;
-      z-index: 15;
+      left: 10px;
+      right: 10px;
+      bottom: 58px;
+      z-index: 150;
       pointer-events: none;
       display: none;
       flex-direction: column;
@@ -483,21 +485,23 @@
     }
     .sub-overlay.visible { display: flex; }
     .sub-my {
-      background: rgba(0, 0, 0, 0.84);
+      background: rgba(0, 0, 0, 0.85);
       color: #ffffff;
       padding: 4px 10px;
       border-radius: 6px;
       font-size: 14px;
       font-weight: 700;
       max-width: 94%;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
     }
     .sub-orig {
-      background: rgba(0, 0, 0, 0.68);
+      background: rgba(0, 0, 0, 0.72);
       color: #cbd5e1;
       padding: 2px 8px;
       border-radius: 5px;
       font-size: 11px;
       max-width: 92%;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
     }
     .sub-orig.hidden { display: none; }
 
@@ -579,7 +583,7 @@
       <button type="button" id="menuOpenBtn" class="menu-btn" aria-label="Menu">&#9776;</button>
       <div class="brand-title">AkarizTranslator-<span id="headerProTrigger" class="pro-secret-trigger">pro</span></div>
     </div>
-    <div class="ver-badge">1.0.0.9</div>
+    <div class="ver-badge">1.0.0.10</div>
   </header>
 
   <!-- Sidebar Drawer -->
@@ -749,8 +753,8 @@
         <div class="field-group">
           <label for="subBottomOffsetRange">Vertical Position / Bottom Offset</label>
           <div class="range-wrap">
-            <input id="subBottomOffsetRange" type="range" min="10" max="150" step="2" value="42" />
-            <span id="subBottomOffsetLabel" class="range-val">42px</span>
+            <input id="subBottomOffsetRange" type="range" min="10" max="150" step="2" value="58" />
+            <span id="subBottomOffsetLabel" class="range-val">58px</span>
           </div>
         </div>
 
@@ -861,8 +865,9 @@
     const MAX_RETRIES = 2;
     const MAX_QUEUE_LINKS = 10;
     const MAX_STREAM_SECONDS = 1500;
-    const TRANSLATE_BATCH_SIZE = 14;
-    const POLISH_BATCH_SIZE = 35;
+    const MAX_STREAM_BYTES = 250 * 1024 * 1024;
+    const TRANSLATE_BATCH_SIZE = 12;
+    const POLISH_BATCH_SIZE = 30;
     const MIN_SUB_DURATION_SEC = 1.15;
     const PRO_TAP_WINDOW_MS = 2500;
     const PRO_TAP_REQUIRED = 5;
@@ -870,13 +875,13 @@
     const ROTATE_CYCLE = [0, 90, -90];
 
     const SOURCE_LANG_OPTIONS = [
-      { code: 'auto', label: 'Auto Detect', chip: 'Src: Auto Detect' },
-      { code: 'zh', label: 'Chinese', chip: 'Src: Chinese' },
-      { code: 'ja', label: 'Japanese', chip: 'Src: Japanese' },
-      { code: 'ko', label: 'Korean', chip: 'Src: Korean' },
-      { code: 'th', label: 'Thai', chip: 'Src: Thai' },
-      { code: 'en', label: 'English', chip: 'Src: English' },
-      { code: 'my', label: 'Burmese', chip: 'Src: Burmese' }
+      { code: 'auto', label: 'Auto Detect', chip: 'Src: Auto Detect', whisperPrompt: 'Dialogue speech, clear spoken words.' },
+      { code: 'zh', label: 'Chinese', chip: 'Src: Chinese', whisperPrompt: '普通话对话，国漫影视配音台词，人物姓名，宗门，修仙，眼眸，力量，交手。' },
+      { code: 'ja', label: 'Japanese', chip: 'Src: Japanese', whisperPrompt: 'アニメやドラマの自然な会話、台詞、人名、技名。' },
+      { code: 'ko', label: 'Korean', chip: 'Src: Korean', whisperPrompt: '드라마 및 애니메이션 대사, 자연스러운 구어체 대화, 인물 이름.' },
+      { code: 'th', label: 'Thai', chip: 'Src: Thai', whisperPrompt: 'บทสนทนาในละครและอนิเมะ คำพูดภาษาไทยที่เป็นธรรมชาติ ชื่อตัวละคร.' },
+      { code: 'en', label: 'English', chip: 'Src: English', whisperPrompt: 'Natural spoken dialogue, character names, story scenes.' },
+      { code: 'my', label: 'Burmese', chip: 'Src: Burmese', whisperPrompt: 'စကားပြောဇာတ်လမ်း dialogue၊ ဇာတ်ကောင်အမည်များ၊ သဘာဝကျသော စကားလုံးများ။' }
     ];
 
     const TARGET_LANG_OPTIONS = [
@@ -1075,7 +1080,7 @@
 
     function getSourceLanguageConfig() {
       const found = SOURCE_LANG_OPTIONS.find(function(o) { return o.code === selectedSourceLang; }) || SOURCE_LANG_OPTIONS[0];
-      return { code: found.code, label: found.label };
+      return { code: found.code, label: found.label, whisperPrompt: found.whisperPrompt };
     }
 
     function syncCustomModelVisibility() {
@@ -1149,6 +1154,7 @@
       if (player && player.src) {
         player.currentTime = 0;
         player.play().catch(function() {});
+        refreshSubtitleAtCurrentTime();
       }
     }
 
@@ -1176,7 +1182,7 @@
       const fontFamily = document.getElementById('myFontFamilySelect').value || "system-ui, -apple-system, 'Noto Sans Myanmar', sans-serif";
       const bgRgb = document.getElementById('subBgColorSelect').value || '0, 0, 0';
       const opacityPct = Math.max(0, Math.min(100, Number(document.getElementById('subBgOpacityRange').value) ?? 85));
-      const bottomPx = Math.max(10, Math.min(150, Number(document.getElementById('subBottomOffsetRange').value) ?? 42));
+      const bottomPx = Math.max(10, Math.min(150, Number(document.getElementById('subBottomOffsetRange').value) ?? 58));
 
       const alpha = (opacityPct / 100).toFixed(2);
       const bgCss = 'rgba(' + bgRgb + ', ' + alpha + ')';
@@ -1197,6 +1203,7 @@
 
       document.getElementById('subBgOpacityLabel').textContent = opacityPct + '%';
       document.getElementById('subBottomOffsetLabel').textContent = bottomPx + 'px';
+      refreshSubtitleAtCurrentTime();
     }
 
     function setSelectValueOrCustom(selectId, customInputId, savedVal) {
@@ -1215,6 +1222,7 @@
       hideWorkerUrlField();
       try {
         const d = JSON.parse(
+          localStorage.getItem('akariz_v10010_settings') ||
           localStorage.getItem('akariz_v1009_settings') ||
           localStorage.getItem('akariz_v1008_settings') ||
           '{}'
@@ -1272,12 +1280,12 @@
         myFontFamily: document.getElementById('myFontFamilySelect').value,
         subBgColor: document.getElementById('subBgColorSelect').value,
         subBgOpacity: Number(document.getElementById('subBgOpacityRange').value) ?? 85,
-        subBottomOffset: Number(document.getElementById('subBottomOffsetRange').value) ?? 42,
+        subBottomOffset: Number(document.getElementById('subBottomOffsetRange').value) ?? 58,
         skipSilence: document.getElementById('chkSkipSilence').checked,
         workerUrl: document.getElementById('workerEndpointInput').value.trim(),
         cookiesText: document.getElementById('cookiesTextInput').value
       };
-      localStorage.setItem('akariz_v1009_settings', JSON.stringify(payload));
+      localStorage.setItem('akariz_v10010_settings', JSON.stringify(payload));
       applyPlayerPrefs();
       setReadyStatus('Settings saved.', 'ok');
       logLine('Saved settings (Groq: ' + payload.groqModel + ', Gemini: ' + payload.geminiModel + ').');
@@ -1382,18 +1390,18 @@
       const hay = String(linesText || '').toLowerCase();
       const hits = [];
       glossaryMap.forEach(function(item) {
-        if (hits.length >= 35) return;
+        if (hits.length >= 40) return;
         if (hay.includes(item.src.toLowerCase()) || hay.includes(item.dst.toLowerCase())) {
           hits.push(item.src + '=' + item.dst);
         }
       });
       if (hits.length === 0) {
         glossaryMap.forEach(function(item) {
-          if (hits.length >= 20) return;
+          if (hits.length >= 25) return;
           hits.push(item.src + '=' + item.dst);
         });
       }
-      return hits.length > 0 ? 'Terms: ' + hits.join(' | ') + '\n' : '';
+      return hits.length > 0 ? 'Mandatory Terms (use exact mapping): ' + hits.join(' | ') + '\n' : '';
     }
 
     /* ---------------- Link Queue Controls ---------------- */
@@ -1507,6 +1515,7 @@
         rotBtn.textContent = deg === 0 ? 'Rotate' : 'Rotate (' + deg + '°)';
       }
       syncPlayerStageDimensions();
+      refreshSubtitleAtCurrentTime();
     }
 
     function syncPlayerStageDimensions() {
@@ -1556,25 +1565,30 @@
           Promise.resolve(reqFs.call(frame))
             .then(function() {
               syncPlayerStageDimensions();
+              refreshSubtitleAtCurrentTime();
             })
             .catch(function() {
               frame.classList.add('pseudo-fullscreen');
               syncPlayerStageDimensions();
+              refreshSubtitleAtCurrentTime();
             });
         } else {
           frame.classList.add('pseudo-fullscreen');
           syncPlayerStageDimensions();
+          refreshSubtitleAtCurrentTime();
         }
       } else {
         if (isPseudoFs) {
           frame.classList.remove('pseudo-fullscreen');
           syncPlayerStageDimensions();
+          refreshSubtitleAtCurrentTime();
         }
         const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
         if (isNativeFs && exitFs) {
           Promise.resolve(exitFs.call(document))
             .then(function() {
               syncPlayerStageDimensions();
+              refreshSubtitleAtCurrentTime();
             })
             .catch(function() {});
         }
@@ -1854,7 +1868,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.15, maxOutputTokens: outTokens }
+              generationConfig: { temperature: 0.1, maxOutputTokens: outTokens }
             })
           });
           if (!res.ok) {
@@ -1874,9 +1888,21 @@
       throw lastErr || new Error('Gemini request failed');
     }
 
-    /* ---------------- Groq STT (#1 & #2) ---------------- */
-    async function transcribeChunkGroq(chunk, groqKeys, groqModel, srcLangCode, token) {
+    /* ---------------- Groq STT (#1 & #2) with Context Prompt ---------------- */
+    async function transcribeChunkGroq(chunk, groqKeys, groqModel, srcLangCfg, glossaryMap, token) {
       let lastErr = null;
+      const glossaryTerms = [];
+      if (glossaryMap && glossaryMap.size > 0) {
+        glossaryMap.forEach(function(item) {
+          if (glossaryTerms.length < 15) glossaryTerms.push(item.src);
+        });
+      }
+      const promptParts = [srcLangCfg.whisperPrompt || ''];
+      if (glossaryTerms.length > 0) {
+        promptParts.push(glossaryTerms.join('，'));
+      }
+      const whisperPrompt = promptParts.filter(Boolean).join(' ');
+
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         if (token !== cancelToken) throw new Error('Cancelled');
         const key = groqKeys[(chunk.index + attempt) % groqKeys.length];
@@ -1884,9 +1910,13 @@
           const fd = new FormData();
           fd.append('file', chunk.blob, chunk.name);
           fd.append('model', groqModel);
-          if (srcLangCode && srcLangCode !== 'auto') {
-            fd.append('language', srcLangCode);
+          if (srcLangCfg.code && srcLangCfg.code !== 'auto') {
+            fd.append('language', srcLangCfg.code);
           }
+          if (whisperPrompt) {
+            fd.append('prompt', whisperPrompt);
+          }
+          fd.append('temperature', '0');
           fd.append('response_format', 'verbose_json');
           fd.append('timestamp_granularities[]', 'segment');
 
@@ -1935,9 +1965,9 @@
 
       const prompt =
         'Src: ' + srcLangLabel + ' -> Dst: ' + targetLang + '\n' +
-        'Extract key character/sect/proper-noun/term mappings from this transcript.\n' +
+        'Extract actual character names, sect/place names, and key story terms strictly present in the transcript.\n' +
         (lockedList.length > 0 ? 'Keep exact locked terms: ' + lockedList.join(' | ') + '\n' : '') +
-        'Output max 25 lines as SRC=DST only. No bullets or notes.\n\n' + sampleLines;
+        'Output max 25 lines as SRC=DST only. Do not invent terms not in the lines.\n\n' + sampleLines;
 
       try {
         const out = await callGeminiCompact(prompt, geminiKeys, 1, modelName, token, 700);
@@ -1963,7 +1993,7 @@
       return mergedMap;
     }
 
-    /* ---------------- Clean Line Enforcement & Untranslated Residual Check ---------------- */
+    /* ---------------- Clean Line Enforcement & Anti-Fabrication / Residual Check ---------------- */
     function sanitizeTranslatedLine(rawLine, origText, targetLang) {
       let line = String(rawLine || '').trim();
       if (!line) return '';
@@ -1983,6 +2013,9 @@
       if (isBurmese && origHasCjk && hasCjk && !hasMyanmar) {
         return '';
       }
+      if (isBurmese && /ကျေးဇူးပြုပြီး\s*အကြမ်းဖျင်း\s*နားလည်ပေးပါ/.test(line)) {
+        return '';
+      }
       return line;
     }
 
@@ -1991,11 +2024,14 @@
       if (!segments || segments.length === 0) return [];
       const joined = segments.map(function(s, i) { return '[' + i + '] ' + s.origText; }).join('\n');
       const termLine = buildGlossaryPromptSlice(glossaryMap, joined);
-      const ctxLine = prevContextTail ? 'Prev: ' + prevContextTail + '\n' : '';
+      const ctxLine = prevContextTail ? 'Prev line context: ' + prevContextTail + '\n' : '';
 
       const prompt =
-        'Src: ' + srcLangLabel + ' -> Translate every line completely into natural ' + targetLang + '.\n' +
-        'Rules: Keep [index] exact. Output ONLY the translated text in ' + targetLang + ' (no source text, no -> arrows, no notes).\n' +
+        'Src: ' + srcLangLabel + ' -> Translate every line faithfully into natural ' + targetLang + '.\n' +
+        'Strict Rules:\n' +
+        '1. Keep [index] exact and translate ONLY what is spoken in each line.\n' +
+        '2. Never invent, guess, or add filler/apology phrases not in the source line.\n' +
+        '3. Output ONLY the translated text in ' + targetLang + ' (no source text, no -> arrows, no notes).\n' +
         termLine + ctxLine + '\n' + joined;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, batchIndex, modelName, token, 2400);
@@ -2028,7 +2064,7 @@
           return '[' + idx + '] ' + segments[idx].origText;
         }).join('\n');
         const retryPrompt =
-          'Translate each line completely into natural ' + targetLang + '. Keep [index] exact. Output ONLY translated ' + targetLang + ' text.\n' +
+          'Translate each line faithfully into natural ' + targetLang + '. Keep [index] exact. Output ONLY translated ' + targetLang + ' text without inventing extra words.\n' +
           termLine + '\n' + retryLines;
         try {
           const retryOut = await callGeminiCompact(retryPrompt, geminiKeys, batchIndex + 1, modelName, token, 1200);
@@ -2070,15 +2106,18 @@
       for (let startIdx = 0; startIdx < updated.length; startIdx += POLISH_BATCH_SIZE) {
         if (token !== cancelToken) throw new Error('Cancelled');
         const slice = updated.slice(startIdx, startIdx + POLISH_BATCH_SIZE);
-        const packed = slice.map(function(s, i) { return '[' + (startIdx + i) + '] ' + s.myText; }).join('\n');
+        const packed = slice.map(function(s, i) {
+          return '[' + (startIdx + i) + '] SRC: ' + s.origText + ' || DST: ' + s.myText;
+        }).join('\n');
 
         const prompt =
-          'Src: ' + srcLangLabel + ' -> Review ' + targetLang + ' subtitles for name/term consistency, story continuity, and any leftover untranslated words or -> arrows.\n' +
+          'Src: ' + srcLangLabel + ' -> Compare each SRC with DST in ' + targetLang + '.\n' +
+          'Fix ONLY lines where DST diverges from SRC meaning, violates glossary terms, or has leftover untranslated text / -> arrows.\n' +
           (glossarySummary.length > 0 ? 'Terms: ' + glossarySummary.join(' | ') + '\n' : '') +
-          'Return ONLY lines that need fixing in format [id] fixed_line. If all fine, return NONE.\n\n' + packed;
+          'Return ONLY fixed lines in format [id] corrected_dst_line. If all fine, return NONE.\n\n' + packed;
 
         try {
-          const out = (await callGeminiCompact(prompt, geminiKeys, startIdx + 1, modelName, token, 2000)).trim();
+          const out = (await callGeminiCompact(prompt, geminiKeys, startIdx + 1, modelName, token, 2200)).trim();
           if (!out || /^none$/i.test(out)) continue;
 
           let fixCount = 0;
@@ -2164,7 +2203,6 @@
 
       const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 180));
       const srcCfg = getSourceLanguageConfig();
-      const srcLangCode = srcCfg.code;
       const srcLangLabel = srcCfg.label;
       const targetLang = selectedTargetLang;
       const groqModel = getActiveGroqModel();
@@ -2192,7 +2230,7 @@
               ch.status = 'running';
               ch.errorMsg = '';
               try {
-                ch.rawSegments = await transcribeChunkGroq(ch, groqKeys, groqModel, srcLangCode, token);
+                ch.rawSegments = await transcribeChunkGroq(ch, groqKeys, groqModel, srcCfg, activeGlossaryMap, token);
                 ch.status = 'pending';
               } catch (err) {
                 if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
@@ -2289,6 +2327,7 @@
           setReadyStatus('Completed (' + sourceKind + ') in ' + elapsed + 's · ' + mergedSubtitles.length + ' lines.', 'ok');
         }
         logLine('Completed in ' + elapsed + 's.');
+        refreshSubtitleAtCurrentTime();
 
         if (sourceKind === 'local') {
           triggerAutoPlayVideo(token);
@@ -2303,7 +2342,58 @@
       }
     }
 
-    /* ---------------- Online Link Pipeline ---------------- */
+    /* ---------------- Online Link Pipeline (Memory-Guarded Stream Fetch) ---------------- */
+    async function fetchStreamBlobWithLimit(streamUrl, token) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(function() { controller.abort(); }, 45000);
+      try {
+        const res = await fetch(streamUrl, { signal: controller.signal });
+        if (!res.ok) throw new Error('Stream fetch HTTP ' + res.status);
+
+        const contentLen = Number(res.headers.get('content-length') || 0);
+        if (contentLen > MAX_STREAM_BYTES) {
+          throw new Error('Stream exceeds 250MB limit (' + formatBytes(contentLen) + ').');
+        }
+
+        if (!res.body || typeof res.body.getReader !== 'function') {
+          const b = await res.blob();
+          if (b.size > MAX_STREAM_BYTES) {
+            throw new Error('Stream exceeds 250MB limit (' + formatBytes(b.size) + ').');
+          }
+          return b;
+        }
+
+        const reader = res.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while (true) {
+          if (token !== cancelToken) {
+            try { reader.cancel(); } catch (e) {}
+            throw new Error('Cancelled');
+          }
+          const step = await reader.read();
+          if (step.done) break;
+          received += step.value.byteLength;
+          if (received > MAX_STREAM_BYTES) {
+            try { reader.cancel(); } catch (e) {}
+            throw new Error('Stream exceeds 250MB limit.');
+          }
+          chunks.push(step.value);
+          setProgressPct(6 + Math.min(8, (received / MAX_STREAM_BYTES) * 8));
+        }
+
+        const mime = res.headers.get('content-type') || 'video/mp4';
+        return new Blob(chunks, { type: mime });
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('Stream download timed out (45s). Try downloading locally.');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
     async function runOnlineLinkPipeline(url) {
       const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
       const cookiesVal = document.getElementById('cookiesTextInput').value.trim();
@@ -2311,6 +2401,9 @@
         setReadyStatus('Worker URL not configured.', 'err');
         return;
       }
+
+      cancelToken += 1;
+      const token = cancelToken;
 
       setBusyState(true);
       setProgressPct(5);
@@ -2328,6 +2421,7 @@
           : await fetch(workerBase + '/?url=' + encodeURIComponent(url));
 
         if (!res.ok) throw new Error('Worker HTTP ' + res.status);
+        if (token !== cancelToken) return;
         const data = await res.json();
         const streamUrl = data.url || data.videoUrl || data.streamUrl || data.downloadUrl || data.mediaUrl;
         if (!streamUrl) throw new Error('No playable stream URL returned.');
@@ -2346,11 +2440,12 @@
 
         const keys = getApiKeys();
         if (keys.groqKeys.length > 0 && keys.geminiKeys.length > 0) {
-          setReadyStatus('Downloading stream media for AI pipeline...', 'busy');
-          const mediaRes = await fetch(streamUrl);
-          if (!mediaRes.ok) throw new Error('Stream fetch HTTP ' + mediaRes.status);
-          const blob = await mediaRes.blob();
+          setReadyStatus('Buffering stream media for AI pipeline...', 'busy');
+          const blob = await fetchStreamBlobWithLimit(streamUrl, token);
+          if (token !== cancelToken) return;
           blob.name = 'online_video.mp4';
+          logLine('Stream buffered (' + formatBytes(blob.size) + '). Starting AI pipeline...');
+          setBusyState(false);
           await runMediaPipeline(blob, 'online');
         } else {
           player.play().catch(function() {});
@@ -2359,10 +2454,11 @@
         }
       } catch (err) {
         stopTimer();
+        if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
         setReadyStatus('Link error: ' + (err.message || err), 'err');
         logLine('Link error: ' + (err.message || err));
       } finally {
-        setBusyState(false);
+        if (token === cancelToken && isRunning) setBusyState(false);
       }
     }
 
@@ -2377,12 +2473,15 @@
       }
       mergedSubtitles = polishSubtitleTimings(list);
       document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+      refreshSubtitleAtCurrentTime();
     }
 
-    document.getElementById('mainVideoPlayer').addEventListener('timeupdate', function(e) {
-      const t = e.target.currentTime || 0;
+    function refreshSubtitleAtCurrentTime() {
+      const player = document.getElementById('mainVideoPlayer');
+      const t = player ? (player.currentTime || 0) : 0;
       const overlay = document.getElementById('videoSubOverlay');
-      if (mergedSubtitles.length === 0) {
+      if (!overlay) return;
+      if (!Array.isArray(mergedSubtitles) || mergedSubtitles.length === 0) {
         overlay.classList.remove('visible');
         return;
       }
@@ -2394,7 +2493,12 @@
       } else {
         overlay.classList.remove('visible');
       }
-    });
+    }
+
+    const mainVideoEl = document.getElementById('mainVideoPlayer');
+    mainVideoEl.addEventListener('timeupdate', refreshSubtitleAtCurrentTime);
+    mainVideoEl.addEventListener('seeked', refreshSubtitleAtCurrentTime);
+    mainVideoEl.addEventListener('play', refreshSubtitleAtCurrentTime);
 
     /* ---------------- Full Original Audio & Export .SRT ---------------- */
     function extFromMime(mime) {
@@ -2590,7 +2694,10 @@
     document.getElementById('btnExportSrt').addEventListener('click', exportSubtitlesSrt);
     document.addEventListener('fullscreenchange', onFullscreenChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenChange);
-    window.addEventListener('resize', syncPlayerStageDimensions);
+    window.addEventListener('resize', function() {
+      syncPlayerStageDimensions();
+      refreshSubtitleAtCurrentTime();
+    });
 
     ['subFontSizeInput', 'subDisplayMode', 'myFontFamilySelect', 'subBgColorSelect'].forEach(function(id) {
       document.getElementById(id).addEventListener('change', function() { applyPlayerPrefs(); saveAllSettings(); });
