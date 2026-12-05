@@ -55,16 +55,7 @@
       cursor: pointer;
     }
     .brand-title { font-size: 16px; font-weight: 700; color: #f8fafc; letter-spacing: -0.2px; }
-    .secret-pro-trigger {
-      color: #facc15;
-      cursor: pointer;
-      user-select: none;
-      padding: 0 2px;
-      border-radius: 4px;
-    }
-    .secret-pro-trigger.unlocked {
-      text-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
-    }
+    .brand-title span { color: #facc15; }
     .ver-badge {
       font-size: 11px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -119,12 +110,6 @@
       border-color: rgba(34, 211, 238, 0.35);
       color: #f8fafc;
     }
-    .nav-item.secret-hidden {
-      display: none;
-    }
-    .nav-item.secret-hidden.revealed {
-      display: block;
-    }
 
     /* Main Container */
     .main-wrap {
@@ -142,7 +127,7 @@
       padding-left: 2px;
     }
 
-    /* Recommendation Notice */
+    /* Recommendation Banner */
     .advice-banner {
       background: rgba(20, 184, 166, 0.09);
       border: 1px solid rgba(34, 211, 238, 0.28);
@@ -161,6 +146,13 @@
       border-radius: 14px;
       padding: 12px;
     }
+    .card-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title { font-size: 12.5px; font-weight: 700; }
     .queue-meta {
       font-size: 11.5px;
       color: var(--muted);
@@ -173,6 +165,10 @@
       gap: 7px;
       align-items: center;
     }
+    .btn-row-tight { gap: 4px; }
+    .btn-row-spaced { margin-top: 8px; }
+    .btn-row-top { margin-top: 4px; }
+
     button.pill-btn {
       background: #172030;
       color: #e2e8f0;
@@ -185,6 +181,12 @@
     }
     button.pill-btn:active { transform: scale(0.98); }
     button.pill-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.btn-sm { padding: 6px 10px; font-size: 11px; }
+    button.btn-xs { padding: 5px 9px; font-size: 11px; }
+    button.btn-mini { padding: 3px 7px; font-size: 10.5px; }
+    button.btn-retry { padding: 3px 7px; font-size: 10px; }
+    button.btn-log-clear { padding: 3px 8px; font-size: 11px; }
+
     button.btn-translate {
       background: rgba(20, 184, 166, 0.18);
       border-color: rgba(34, 211, 238, 0.4);
@@ -192,6 +194,9 @@
       padding: 9px 14px;
       font-weight: 700;
     }
+    button.btn-translate.btn-sm { padding: 6px 10px; font-size: 11px; }
+    button.btn-translate.btn-mini { padding: 3px 7px; font-size: 10.5px; }
+
     button.btn-local-active {
       background: rgba(59, 130, 246, 0.2);
       border-color: rgba(96, 165, 250, 0.45);
@@ -207,13 +212,6 @@
       border-color: rgba(245, 158, 11, 0.38);
       color: #fde68a;
     }
-    button.btn-test {
-      background: rgba(59, 130, 246, 0.15);
-      border-color: rgba(96, 165, 250, 0.35);
-      color: #bfdbfe;
-      padding: 6px 10px;
-      font-size: 11px;
-    }
 
     .link-translate-row {
       display: grid;
@@ -222,7 +220,7 @@
       margin-top: 9px;
       align-items: center;
     }
-    .dark-input, .dark-select, .dark-textarea {
+    .dark-input, .dark-select {
       width: 100%;
       background: #0b0f17;
       color: #e2e8f0;
@@ -232,7 +230,7 @@
       font-size: 12.5px;
       font-family: inherit;
     }
-    .dark-input:focus, .dark-select:focus, .dark-textarea:focus { outline: none; border-color: var(--cyan); }
+    .dark-input:focus, .dark-select:focus { outline: none; border-color: var(--cyan); }
 
     .media-action-row {
       display: flex;
@@ -251,6 +249,8 @@
       font-size: 12px;
       font-weight: 600;
     }
+    .media-badge { font-size: 11px; color: var(--muted); }
+    .hidden-input { display: none; }
 
     /* Queue Chips */
     .queue-chips {
@@ -331,14 +331,15 @@
       bottom: 42px;
       z-index: 12;
       pointer-events: none;
-      display: flex;
+      display: none;
       flex-direction: column;
       align-items: center;
       gap: 3px;
       text-align: center;
     }
+    .sub-overlay.visible { display: flex; }
     .sub-my {
-      background: rgba(0, 0, 0, 0.86);
+      background: rgba(0, 0, 0, 0.84);
       color: #ffffff;
       padding: 4px 10px;
       border-radius: 6px;
@@ -347,15 +348,16 @@
       max-width: 94%;
     }
     .sub-orig {
-      background: rgba(0, 0, 0, 0.70);
+      background: rgba(0, 0, 0, 0.68);
       color: #cbd5e1;
       padding: 2px 8px;
       border-radius: 5px;
       font-size: 11px;
       max-width: 92%;
     }
+    .sub-orig.hidden { display: none; }
 
-    /* Status & Process Line */
+    /* Status Line */
     .ready-bar {
       display: flex;
       align-items: center;
@@ -365,7 +367,8 @@
       font-size: 12px;
       color: var(--muted);
     }
-    .ready-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .ready-left { display: flex; align-items: center; gap: 7px; }
+    .elapsed-text { font-size: 11px; }
     .dot {
       width: 7px; height: 7px; border-radius: 50%;
       background: var(--green);
@@ -375,7 +378,7 @@
     .dot.err { background: var(--red); }
 
     .mini-progress {
-      height: 6px;
+      height: 5px;
       background: var(--surface);
       border-radius: 999px;
       overflow: hidden;
@@ -388,48 +391,53 @@
       transition: width 0.2s ease;
     }
 
-    /* Export .SRT bar under Player */
-    .srt-export-bar {
+    .chunk-preview {
+      width: 100%;
+      height: 32px;
+      margin-top: 8px;
+      display: none;
+    }
+    .chunk-preview.visible { display: block; }
+
+    .chunk-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+    .chunk-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: var(--surface);
+      background: #0b0f17;
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 8px 12px;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11px;
     }
-    .srt-meta-text {
-      font-size: 11.5px;
-      color: var(--muted);
+    .chunk-err { color: var(--red); font-size: 10px; margin-top: 2px; }
+    .badge {
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: 4px;
     }
+    .badge.pending { background: rgba(148,163,184,0.16); color: #cbd5e1; }
+    .badge.running { background: rgba(59,130,246,0.22); color: #93c5fd; }
+    .badge.done { background: rgba(16,185,129,0.22); color: #6ee7b7; }
+    .badge.skipped { background: rgba(168,85,247,0.2); color: #e9d5ff; }
+    .badge.error { background: rgba(239,68,68,0.22); color: #fecaca; }
 
-    /* Hidden Section & Tab Views */
+    /* Tab Views */
     .tab-view { display: none; flex-direction: column; gap: 10px; }
     .tab-view.active { display: flex; }
-    .secret-locked-view { display: none !important; }
 
     .field-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; }
-    .field-label-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 2px;
-    }
-    .field-label-row label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
-    .key-status-pill {
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 1px 7px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.14);
-      color: var(--muted);
-    }
-    .key-status-pill.ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
-    .key-status-pill.err { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
-    .key-status-pill.busy { background: rgba(245, 158, 11, 0.18); color: #fde68a; }
-
+    .field-group label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
 
@@ -439,6 +447,12 @@
       border-radius: 8px; padding: 6px 9px; font-size: 11.5px; cursor: pointer;
     }
 
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
     .log-area {
       background: #06080c;
       border: 1px solid var(--line);
@@ -447,19 +461,9 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 10.5px;
       color: var(--muted);
-      max-height: 150px;
+      max-height: 140px;
       overflow-y: auto;
       white-space: pre-wrap;
-    }
-
-    .auto-chunk-info {
-      background: #0b0f17;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 9px 11px;
-      font-size: 11.5px;
-      color: #cbd5e1;
-      margin-bottom: 9px;
     }
   </style>
 </head>
@@ -468,9 +472,7 @@
   <header class="app-header">
     <div class="header-left">
       <button type="button" class="menu-btn" onclick="toggleDrawer(true)" aria-label="Menu">&#9776;</button>
-      <div class="brand-title">
-        AkarizTranslator-<span id="secretProBtn" class="secret-pro-trigger" onclick="handleSecretProTap()" title="5 taps within 2.5s">pro</span>
-      </div>
+      <div class="brand-title">AkarizTranslator-<span>pro</span></div>
     </div>
     <div class="ver-badge">1.0.0.8</div>
   </header>
@@ -479,13 +481,13 @@
   <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
   <aside id="navDrawer" class="nav-drawer">
     <div class="drawer-top">
-      <div class="brand-title">AkarizTranslator-<span style="color:#facc15;">pro</span></div>
+      <div class="brand-title">AkarizTranslator-<span>pro</span></div>
       <button type="button" class="drawer-close" onclick="toggleDrawer(false)">&#10005;</button>
     </div>
     <button type="button" class="nav-item active" data-tab="player" onclick="switchTab('player', this)">Player</button>
     <button type="button" class="nav-item" data-tab="playerSetting" onclick="switchTab('playerSetting', this)">Player Setting</button>
     <button type="button" class="nav-item" data-tab="aiPipeline" onclick="switchTab('aiPipeline', this)">AI Pipeline</button>
-    <button type="button" class="nav-item secret-hidden" id="navExtractorCookies" data-tab="extractorCookies" onclick="switchTab('extractorCookies', this)">Extractor &amp; Cookies</button>
+    <button type="button" class="nav-item" data-tab="extractorCookies" onclick="switchTab('extractorCookies', this)">Extractor &amp; Cookies</button>
   </aside>
 
   <main class="main-wrap">
@@ -495,19 +497,19 @@
 
       <!-- Recommendation Notice -->
       <div class="advice-banner">
-        <strong>အကြံပြုသတိပေးချက်:</strong> File size ကြီးသော ဗီဒီယိုများနှင့် ဇာတ်လမ်းရှည်များအတွက် Online Link မှ တိုက်ရိုက်ဘာသာပြန်ခြင်းထက် ဖုန်းထဲသို့ အရင် Download ဆွဲပြီး <strong>Local Video</strong> ခလုတ်ဖြင့် ရွေးချယ်ပြီး <strong>AI Translate</strong> ကို နှိပ်၍ ဘာသာပြန်ခြင်းက ပိုမိုမြန်ဆန်တိကျပြီး အထစ်အငေါ့မရှိ လုပ်ဆောင်နိုင်ပါသည်။
+        <strong>အကြံပြုသတိပေးချက်:</strong> File size ကြီးသော ဗီဒီယိုများနှင့် ဇာတ်လမ်းရှည်များအတွက် Online Link မှ တိုက်ရိုက်ဘာသာပြန်ခြင်းထက် ဖုန်းထဲသို့ အရင် Download ဆွဲပြီး <strong>Local Video</strong> ခလုတ်ဖြင့် ဘာသာပြန်ခြင်းက ပိုမိုမြန်ဆန်တိကျပြီး အထစ်အငေါ့မရှိ လုပ်ဆောင်နိုင်ပါသည်။
       </div>
 
       <!-- Control Card -->
       <div class="card">
         <div class="queue-meta" id="queueMetaText">
-          Queue: 0/10 &middot; Total 0:00/25:00 &middot; Stream &le;250MB &middot; Local &le;450MB &middot; Chunk: Auto
+          Queue: 0/10 &middot; Total 0:00/25:00 &middot; Stream &le;250MB &middot; Local &le;450MB
         </div>
 
         <div class="btn-row">
           <button type="button" class="pill-btn" onclick="addLinkToQueue()">+ Add Link</button>
           <button type="button" class="pill-btn" onclick="document.getElementById('txtLinksInput').click()">+ TXT</button>
-          <input id="txtLinksInput" type="file" accept=".txt,text/plain" style="display:none" onchange="importLinksFromTxt(event)" />
+          <input id="txtLinksInput" class="hidden-input" type="file" accept=".txt,text/plain" onchange="importLinksFromTxt(event)" />
           <button type="button" class="pill-btn" onclick="clearLinksQueue()">Clear Links</button>
           <button type="button" class="pill-btn" onclick="clearPlayerAll()">Clear Player</button>
         </div>
@@ -522,10 +524,10 @@
         <div class="media-action-row">
           <div class="btn-row">
             <button type="button" class="pill-btn btn-local-active" onclick="document.getElementById('localVideoInput').click()">Local Video</button>
-            <input id="localVideoInput" type="file" accept="video/*" style="display:none" onchange="onLocalVideoPicked(event)" />
+            <input id="localVideoInput" class="hidden-input" type="file" accept="video/*" onchange="onLocalVideoPicked(event)" />
 
             <button type="button" class="pill-btn" onclick="document.getElementById('localAudioInput').click()">Audio File</button>
-            <input id="localAudioInput" type="file" accept="audio/*" style="display:none" onchange="onLocalAudioPicked(event)" />
+            <input id="localAudioInput" class="hidden-input" type="file" accept="audio/*" onchange="onLocalAudioPicked(event)" />
 
             <button type="button" class="pill-btn btn-danger" onclick="clearLocalMediaOnly()" title="Clear Media">&#128465;</button>
           </div>
@@ -541,10 +543,10 @@
         </div>
 
         <!-- Secondary Local Audio & Cancel Controls -->
-        <div class="btn-row" style="margin-top:8px;">
-          <button type="button" id="btnSaveFullOrigAudio" class="pill-btn btn-amber" style="padding:6px 10px; font-size:11px;" onclick="saveFullOriginalAudioManual()" disabled>Save Full Original Audio</button>
-          <button type="button" id="btnCancelRun" class="pill-btn btn-danger" style="padding:6px 10px; font-size:11px;" onclick="cancelActivePipeline()" disabled>Cancel</button>
-          <span id="localMediaBadge" style="font-size:11px; color:var(--muted);"></span>
+        <div class="btn-row btn-row-spaced">
+          <button type="button" id="btnSaveFullOrigAudio" class="pill-btn btn-amber btn-sm" onclick="saveFullOriginalAudioManual()" disabled>Save Full Original Audio</button>
+          <button type="button" id="btnCancelRun" class="pill-btn btn-danger btn-sm" onclick="cancelActivePipeline()" disabled>Cancel</button>
+          <span id="localMediaBadge" class="media-badge"></span>
         </div>
       </div>
 
@@ -557,13 +559,13 @@
 
         <video id="mainVideoPlayer" controls playsinline></video>
 
-        <div id="videoSubOverlay" class="sub-overlay" style="display:none;">
+        <div id="videoSubOverlay" class="sub-overlay">
           <div id="overlayLineMy" class="sub-my"></div>
           <div id="overlayLineOrig" class="sub-orig"></div>
         </div>
       </div>
 
-      <!-- Process Progress & Status Bar -->
+      <!-- Progress & Ready Status Bar -->
       <div class="mini-progress">
         <div id="pipelineProgFill" class="mini-progress-bar"></div>
       </div>
@@ -572,13 +574,20 @@
           <span id="statusDot" class="dot"></span>
           <span id="statusText">Ready</span>
         </div>
-        <span id="elapsedLabel" style="font-size:11px;">0.0s</span>
+        <span id="elapsedLabel" class="elapsed-text">0.0s</span>
       </div>
 
-      <!-- Export .SRT Only Bar under Player -->
-      <div class="srt-export-bar">
-        <span class="srt-meta-text" id="srtSummaryText">Subtitles: 0 lines</span>
-        <button type="button" id="btnExportSrt" class="pill-btn btn-translate" style="padding:6px 12px; font-size:11.5px;" onclick="exportSubtitlesSrt()" disabled>Export .SRT</button>
+      <!-- Subtitles & Chunks Card -->
+      <div class="card">
+        <div class="card-header-row">
+          <strong class="card-title">Subtitles (<span id="subCountLabel">0</span>)</strong>
+          <div class="btn-row">
+            <button type="button" id="btnExportSrt" class="pill-btn btn-xs" onclick="exportSubtitlesSrt()" disabled>Export .SRT</button>
+          </div>
+        </div>
+
+        <audio id="chunkPreviewPlayer" class="chunk-preview" controls></audio>
+        <div id="chunkListBox" class="chunk-grid"></div>
       </div>
     </section>
 
@@ -598,35 +607,15 @@
               <option value="translated">Translated Only (မြန်မာသီးသန့်)</option>
             </select>
           </div>
-          <div class="field-group">
-            <label for="sourceAudioLangSelect">Source Spoken Language (Whisper STT)</label>
-            <select id="sourceAudioLangSelect" class="dark-select" onchange="saveAllSettings()">
-              <option value="auto" selected>Auto Detect</option>
-              <option value="zh">Chinese (中文)</option>
-              <option value="en">English</option>
-              <option value="ja">Japanese (日本語)</option>
-              <option value="ko">Korean (한국어)</option>
-              <option value="th">Thai (ไทย)</option>
-              <option value="my">Burmese (မြန်မာ)</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label for="autoHideSecInput">Secret Panel Auto-Hide (Seconds)</label>
-            <input id="autoHideSecInput" class="dark-input" type="number" min="15" max="600" step="15" value="90" onchange="saveAllSettings()" />
-          </div>
         </div>
-        <div class="btn-row" style="margin-top:4px;">
+        <div class="btn-row btn-row-top">
           <label class="chk-pill">
-            <input type="checkbox" id="chkAutoStartLocal" onchange="saveAllSettings()" />
-            Auto Start on File Select (Default: Off)
+            <input type="checkbox" id="chkAutoStartLocal" checked onchange="saveAllSettings()" />
+            Auto Start Translation on Local Video Select
           </label>
           <label class="chk-pill">
-            <input type="checkbox" id="chkSkipSilence" onchange="saveAllSettings()" />
-            Skip Near-Zero Silence Only
-          </label>
-          <label class="chk-pill">
-            <input type="checkbox" id="chkAutoFallbackModel" checked onchange="saveAllSettings()" />
-            Auto Fallback Model on Error
+            <input type="checkbox" id="chkSkipSilence" checked onchange="saveAllSettings()" />
+            Skip Silent Audio Chunks
           </label>
         </div>
       </div>
@@ -634,170 +623,75 @@
 
     <!-- ==================== TAB 3: AI PIPELINE ==================== -->
     <section id="tab-aiPipeline" class="tab-view">
-      <div class="section-label">AI Pipeline (Auto Chunking by Audio Duration &rarr; Groq &rarr; Gemini)</div>
+      <div class="section-label">AI Pipeline (Safe Chunked Mono 16kHz &rarr; Groq &rarr; Gemini)</div>
       <div class="card">
         <div class="grid-2">
           <div class="field-group">
-            <div class="field-label-row">
-              <label for="groqKey1">Groq Key #1 (Primary STT)</label>
-              <span id="badgeGroq1" class="key-status-pill">Untested</span>
-            </div>
+            <label for="groqKey1">Groq Key #1 (Primary Whisper STT)</label>
             <input id="groqKey1" class="dark-input" type="password" placeholder="gsk_..." />
           </div>
-
           <div class="field-group">
-            <div class="field-label-row">
-              <label for="groqKey2">Groq Key #2 (Backup STT)</label>
-              <span id="badgeGroq2" class="key-status-pill">Untested</span>
-            </div>
+            <label for="groqKey2">Groq Key #2 (Backup Whisper STT)</label>
             <input id="groqKey2" class="dark-input" type="password" placeholder="gsk_... (Optional)" />
           </div>
-
           <div class="field-group">
-            <div class="field-label-row">
-              <label for="geminiKey1">Gemini Key #3 (Primary AI)</label>
-              <span id="badgeGemini1" class="key-status-pill">Untested</span>
-            </div>
+            <label for="geminiKey1">Gemini Key #3 (Primary Translator)</label>
             <input id="geminiKey1" class="dark-input" type="password" placeholder="AIza..." />
           </div>
-
           <div class="field-group">
-            <div class="field-label-row">
-              <label for="geminiKey2">Gemini Key #4 (Backup AI)</label>
-              <span id="badgeGemini2" class="key-status-pill">Untested</span>
-            </div>
+            <label for="geminiKey2">Gemini Key #4 (Backup Translator)</label>
             <input id="geminiKey2" class="dark-input" type="password" placeholder="AIza... (Optional)" />
           </div>
-        </div>
-
-        <div class="btn-row" style="margin-bottom:10px;">
-          <button type="button" class="pill-btn btn-test" onclick="testGroqKeys()">Test Groq Keys</button>
-          <button type="button" class="pill-btn btn-test" onclick="testGeminiKeys()">Test Gemini Keys</button>
-          <button type="button" class="pill-btn btn-translate" onclick="testAllApiKeys()">Test All Keys</button>
-        </div>
-
-        <div class="grid-2">
           <div class="field-group">
-            <label for="groqModelSelect">Groq STT Model</label>
-            <select id="groqModelSelect" class="dark-select" onchange="toggleCustomModelInputs(); saveAllSettings();">
-              <option value="whisper-large-v3-turbo" selected>whisper-large-v3-turbo [Free Tier]</option>
-              <option value="whisper-large-v3">whisper-large-v3 [Free Tier]</option>
-              <option value="distil-whisper-large-v3-en">distil-whisper-large-v3-en [Free Tier]</option>
-              <option value="custom">Custom Model ID [Custom]</option>
-            </select>
+            <label for="chunkDurationSec">Audio Chunk Length (Seconds)</label>
+            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="120" />
           </div>
-
           <div class="field-group">
-            <label for="geminiModelSelect">Gemini Model (Flash Recommended for Accuracy)</label>
-            <select id="geminiModelSelect" class="dark-select" onchange="toggleCustomModelInputs(); saveAllSettings();">
-              <option value="gemini-2.5-flash" selected>gemini-2.5-flash [Recommended - Accurate &amp; Natural]</option>
-              <option value="gemini-3.8-flash">gemini-3.8-flash [Flash - High Accuracy]</option>
-              <option value="gemini-3.6-flash">gemini-3.6-flash [Flash]</option>
-              <option value="gemini-3-flash">gemini-3-flash [Flash]</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash [Flash]</option>
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite [Fast Lite]</option>
-              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite [Fast Lite]</option>
-              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite [Fast Lite]</option>
-              <option value="gemini-4-hydrogen">gemini-4-hydrogen [Multimodal/Text]</option>
-              <option value="gemma-4-31b-it">gemma-4-31b-it [Text]</option>
-              <option value="gemma-4-26b-a4b-it">gemma-4-26b-a4b-it [Text]</option>
-              <option value="custom">Custom Model ID [Custom]</option>
+            <label for="geminiModelSelect">Gemini Translation Model</label>
+            <select id="geminiModelSelect" class="dark-select">
+              <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
             </select>
           </div>
         </div>
-
-        <div id="customGroqWrap" class="field-group" style="display:none;">
-          <label for="customGroqModelInput">Custom Groq Model ID</label>
-          <input id="customGroqModelInput" class="dark-input" type="text" placeholder="e.g. whisper-large-v3-turbo" />
-        </div>
-
-        <div id="customGeminiWrap" class="field-group" style="display:none;">
-          <label for="customGeminiModelInput">Custom Gemini Model ID</label>
-          <input id="customGeminiModelInput" class="dark-input" type="text" placeholder="e.g. gemini-2.5-flash" />
-        </div>
-
-        <div class="auto-chunk-info" id="autoChunkSummaryBox">
-          <strong>Auto Chunking (Active):</strong> Computed automatically from decoded audio duration (&lt;3m &rarr; 90s, 3–15m &rarr; 180s, &gt;15m &rarr; 240s ceiling).
-        </div>
-
-        <div class="field-group">
-          <label for="glossaryInput">Character / Sect / Term Glossary (One mapping per line, e.g. စီမာရူ = Sima Ru)</label>
-          <textarea id="glossaryInput" class="dark-textarea" rows="3" placeholder="စီမာရူ = စီမာရူ&#10;ရွှီချင်း = ရွှီချင်း&#10;လျဲ့ယိဂိုဏ်း = လျဲ့ယိဂိုဏ်း"></textarea>
-        </div>
-
         <div class="btn-row">
           <button type="button" class="pill-btn btn-translate" onclick="saveAllSettings()">Save AI Keys &amp; Settings</button>
         </div>
       </div>
 
       <div class="card">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-          <strong style="font-size:12px;">Pipeline Console Log</strong>
-          <button type="button" class="pill-btn" style="padding:3px 8px; font-size:11px;" onclick="document.getElementById('consoleLogBox').textContent=''">Clear</button>
+        <div class="log-header">
+          <strong class="card-title">Pipeline Console Log</strong>
+          <button type="button" class="pill-btn btn-log-clear" onclick="document.getElementById('consoleLogBox').textContent=''">Clear</button>
         </div>
         <div id="consoleLogBox" class="log-area"></div>
       </div>
     </section>
 
-    <!-- ==================== TAB 4: SECRET EXTRACTOR & COOKIES ==================== -->
-    <section id="tab-extractorCookies" class="tab-view secret-locked-view">
-      <div class="section-label">Extractor &amp; Cookies (Unlocked via 5 taps on "pro" within 2.5s)</div>
+    <!-- ==================== TAB 4: EXTRACTOR & COOKIES ==================== -->
+    <section id="tab-extractorCookies" class="tab-view">
+      <div class="section-label">Extractor &amp; Cookies</div>
       <div class="card">
-        <div class="field-label-row" style="margin-bottom:8px;">
-          <strong style="font-size:12.5px;">Worker Endpoint &amp; Cookies Validator</strong>
-          <span id="badgeCookieValid" class="key-status-pill">Unchecked</span>
-        </div>
-
         <div class="field-group">
-          <label for="workerEndpointInput">Cloudflare Worker Extractor URL (Endpoint)</label>
-          <input id="workerEndpointInput" class="dark-input" type="text" value="[https://akariz-extractor.laminn238265.workers.dev](https://akariz-extractor.laminn238265.workers.dev)" />
+          <label for="workerEndpointInput">Cloudflare Worker Extractor URL</label>
+          <input id="workerEndpointInput" class="dark-input" type="text" value="https://akariz-extractor.laminn238265.workers.dev" />
         </div>
-
         <div class="field-group">
-          <label for="cookiesTextInput">Cookies (Netscape / Header / JSON format)</label>
-          <textarea id="cookiesTextInput" class="dark-textarea" rows="4" placeholder="Paste cookies here..."></textarea>
+          <label for="cookiesTextInput">Optional Cookies (Netscape / Header format for TikTok/FB)</label>
+          <textarea id="cookiesTextInput" class="dark-input" rows="4" placeholder="Paste cookies here if needed..."></textarea>
         </div>
-
         <div class="btn-row">
-          <button type="button" class="pill-btn btn-test" onclick="testWorkerEndpoint()">Test Endpoint</button>
-          <button type="button" class="pill-btn btn-translate" onclick="validateCookiesNow()">Check Cookies Valid</button>
-          <button type="button" class="pill-btn" onclick="saveAllSettings()">Save</button>
-          <button type="button" class="pill-btn btn-danger" onclick="lockSecretSection('Manual hide')">Hide Now</button>
+          <button type="button" class="pill-btn btn-translate" onclick="saveAllSettings()">Save Extractor Settings</button>
         </div>
-
-        <div id="cookieCheckResult" style="margin-top:8px; font-size:11.5px; color:var(--muted);"></div>
       </div>
     </section>
   </main>
 
   <script>
     const TARGET_SAMPLE_RATE = 16000;
-    const SILENCE_RMS_THRESHOLD = 0.00035;
-    const MAX_SEGMENT_DURATION_SEC = 8.0;
+    const SILENCE_RMS_THRESHOLD = 0.0022;
     const MAX_RETRIES = 2;
     const MAX_QUEUE_LINKS = 10;
-
-    const SECRET_TAP_COUNT = 5;
-    const SECRET_TAP_WINDOW_MS = 2500;
-
-    const SUBTITLE_FALLBACK_MODELS = [
-      'gemini-2.5-flash',
-      'gemini-3.8-flash',
-      'gemini-3.6-flash',
-      'gemini-3.5-flash-lite'
-    ];
-
-    const HALLUCINATION_PATTERNS = [
-      /တိကျစွာ\s*ကူးယူ/i,
-      /ကူးယူဖော်ပြပါ/i,
-      /ကူးယူရေးသားပေးပါ/i,
-      /ကျေးဇူးပြု၍\s*တိကျစွာ/i,
-      /please\s+transcribe\s+accurately/i,
-      /transcribe\s+accurately/i,
-      /subtitles?\s+by\s+/i,
-      /amara\.org/i,
-      /^[.。,،!?؟…\s]+$/
-    ];
 
     let linkQueue = [];
     let currentMediaFile = null;
@@ -811,102 +705,6 @@
 
     let audioChunks = [];
     let mergedSubtitles = [];
-    let previousContextLines = [];
-    let activeOverlayIdx = -1;
-    let syncRafId = null;
-
-    let secretTapTimestamps = [];
-    let isSecretUnlocked = false;
-    let secretAutoHideTimer = null;
-
-    /* ---------------- Auto Chunking by Exact Audio Duration ---------------- */
-    function computeAutoChunkDurationSec(durationSec) {
-      const d = Math.max(0, Number(durationSec) || 0);
-      if (d > 0 && d < 180) return 90;
-      if (d >= 180 && d <= 900) return 180;
-      return 240;
-    }
-
-    function updateAutoChunkSummary(durationSec, chosenSec) {
-      const box = document.getElementById('autoChunkSummaryBox');
-      if (!box) return;
-      if (durationSec > 0 && chosenSec > 0) {
-        const estChunks = Math.max(1, Math.ceil(durationSec / chosenSec));
-        box.innerHTML = `<strong>Auto Chunking (Active):</strong> Audio ${formatClock(durationSec)} &rarr; <strong>${chosenSec}s</strong> per chunk (~${estChunks} chunk(s)).`;
-      } else {
-        box.innerHTML = `<strong>Auto Chunking (Active):</strong> Computed automatically from decoded audio duration (&lt;3m &rarr; 90s, 3–15m &rarr; 180s, &gt;15m &rarr; 240s ceiling).`;
-      }
-    }
-
-    /* ---------------- Secret "pro" 5-Tap Unlock & Auto-Hide ---------------- */
-    function handleSecretProTap() {
-      const now = Date.now();
-      secretTapTimestamps = secretTapTimestamps.filter(ts => (now - ts) <= SECRET_TAP_WINDOW_MS);
-      secretTapTimestamps.push(now);
-
-      if (secretTapTimestamps.length >= SECRET_TAP_COUNT) {
-        secretTapTimestamps = [];
-        if (isSecretUnlocked) {
-          lockSecretSection('Toggled off by 5 taps');
-        } else {
-          unlockSecretSection();
-        }
-      }
-    }
-
-    function unlockSecretSection() {
-      isSecretUnlocked = true;
-      document.getElementById('secretProBtn').classList.add('unlocked');
-      const navItem = document.getElementById('navExtractorCookies');
-      const secEl = document.getElementById('tab-extractorCookies');
-      navItem.classList.add('revealed');
-      secEl.classList.remove('secret-locked-view');
-
-      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-      secEl.classList.add('active');
-      navItem.classList.add('active');
-
-      resetSecretAutoHideTimer();
-      setReadyStatus('Extractor & Cookies unlocked (auto-hides automatically).', 'ok');
-      logLine('Secret Extractor & Cookies unlocked.');
-    }
-
-    function lockSecretSection(reason = 'Auto-hidden') {
-      isSecretUnlocked = false;
-      secretTapTimestamps = [];
-      if (secretAutoHideTimer) {
-        clearTimeout(secretAutoHideTimer);
-        secretAutoHideTimer = null;
-      }
-      document.getElementById('secretProBtn').classList.remove('unlocked');
-      const navItem = document.getElementById('navExtractorCookies');
-      const secEl = document.getElementById('tab-extractorCookies');
-      navItem.classList.remove('revealed');
-      navItem.classList.remove('active');
-      secEl.classList.remove('active');
-      secEl.classList.add('secret-locked-view');
-
-      const playerSec = document.getElementById('tab-player');
-      const playerNav = document.querySelector('.nav-item[data-tab="player"]');
-      playerSec.classList.add('active');
-      if (playerNav) playerNav.classList.add('active');
-
-      logLine(`Extractor & Cookies hidden (${reason}).`);
-    }
-
-    function resetSecretAutoHideTimer() {
-      if (!isSecretUnlocked) return;
-      if (secretAutoHideTimer) clearTimeout(secretAutoHideTimer);
-      const sec = Math.max(15, Math.min(600, Number(document.getElementById('autoHideSecInput').value) || 90));
-      secretAutoHideTimer = setTimeout(() => {
-        lockSecretSection(`Idle ${sec}s auto-hide`);
-      }, sec * 1000);
-    }
-
-    document.addEventListener('pointerdown', () => {
-      if (isSecretUnlocked) resetSecretAutoHideTimer();
-    });
 
     /* ---------------- Navigation & Drawer ---------------- */
     function toggleDrawer(open) {
@@ -915,14 +713,12 @@
     }
 
     function switchTab(tabKey, btnEl) {
-      if (tabKey === 'extractorCookies' && !isSecretUnlocked) return;
       document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
       const target = document.getElementById('tab-' + tabKey);
       if (target) target.classList.add('active');
       if (btnEl) btnEl.classList.add('active');
       toggleDrawer(false);
-      if (isSecretUnlocked) resetSecretAutoHideTimer();
     }
 
     /* ---------------- Helpers ---------------- */
@@ -975,19 +771,6 @@
       }[m]));
     }
 
-    function isHallucinationOrJunk(text) {
-      const clean = String(text || '').trim();
-      if (!clean) return true;
-      return HALLUCINATION_PATTERNS.some(rx => rx.test(clean));
-    }
-
-    function setKeyBadge(id, text, cls = '') {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.textContent = text;
-      el.className = 'key-status-pill' + (cls ? ' ' + cls : '');
-    }
-
     function startTimer() {
       stopTimer();
       startTimeMs = performance.now();
@@ -1010,9 +793,8 @@
 
     function updateQueueMeta() {
       const durStr = formatClock(currentMediaDuration);
-      const autoSec = currentMediaDuration > 0 ? `${computeAutoChunkDurationSec(currentMediaDuration)}s` : 'Auto';
       document.getElementById('queueMetaText').textContent =
-        `Queue: ${linkQueue.length}/${MAX_QUEUE_LINKS} · Total ${durStr}/25:00 · Stream ≤250MB · Local ≤450MB · Chunk: ${autoSec}`;
+        `Queue: ${linkQueue.length}/${MAX_QUEUE_LINKS} · Total ${durStr}/25:00 · Stream ≤250MB · Local ≤450MB`;
     }
 
     function setBusyState(busy) {
@@ -1030,58 +812,24 @@
       logLine('Pipeline cancelled.');
     }
 
-    /* ---------------- Model & Settings Persistence ---------------- */
-    function toggleCustomModelInputs() {
-      const gSel = document.getElementById('groqModelSelect').value;
-      const mSel = document.getElementById('geminiModelSelect').value;
-      document.getElementById('customGroqWrap').style.display = gSel === 'custom' ? 'flex' : 'none';
-      document.getElementById('customGeminiWrap').style.display = mSel === 'custom' ? 'flex' : 'none';
-    }
-
-    function getActiveGroqModel() {
-      const sel = document.getElementById('groqModelSelect').value;
-      if (sel === 'custom') {
-        return document.getElementById('customGroqModelInput').value.trim() || 'whisper-large-v3-turbo';
-      }
-      return sel;
-    }
-
-    function getActiveGeminiModel() {
-      const sel = document.getElementById('geminiModelSelect').value;
-      if (sel === 'custom') {
-        return document.getElementById('customGeminiModelInput').value.trim() || 'gemini-2.5-flash';
-      }
-      return sel;
-    }
-
-    function getGlossaryText() {
-      return String(document.getElementById('glossaryInput').value || '').trim();
-    }
-
+    /* ---------------- Settings Persistence ---------------- */
     function loadAllSettings() {
       try {
-        const d = JSON.parse(localStorage.getItem('akariz_v1008_settings') || '{}');
+        const d = JSON.parse(localStorage.getItem('akariz_v1008_settings') || localStorage.getItem('akariz_v1007_settings') || '{}');
         if (d.groqKey1) document.getElementById('groqKey1').value = d.groqKey1;
         if (d.groqKey2) document.getElementById('groqKey2').value = d.groqKey2;
         if (d.geminiKey1) document.getElementById('geminiKey1').value = d.geminiKey1;
         if (d.geminiKey2) document.getElementById('geminiKey2').value = d.geminiKey2;
         if (d.targetLang) document.getElementById('targetLangSelect').value = d.targetLang;
-        if (d.sourceLang) document.getElementById('sourceAudioLangSelect').value = d.sourceLang;
-        if (typeof d.autoHideSec === 'number') document.getElementById('autoHideSecInput').value = d.autoHideSec;
-        if (d.groqModel) document.getElementById('groqModelSelect').value = d.groqModel;
-        if (d.customGroqModel) document.getElementById('customGroqModelInput').value = d.customGroqModel;
+        if (d.chunkSec) document.getElementById('chunkDurationSec').value = d.chunkSec;
         if (d.geminiModel) document.getElementById('geminiModelSelect').value = d.geminiModel;
-        if (d.customGeminiModel) document.getElementById('customGeminiModelInput').value = d.customGeminiModel;
-        if (typeof d.glossary === 'string') document.getElementById('glossaryInput').value = d.glossary;
         if (d.subFontSize) document.getElementById('subFontSizeInput').value = d.subFontSize;
         if (d.subDisplayMode) document.getElementById('subDisplayMode').value = d.subDisplayMode;
         if (typeof d.autoStartLocal === 'boolean') document.getElementById('chkAutoStartLocal').checked = d.autoStartLocal;
         if (typeof d.skipSilence === 'boolean') document.getElementById('chkSkipSilence').checked = d.skipSilence;
-        if (typeof d.autoFallbackModel === 'boolean') document.getElementById('chkAutoFallbackModel').checked = d.autoFallbackModel;
         if (d.workerUrl) document.getElementById('workerEndpointInput').value = d.workerUrl;
         if (d.cookiesText) document.getElementById('cookiesTextInput').value = d.cookiesText;
       } catch (e) {}
-      toggleCustomModelInputs();
       applyPlayerPrefs();
     }
 
@@ -1092,33 +840,26 @@
         geminiKey1: document.getElementById('geminiKey1').value.trim(),
         geminiKey2: document.getElementById('geminiKey2').value.trim(),
         targetLang: document.getElementById('targetLangSelect').value,
-        sourceLang: document.getElementById('sourceAudioLangSelect').value,
-        autoHideSec: Math.max(15, Math.min(600, Number(document.getElementById('autoHideSecInput').value) || 90)),
-        groqModel: document.getElementById('groqModelSelect').value,
-        customGroqModel: document.getElementById('customGroqModelInput').value.trim(),
+        chunkSec: Number(document.getElementById('chunkDurationSec').value) || 120,
         geminiModel: document.getElementById('geminiModelSelect').value,
-        customGeminiModel: document.getElementById('customGeminiModelInput').value.trim(),
-        glossary: document.getElementById('glossaryInput').value,
         subFontSize: Number(document.getElementById('subFontSizeInput').value) || 14,
         subDisplayMode: document.getElementById('subDisplayMode').value,
         autoStartLocal: document.getElementById('chkAutoStartLocal').checked,
         skipSilence: document.getElementById('chkSkipSilence').checked,
-        autoFallbackModel: document.getElementById('chkAutoFallbackModel').checked,
         workerUrl: document.getElementById('workerEndpointInput').value.trim(),
         cookiesText: document.getElementById('cookiesTextInput').value
       };
       localStorage.setItem('akariz_v1008_settings', JSON.stringify(payload));
       applyPlayerPrefs();
-      if (isSecretUnlocked) resetSecretAutoHideTimer();
       setReadyStatus('Settings saved.', 'ok');
-      logLine(`Saved settings (Chunk: Auto, Groq: ${getActiveGroqModel()}, Gemini: ${getActiveGeminiModel()}).`);
+      logLine('Saved settings.');
     }
 
     function applyPlayerPrefs() {
       const sz = Math.max(11, Math.min(28, Number(document.getElementById('subFontSizeInput').value) || 14));
       const mode = document.getElementById('subDisplayMode').value;
       document.getElementById('overlayLineMy').style.fontSize = sz + 'px';
-      document.getElementById('overlayLineOrig').style.display = mode === 'dual' ? 'block' : 'none';
+      document.getElementById('overlayLineOrig').classList.toggle('hidden', mode !== 'dual');
     }
 
     function getApiKeys() {
@@ -1131,237 +872,6 @@
         document.getElementById('geminiKey2').value.trim()
       ].filter(Boolean);
       return { groqKeys, geminiKeys };
-    }
-
-    /* ---------------- Key Testing (Groq & Gemini) ---------------- */
-    async function testSingleGroqKey(key, badgeId, label) {
-      if (!key) {
-        setKeyBadge(badgeId, 'Empty', '');
-        return;
-      }
-      setKeyBadge(badgeId, 'Testing...', 'busy');
-      try {
-        const res = await fetch('[https://api.groq.com/openai/v1/models](https://api.groq.com/openai/v1/models)', {
-          headers: { 'Authorization': `Bearer ${key}` }
-        });
-        if (res.ok) {
-          setKeyBadge(badgeId, 'Active OK', 'ok');
-          logLine(`${label}: Active & valid.`);
-        } else {
-          setKeyBadge(badgeId, `Err ${res.status}`, 'err');
-          logLine(`${label}: Failed with HTTP ${res.status}.`);
-        }
-      } catch (err) {
-        setKeyBadge(badgeId, 'Net Err', 'err');
-        logLine(`${label}: Network error - ${err.message}`);
-      }
-    }
-
-    async function testSingleGeminiKey(key, modelName, badgeId, label) {
-      if (!key) {
-        setKeyBadge(badgeId, 'Empty', '');
-        return;
-      }
-      setKeyBadge(badgeId, 'Testing...', 'busy');
-      try {
-        const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(key)}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: 'Reply with OK' }] }],
-            generationConfig: { maxOutputTokens: 8, temperature: 0 }
-          })
-        });
-        if (res.ok) {
-          setKeyBadge(badgeId, 'Active OK', 'ok');
-          logLine(`${label} (${modelName}): Active & working.`);
-        } else {
-          const errTxt = await res.text();
-          let shortMsg = `Err ${res.status}`;
-          try {
-            const parsed = JSON.parse(errTxt);
-            if (parsed?.error?.message) shortMsg = `HTTP ${res.status}: ${parsed.error.message.slice(0, 48)}`;
-          } catch (_) {}
-          setKeyBadge(badgeId, `HTTP ${res.status}`, 'err');
-          logLine(`${label} (${modelName}): ${shortMsg}`);
-        }
-      } catch (err) {
-        setKeyBadge(badgeId, 'Net Err', 'err');
-        logLine(`${label} (${modelName}): Network error - ${err.message}`);
-      }
-    }
-
-    async function testGroqKeys() {
-      const k1 = document.getElementById('groqKey1').value.trim();
-      const k2 = document.getElementById('groqKey2').value.trim();
-      await Promise.all([
-        testSingleGroqKey(k1, 'badgeGroq1', 'Groq Key #1'),
-        testSingleGroqKey(k2, 'badgeGroq2', 'Groq Key #2')
-      ]);
-    }
-
-    async function testGeminiKeys() {
-      const k1 = document.getElementById('geminiKey1').value.trim();
-      const k2 = document.getElementById('geminiKey2').value.trim();
-      const modelName = getActiveGeminiModel();
-      await Promise.all([
-        testSingleGeminiKey(k1, modelName, 'badgeGemini1', 'Gemini Key #3'),
-        testSingleGeminiKey(k2, modelName, 'badgeGemini2', 'Gemini Key #4')
-      ]);
-    }
-
-    async function testAllApiKeys() {
-      setReadyStatus('Testing Groq & Gemini keys...', 'busy');
-      await Promise.all([testGroqKeys(), testGeminiKeys()]);
-      setReadyStatus('Key test completed. Check badges & log.', 'ok');
-    }
-
-    /* ---------------- Cookies Syntax & Endpoint Validation ---------------- */
-    function analyzeCookieString(raw) {
-      const text = String(raw || '').trim();
-      const resBox = document.getElementById('cookieCheckResult');
-      if (!text) {
-        setKeyBadge('badgeCookieValid', 'No Cookies', '');
-        if (resBox) resBox.textContent = 'No cookies entered.';
-        return { valid: false, reason: 'Empty' };
-      }
-
-      const nowSec = Math.floor(Date.now() / 1000);
-      let pairCount = 0;
-      let expiredCount = 0;
-      let formatType = 'Unknown';
-
-      if (text.startsWith('[') || text.startsWith('{')) {
-        formatType = 'JSON';
-        try {
-          const parsed = JSON.parse(text);
-          const arr = Array.isArray(parsed) ? parsed : (parsed.cookies || []);
-          for (const item of arr) {
-            if (item && item.name) {
-              pairCount++;
-              const exp = Number(item.expirationDate || item.expires || 0);
-              if (exp > 1000000000 && exp < nowSec) expiredCount++;
-            }
-          }
-        } catch (e) {
-          setKeyBadge('badgeCookieValid', 'Invalid JSON', 'err');
-          if (resBox) resBox.textContent = 'Invalid JSON cookie format.';
-          return { valid: false, reason: 'Invalid JSON' };
-        }
-      } else {
-        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        const netscapeLines = lines.filter(l => !l.startsWith('#') && l.split('\t').length >= 7);
-        if (netscapeLines.length > 0) {
-          formatType = 'Netscape';
-          for (const nl of netscapeLines) {
-            const cols = nl.split('\t');
-            const name = (cols[5] || '').trim();
-            const val = (cols[6] || '').trim();
-            const exp = Number(cols[4] || 0);
-            if (name && val) {
-              pairCount++;
-              if (exp > 1000000000 && exp < nowSec) expiredCount++;
-            }
-          }
-        } else {
-          formatType = 'Header (key=value)';
-          const parts = text.split(/;|\n/).map(p => p.trim()).filter(Boolean);
-          for (const p of parts) {
-            const eq = p.indexOf('=');
-            if (eq > 0) {
-              const k = p.slice(0, eq).trim();
-              const v = p.slice(eq + 1).trim();
-              if (k && v) pairCount++;
-            }
-          }
-        }
-      }
-
-      if (pairCount === 0) {
-        setKeyBadge('badgeCookieValid', 'Invalid Format', 'err');
-        if (resBox) resBox.textContent = `Format (${formatType}): No valid cookie name=value pairs found.`;
-        return { valid: false, reason: 'No pairs' };
-      }
-
-      if (expiredCount > 0 && expiredCount >= pairCount) {
-        setKeyBadge('badgeCookieValid', 'Expired', 'err');
-        if (resBox) resBox.textContent = `${formatType}: Found ${pairCount} cookie(s), all appear expired.`;
-        return { valid: false, reason: 'Expired' };
-      }
-
-      const warnExp = expiredCount > 0 ? ` (${expiredCount} expired entry noted)` : '';
-      setKeyBadge('badgeCookieValid', `Format OK (${pairCount})`, 'ok');
-      if (resBox) resBox.textContent = `${formatType} valid: ${pairCount} cookie pair(s) detected${warnExp}.`;
-      return { valid: true, pairCount, formatType };
-    }
-
-    async function testWorkerEndpoint() {
-      const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
-      const resBox = document.getElementById('cookieCheckResult');
-      if (!workerBase) {
-        setKeyBadge('badgeCookieValid', 'No URL', 'err');
-        return;
-      }
-      setKeyBadge('badgeCookieValid', 'Testing...', 'busy');
-      try {
-        const res = await fetch(`${workerBase}/?ping=1`, { method: 'GET' });
-        if (res.ok || res.status === 400 || res.status === 404) {
-          setKeyBadge('badgeCookieValid', `Reachable (${res.status})`, 'ok');
-          if (resBox) resBox.textContent = `Worker endpoint reachable (HTTP ${res.status}).`;
-          logLine(`Worker endpoint reachable: ${workerBase} (HTTP ${res.status})`);
-        } else {
-          setKeyBadge('badgeCookieValid', `HTTP ${res.status}`, 'err');
-          if (resBox) resBox.textContent = `Worker responded with HTTP ${res.status}.`;
-        }
-      } catch (err) {
-        setKeyBadge('badgeCookieValid', 'Unreachable', 'err');
-        if (resBox) resBox.textContent = `Endpoint error: ${err.message}`;
-        logLine(`Worker endpoint error: ${err.message}`);
-      }
-    }
-
-    async function validateCookiesNow() {
-      saveAllSettings();
-      const rawCookies = document.getElementById('cookiesTextInput').value;
-      const localCheck = analyzeCookieString(rawCookies);
-      const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
-      const resBox = document.getElementById('cookieCheckResult');
-
-      if (!localCheck.valid || !workerBase) {
-        logLine(`Cookie check: ${localCheck.reason || 'Check failed'}.`);
-        return;
-      }
-
-      setKeyBadge('badgeCookieValid', 'Verifying...', 'busy');
-      try {
-        const res = await fetch(`${workerBase}/validate-cookies`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ cookies: rawCookies })
-        });
-        if (res.ok) {
-          const data = await res.json().catch(() => ({}));
-          const isValid = data.valid !== false;
-          setKeyBadge('badgeCookieValid', isValid ? 'Valid Live' : 'Invalid', isValid ? 'ok' : 'err');
-          if (resBox) {
-            resBox.textContent = isValid
-              ? `Cookies verified valid via Worker (${localCheck.pairCount} pairs).`
-              : `Worker reported cookies invalid: ${data.message || 'Expired/rejected'}`;
-          }
-          logLine(`Cookie validation result: ${isValid ? 'VALID' : 'INVALID'}.`);
-        } else {
-          setKeyBadge('badgeCookieValid', `Format OK (${localCheck.pairCount})`, 'ok');
-          if (resBox) {
-            resBox.textContent = `Local syntax valid (${localCheck.pairCount} pairs). Endpoint returned HTTP ${res.status} on /validate-cookies.`;
-          }
-        }
-      } catch (err) {
-        setKeyBadge('badgeCookieValid', `Format OK (${localCheck.pairCount})`, 'ok');
-        if (resBox) {
-          resBox.textContent = `Local syntax valid (${localCheck.pairCount} pairs). Worker reachability: ${err.message}`;
-        }
-      }
     }
 
     /* ---------------- Link Queue Controls ---------------- */
@@ -1418,11 +928,6 @@
     }
 
     /* ---------------- Memory Cleanup ---------------- */
-    function updateSrtSummaryLabel() {
-      document.getElementById('srtSummaryText').textContent = `Subtitles: ${mergedSubtitles.length} lines`;
-      document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
-    }
-
     function cleanupChunksAndSubtitles() {
       for (const ch of audioChunks) {
         if (ch.url) {
@@ -1433,10 +938,15 @@
       }
       audioChunks = [];
       mergedSubtitles = [];
-      previousContextLines = [];
-      activeOverlayIdx = -1;
-      document.getElementById('videoSubOverlay').style.display = 'none';
-      updateSrtSummaryLabel();
+      document.getElementById('chunkListBox').innerHTML = '';
+      document.getElementById('subCountLabel').textContent = '0';
+      document.getElementById('btnExportSrt').disabled = true;
+      document.getElementById('videoSubOverlay').classList.remove('visible');
+
+      const prev = document.getElementById('chunkPreviewPlayer');
+      prev.pause();
+      prev.removeAttribute('src');
+      prev.classList.remove('visible');
     }
 
     function clearLocalMediaOnly() {
@@ -1458,7 +968,6 @@
       player.load();
 
       document.getElementById('localMediaBadge').textContent = '';
-      updateAutoChunkSummary(0, 0);
       updateQueueMeta();
       setBusyState(false);
       setReadyStatus('Ready', 'ok');
@@ -1485,7 +994,7 @@
       }
     }
 
-    /* ---------------- Local Video / Audio Selection (Manual Start by Default) ---------------- */
+    /* ---------------- Local Video / Audio Selection ---------------- */
     async function onLocalVideoPicked(e) {
       const file = e.target.files?.[0];
       e.target.value = '';
@@ -1535,17 +1044,16 @@
       });
 
       currentMediaDuration = dur;
-      if (dur > 0) {
-        updateAutoChunkSummary(dur, computeAutoChunkDurationSec(dur));
-      }
       updateQueueMeta();
-      logLine(`Loaded ${kind}: ${file.name} (${formatBytes(file.size)}, ${formatClock(dur)}). Waiting for AI Translate tap.`);
+      logLine(`Loaded ${kind}: ${file.name} (${formatBytes(file.size)}, ${formatClock(dur)})`);
 
       const autoStart = document.getElementById('chkAutoStartLocal').checked;
       const { groqKeys, geminiKeys } = getApiKeys();
 
       if (autoStart && groqKeys.length > 0 && geminiKeys.length > 0) {
         runLocalMediaAutoPipeline();
+      } else if (autoStart) {
+        setReadyStatus('Loaded. Add Groq & Gemini keys in AI Pipeline, then tap AI Translate.', 'ok');
       } else {
         setReadyStatus('Loaded. Tap AI Translate to start.', 'ok');
       }
@@ -1570,76 +1078,11 @@
       await runOnlineLinkPipeline(targetUrl);
     }
 
-    /* ---------------- Segment Splitting & Audio Helpers ---------------- */
-    function splitLongSegments(rawSegments, chunkStartSec, chunkEndSec, maxDurSec = MAX_SEGMENT_DURATION_SEC) {
-      const out = [];
-      for (const seg of rawSegments) {
-        const txt = String(seg.text || '').trim();
-        if (!txt || isHallucinationOrJunk(txt)) continue;
-
-        const start = Math.max(chunkStartSec, Number(seg.start) || chunkStartSec);
-        const end = Math.min(chunkEndSec, Math.max(start + 0.35, Number(seg.end) || (start + 1.5)));
-        const dur = end - start;
-
-        if (dur <= maxDurSec) {
-          out.push({ start, end, origText: txt });
-          continue;
-        }
-
-        const partsCount = Math.max(2, Math.ceil(dur / maxDurSec));
-        const clauses = txt
-          .split(/(?<=[။。！？!?၊,；;…])\s*/u)
-          .map(s => s.trim())
-          .filter(s => s && !isHallucinationOrJunk(s));
-
-        let pieces = [];
-        if (clauses.length >= partsCount) {
-          const step = Math.ceil(clauses.length / partsCount);
-          for (let i = 0; i < clauses.length; i += step) {
-            pieces.push(clauses.slice(i, i + step).join(' '));
-          }
-        } else {
-          const words = txt.split(/\s+/).filter(Boolean);
-          if (words.length >= partsCount) {
-            const step = Math.ceil(words.length / partsCount);
-            for (let i = 0; i < words.length; i += step) {
-              pieces.push(words.slice(i, i + step).join(' '));
-            }
-          } else {
-            const chars = [...txt];
-            const step = Math.ceil(chars.length / partsCount);
-            for (let i = 0; i < chars.length; i += step) {
-              pieces.push(chars.slice(i, i + step).join(''));
-            }
-          }
-        }
-
-        pieces = pieces.filter(p => p && !isHallucinationOrJunk(p));
-        if (pieces.length <= 1) {
-          out.push({ start, end, origText: txt });
-          continue;
-        }
-
-        const totalWeight = pieces.reduce((acc, p) => acc + Math.max(1, [...p].length), 0);
-        let cursor = start;
-        pieces.forEach((pText, idx) => {
-          const w = Math.max(1, [...pText].length);
-          const pDur = idx === pieces.length - 1 ? Math.max(0.4, end - cursor) : (dur * w) / totalWeight;
-          const pStart = cursor;
-          const pEnd = idx === pieces.length - 1 ? end : Math.min(end, cursor + pDur);
-          cursor = pEnd;
-          if (pEnd > pStart + 0.15) {
-            out.push({ start: pStart, end: pEnd, origText: pText });
-          }
-        });
-      }
-      return out;
-    }
-
+    /* ---------------- Safe Chunked Mono 16kHz WAV Extraction ---------------- */
     function computeRms(float32Arr) {
       if (!float32Arr || float32Arr.length === 0) return 0;
       let sumSq = 0;
-      const step = Math.max(1, Math.floor(float32Arr.length / 12000));
+      const step = Math.max(1, Math.floor(float32Arr.length / 8000));
       let count = 0;
       for (let i = 0; i < float32Arr.length; i += step) {
         const v = float32Arr[i];
@@ -1684,11 +1127,11 @@
       return new Blob([buffer], { type: 'audio/wav' });
     }
 
-    async function extractAutoChunkedMonoWav(file, token) {
+    async function extractChunkedMonoWavInMemory(file, chunkSec, token) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) throw new Error('Web Audio API not supported in this browser.');
 
-      setReadyStatus('Process 1/3: Decoding audio & computing Auto chunk duration...', 'busy');
+      setReadyStatus('Extracting audio in memory (Safe Chunked Mono 16kHz)...', 'busy');
       logLine('Decoding audio track...');
 
       const arrBuf = await file.arrayBuffer();
@@ -1706,18 +1149,11 @@
       const srcRate = decoded.sampleRate;
       const totalSamples = decoded.length;
       const numCh = decoded.numberOfChannels || 1;
-      const exactAudioDurationSec = totalSamples / srcRate;
-      currentMediaDuration = exactAudioDurationSec;
-      updateQueueMeta();
-
-      const autoChunkSec = computeAutoChunkDurationSec(exactAudioDurationSec);
-      updateAutoChunkSummary(exactAudioDurationSec, autoChunkSec);
-
-      const samplesPerChunk = Math.max(1, Math.round(autoChunkSec * srcRate));
+      const samplesPerChunk = Math.max(1, Math.round(chunkSec * srcRate));
       const totalChunks = Math.ceil(totalSamples / samplesPerChunk);
       const baseName = (file.name || 'media').replace(/\.[^/.]+$/, '');
 
-      logLine(`Decoded ${formatClock(exactAudioDurationSec)} (${srcRate}Hz) -> Auto chunk=${autoChunkSec}s (${totalChunks} chunk(s)).`);
+      logLine(`Decoded ${formatClock(decoded.duration)} (${srcRate}Hz) -> ${totalChunks} chunks.`);
 
       for (let c = 0; c < totalChunks; c++) {
         if (token !== cancelToken) throw new Error('Cancelled');
@@ -1728,7 +1164,7 @@
         const startSec = startSample / srcRate;
         const endSec = endSample / srcRate;
 
-        setReadyStatus(`Process 1/3: Chunk ${c + 1}/${totalChunks} (${formatClock(startSec)}–${formatClock(endSec)}) · Auto ${autoChunkSec}s`, 'busy');
+        setReadyStatus(`Extracting chunk ${c + 1}/${totalChunks} (${formatClock(startSec)}–${formatClock(endSec)})...`, 'busy');
 
         const monoSlice = new Float32Array(len);
         for (let ch = 0; ch < numCh; ch++) {
@@ -1786,43 +1222,66 @@
           segments: []
         });
 
+        renderChunkRow(c);
         setProgressPct(5 + ((c + 1) / totalChunks) * 25);
-        await new Promise(r => setTimeout(r, 10));
+        await new Promise(r => setTimeout(r, 12));
       }
 
       decoded = null;
     }
 
-    /* ---------------- Groq STT + Glossary & Context-Aware Gemini Translation ---------------- */
-    async function transcribeChunkGroq(chunk, groqKeys, groqModel, sourceLang, token) {
-      let lastErr = null;
-      const neutralPromptMap = {
-        zh: '中文对话，人物，门派，修仙。',
-        en: 'English dialogue, characters, story.',
-        ja: '日本語の会話、登場人物、物語。',
-        ko: '한국어 대화, 등장인물, 이야기.',
-        th: 'บทสนทนาภาษาไทย ตัวละคร เรื่องราว',
-        my: 'မြန်မာစကားပြော၊ ဇာတ်ကောင်များ၊ ဇာတ်လမ်း။'
+    function renderChunkRow(idx) {
+      const ch = audioChunks[idx];
+      if (!ch) return;
+      const box = document.getElementById('chunkListBox');
+      let row = document.getElementById(`chunk-item-${idx}`);
+      if (!row) {
+        row = document.createElement('div');
+        row.id = `chunk-item-${idx}`;
+        row.className = 'chunk-row';
+        box.appendChild(row);
+      }
+
+      const badges = {
+        pending: '<span class="badge pending">Queued</span>',
+        running: '<span class="badge running">Translating</span>',
+        done: '<span class="badge done">Done</span>',
+        skipped: '<span class="badge skipped">Silent</span>',
+        error: '<span class="badge error">Error</span>'
       };
 
+      const retryHtml = ch.status === 'error'
+        ? `<button type="button" class="pill-btn btn-amber btn-retry" onclick="retrySingleChunk(${idx})">Retry</button>`
+        : '';
+
+      row.innerHTML = `
+        <div>
+          <strong>#${idx + 1}</strong> (${formatClock(ch.startSec)}–${formatClock(ch.endSec)}) &middot; ${formatBytes(ch.blob ? ch.blob.size : 0)}
+          ${badges[ch.status] || ''}
+          ${ch.errorMsg ? `<div class="chunk-err">${escapeHtml(ch.errorMsg)}</div>` : ''}
+        </div>
+        <div class="btn-row btn-row-tight">
+          ${retryHtml}
+          <button type="button" class="pill-btn btn-mini" onclick="previewChunkAudio(${idx})" ${!ch.url ? 'disabled' : ''}>Play</button>
+          <button type="button" class="pill-btn btn-translate btn-mini" onclick="saveSingleChunkManual(${idx})" ${!ch.url ? 'disabled' : ''}>Save</button>
+        </div>
+      `;
+    }
+
+    /* ---------------- Groq STT + Gemini Translation ---------------- */
+    async function transcribeChunkGroq(chunk, groqKeys, token) {
+      let lastErr = null;
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         if (token !== cancelToken) throw new Error('Cancelled');
         const key = groqKeys[(chunk.index + attempt) % groqKeys.length];
         try {
           const fd = new FormData();
           fd.append('file', chunk.blob, chunk.name);
-          fd.append('model', groqModel);
-          fd.append('temperature', '0');
+          fd.append('model', 'whisper-large-v3-turbo');
           fd.append('response_format', 'verbose_json');
           fd.append('timestamp_granularities[]', 'segment');
-          if (sourceLang && sourceLang !== 'auto') {
-            fd.append('language', sourceLang);
-          }
-          if (neutralPromptMap[sourceLang]) {
-            fd.append('prompt', neutralPromptMap[sourceLang]);
-          }
 
-          const res = await fetch('[https://api.groq.com/openai/v1/audio/transcriptions](https://api.groq.com/openai/v1/audio/transcriptions)', {
+          const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${key}` },
             body: fd
@@ -1838,139 +1297,117 @@
             ? data.segments
             : (data.text && data.text.trim() ? [{ start: 0, end: chunk.endSec - chunk.startSec, text: data.text.trim() }] : []);
 
-          const mapped = rawSegs.map(seg => ({
-            start: chunk.startSec + (Number(seg.start) || 0),
-            end: chunk.startSec + (Number(seg.end) || 0),
-            text: String(seg.text || '').trim()
-          }));
-
-          return splitLongSegments(mapped, chunk.startSec, chunk.endSec, MAX_SEGMENT_DURATION_SEC);
+          return rawSegs
+            .map(seg => ({
+              start: chunk.startSec + (Number(seg.start) || 0),
+              end: chunk.startSec + (Number(seg.end) || 0),
+              origText: String(seg.text || '').trim()
+            }))
+            .filter(seg => seg.origText.length > 0);
         } catch (err) {
           lastErr = err;
-          logLine(`Chunk #${chunk.index + 1} Groq (${groqModel}) retry ${attempt + 1}: ${err.message}`);
+          logLine(`Chunk #${chunk.index + 1} Groq retry ${attempt + 1}: ${err.message}`);
           await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
         }
       }
       throw lastErr || new Error('Groq transcription failed');
     }
 
-    async function callGeminiModelOnce(modelName, apiKey, prompt) {
-      const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.15,
-            responseMimeType: 'application/json'
+    async function translateSegmentsGemini(chunkIndex, segments, geminiKeys, targetLang, modelName, token) {
+      if (!segments || segments.length === 0) return [];
+      let lastErr = null;
+
+      const numbered = segments.map((s, i) => `[${i}] ${s.origText}`).join('\n');
+      const prompt =
+        `Translate the following subtitle lines naturally and accurately into ${targetLang}.\n` +
+        `Keep the exact index format [0], [1], etc. One translated line per index. No extra commentary.\n\n` +
+        numbered;
+
+      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+        if (token !== cancelToken) throw new Error('Cancelled');
+        const key = geminiKeys[(chunkIndex + attempt) % geminiKeys.length];
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(key)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.2 }
+            })
+          });
+
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 110)}`);
           }
-        })
-      });
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 120)}`);
+
+          const data = await res.json();
+          const textOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const map = new Map();
+
+          for (const line of textOut.split(/\r?\n/)) {
+            const m = line.match(/^\[(\d+)\]\s*(.+)$/);
+            if (m) map.set(Number(m[1]), m[2].trim());
+          }
+
+          return segments.map((seg, i) => ({
+            start: seg.start,
+            end: seg.end,
+            origText: seg.origText,
+            myText: map.get(i) || seg.origText
+          }));
+        } catch (err) {
+          lastErr = err;
+          logLine(`Chunk #${chunkIndex + 1} Gemini retry ${attempt + 1}: ${err.message}`);
+          await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
+        }
       }
-      const data = await res.json();
-      return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      throw lastErr || new Error('Gemini translation failed');
     }
 
-    function parseGeminiTranslations(rawText, count) {
-      const map = new Map();
-      const cleaned = String(rawText || '')
-        .replace(/^```json\s*/i, '')
-        .replace(/^```\s*/i, '')
-        .replace(/\s*```$/i, '')
-        .trim();
+    async function processChunkAi(chunk, groqKeys, geminiKeys, targetLang, modelName, skipSilence, token) {
+      if (skipSilence && chunk.rms < SILENCE_RMS_THRESHOLD) {
+        chunk.status = 'skipped';
+        chunk.errorMsg = '';
+        chunk.segments = [];
+        renderChunkRow(chunk.index);
+        logLine(`Chunk #${chunk.index + 1} skipped (silent).`);
+        return;
+      }
+
+      chunk.status = 'running';
+      chunk.errorMsg = '';
+      renderChunkRow(chunk.index);
 
       try {
-        const parsed = JSON.parse(cleaned);
-        if (Array.isArray(parsed)) {
-          parsed.forEach((item, idx) => {
-            if (typeof item === 'string') {
-              map.set(idx, item.trim());
-            } else if (item && typeof item === 'object') {
-              const idxVal = typeof item.id === 'number' ? item.id : (typeof item.index === 'number' ? item.index : idx);
-              const txtVal = item.translation || item.text || item.translated || '';
-              if (String(txtVal).trim()) map.set(idxVal, String(txtVal).trim());
-            }
-          });
-          if (map.size > 0) return map;
+        const sttSegs = await transcribeChunkGroq(chunk, groqKeys, token);
+        if (token !== cancelToken) return;
+
+        if (sttSegs.length === 0) {
+          chunk.status = 'done';
+          chunk.segments = [];
+          renderChunkRow(chunk.index);
+          return;
         }
-      } catch (_) {}
 
-      for (let i = 0; i < count; i++) {
-        const rx = new RegExp(`\\[${i}\\]\\s*(.+)`);
-        const m = cleaned.match(rx);
-        if (m && m[1]) map.set(i, m[1].trim());
+        const translatedSegs = await translateSegmentsGemini(
+          chunk.index, sttSegs, geminiKeys, targetLang, modelName, token
+        );
+        if (token !== cancelToken) return;
+
+        chunk.status = 'done';
+        chunk.segments = translatedSegs;
+        renderChunkRow(chunk.index);
+        rebuildSubtitlesState();
+        logLine(`Chunk #${chunk.index + 1} done (${translatedSegs.length} lines).`);
+      } catch (err) {
+        if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
+        chunk.status = 'error';
+        chunk.errorMsg = err.message || String(err);
+        renderChunkRow(chunk.index);
+        logLine(`Chunk #${chunk.index + 1} error: ${chunk.errorMsg}`);
       }
-      return map;
-    }
-
-    async function translateSegmentsGemini(chunkIndex, segments, geminiKeys, targetLang, primaryModel, autoFallback, glossaryText, prevContext, token) {
-      if (!segments || segments.length === 0) return [];
-
-      const itemsPayload = segments.map((s, i) => ({ id: i, source: s.origText }));
-      const glossarySection = glossaryText
-        ? `Glossary / Term Consistency (use these exact names & terms consistently):\n${glossaryText}\n\n`
-        : '';
-      const contextSection = prevContext && prevContext.length > 0
-        ? `Previous scene lines for continuity (do NOT re-output these; only use for tone/names):\n${prevContext.join('\n')}\n\n`
-        : '';
-
-      const prompt =
-        `You are an expert subtitle translator into ${targetLang}.\n` +
-        glossarySection +
-        contextSection +
-        `Rules:\n` +
-        `1. Translate the actual spoken meaning naturally and fluently into ${targetLang} (never output Pinyin, romanization, or sound-alike syllable transliteration unless proper noun).\n` +
-        `2. Every item with "id" MUST map to its own matching meaning in "translation". Never shift lines across IDs.\n` +
-        `3. Never output meta-instructions or filler.\n` +
-        `4. Return ONLY a valid JSON array of objects: [{"id":0,"translation":"..."},...].\n\n` +
-        JSON.stringify(itemsPayload);
-
-      const candidateModels = [primaryModel];
-      if (autoFallback) {
-        for (const fb of SUBTITLE_FALLBACK_MODELS) {
-          if (!candidateModels.includes(fb)) candidateModels.push(fb);
-        }
-      }
-
-      let lastErr = null;
-      for (const modelName of candidateModels) {
-        for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-          if (token !== cancelToken) throw new Error('Cancelled');
-          const key = geminiKeys[(chunkIndex + attempt) % geminiKeys.length];
-          try {
-            const outText = await callGeminiModelOnce(modelName, key, prompt);
-            const map = parseGeminiTranslations(outText, segments.length);
-
-            if (modelName !== primaryModel) {
-              logLine(`Chunk #${chunkIndex + 1} succeeded using fallback model: ${modelName}`);
-            }
-
-            return segments
-              .map((seg, i) => {
-                const rawTr = map.get(i);
-                const tr = rawTr && !isHallucinationOrJunk(rawTr) ? String(rawTr).trim() : seg.origText;
-                return {
-                  start: seg.start,
-                  end: seg.end,
-                  origText: seg.origText,
-                  myText: tr
-                };
-              })
-              .filter(item => !isHallucinationOrJunk(item.myText));
-          } catch (err) {
-            lastErr = err;
-            logLine(`Chunk #${chunkIndex + 1} ${modelName} attempt ${attempt + 1}: ${err.message}`);
-            await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
-          }
-        }
-        if (!autoFallback) break;
-      }
-
-      throw lastErr || new Error('Gemini translation failed');
     }
 
     async function runLocalMediaAutoPipeline() {
@@ -1991,66 +1428,37 @@
       setProgressPct(2);
       startTimer();
 
+      const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 120));
       const targetLang = document.getElementById('targetLangSelect').value;
-      const sourceLang = document.getElementById('sourceAudioLangSelect').value;
-      const groqModel = getActiveGroqModel();
-      const geminiModel = getActiveGeminiModel();
-      const glossaryText = getGlossaryText();
+      const modelName = document.getElementById('geminiModelSelect').value;
       const skipSilence = document.getElementById('chkSkipSilence').checked;
-      const autoFallback = document.getElementById('chkAutoFallbackModel').checked;
 
       try {
-        await extractAutoChunkedMonoWav(currentMediaFile, token);
+        await extractChunkedMonoWavInMemory(currentMediaFile, chunkSec, token);
         if (token !== cancelToken) return;
 
         const total = audioChunks.length;
-        for (let idx = 0; idx < total; idx++) {
-          if (token !== cancelToken) return;
-          const chunk = audioChunks[idx];
+        const concurrency = Math.min(2, Math.max(1, groqKeys.length));
+        let cursor = 0;
+        let doneCount = 0;
 
-          if (skipSilence && chunk.rms < SILENCE_RMS_THRESHOLD) {
-            chunk.status = 'skipped';
-            chunk.segments = [];
-            logLine(`Chunk #${idx + 1}/${total} skipped (RMS=${chunk.rms.toFixed(6)} < ${SILENCE_RMS_THRESHOLD}).`);
-            setProgressPct(30 + ((idx + 1) / total) * 70);
-            continue;
-          }
+        setReadyStatus(`Translating ${total} chunks (Groq -> Gemini)...`, 'busy');
 
-          chunk.status = 'running';
-          setReadyStatus(`Process 2/3: STT chunk ${idx + 1}/${total} (${groqModel})...`, 'busy');
-
-          try {
-            const sttSegs = await transcribeChunkGroq(chunk, groqKeys, groqModel, sourceLang, token);
-            if (token !== cancelToken) return;
-
-            if (sttSegs.length === 0) {
-              chunk.status = 'done';
-              chunk.segments = [];
-              setProgressPct(30 + ((idx + 1) / total) * 70);
-              continue;
-            }
-
-            setReadyStatus(`Process 3/3: Translating chunk ${idx + 1}/${total} (${geminiModel})...`, 'busy');
-            const translatedSegs = await translateSegmentsGemini(
-              idx, sttSegs, geminiKeys, targetLang, geminiModel, autoFallback,
-              glossaryText, previousContextLines, token
+        async function worker() {
+          while (cursor < total && token === cancelToken) {
+            const idx = cursor++;
+            await processChunkAi(
+              audioChunks[idx], groqKeys, geminiKeys, targetLang, modelName, skipSilence, token
             );
-            if (token !== cancelToken) return;
-
-            chunk.status = 'done';
-            chunk.segments = translatedSegs;
-            previousContextLines = translatedSegs.slice(-3).map(s => s.myText);
-            rebuildSubtitlesView();
-            logLine(`Chunk #${idx + 1}/${total} done (${translatedSegs.length} lines).`);
-          } catch (err) {
-            if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
-            chunk.status = 'error';
-            chunk.errorMsg = err.message || String(err);
-            logLine(`Chunk #${idx + 1}/${total} error: ${chunk.errorMsg}`);
+            doneCount++;
+            setProgressPct(30 + (doneCount / total) * 70);
+            setReadyStatus(`Translated ${doneCount}/${total} chunks...`, 'busy');
           }
-
-          setProgressPct(30 + ((idx + 1) / total) * 70);
         }
+
+        const pool = [];
+        for (let w = 0; w < concurrency; w++) pool.push(worker());
+        await Promise.all(pool);
 
         if (token !== cancelToken) return;
 
@@ -2059,11 +1467,11 @@
         const errs = audioChunks.filter(c => c.status === 'error').length;
 
         if (errs > 0) {
-          setReadyStatus(`Done in ${elapsed}s (${errs} chunk error(s) — check Console Log).`, 'err');
+          setReadyStatus(`Finished in ${elapsed}s (${errs} chunk error(s) — tap Retry).`, 'err');
         } else {
           setReadyStatus(`Completed in ${elapsed}s · ${mergedSubtitles.length} subtitle lines.`, 'ok');
         }
-        logLine(`Pipeline completed in ${elapsed}s (${mergedSubtitles.length} lines).`);
+        logLine(`Pipeline completed in ${elapsed}s.`);
       } catch (err) {
         stopTimer();
         if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
@@ -2074,18 +1482,50 @@
       }
     }
 
+    async function retrySingleChunk(idx) {
+      const chunk = audioChunks[idx];
+      if (!chunk || isRunning) return;
+      const { groqKeys, geminiKeys } = getApiKeys();
+      if (groqKeys.length === 0 || geminiKeys.length === 0) {
+        setReadyStatus('Missing Groq or Gemini key.', 'err');
+        return;
+      }
+
+      const targetLang = document.getElementById('targetLangSelect').value;
+      const modelName = document.getElementById('geminiModelSelect').value;
+      setBusyState(true);
+      setReadyStatus(`Retrying chunk #${idx + 1}...`, 'busy');
+      try {
+        await processChunkAi(chunk, groqKeys, geminiKeys, targetLang, modelName, false, cancelToken);
+        const errs = audioChunks.filter(c => c.status === 'error').length;
+        setReadyStatus(
+          errs === 0
+            ? `Chunk #${idx + 1} recovered (${mergedSubtitles.length} lines).`
+            : `Chunk #${idx + 1} done (${errs} error(s) remaining).`,
+          errs === 0 ? 'ok' : 'err'
+        );
+      } finally {
+        setBusyState(false);
+      }
+    }
+
     /* ---------------- Online Link Fallback via Worker ---------------- */
     async function runOnlineLinkPipeline(url) {
       const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
+      const cookiesVal = document.getElementById('cookiesTextInput').value.trim();
       if (!workerBase) {
-        setReadyStatus('Worker endpoint is not configured.', 'err');
+        setReadyStatus('Set Worker URL in Extractor & Cookies.', 'err');
         return;
       }
       setBusyState(true);
-      setReadyStatus('Resolving stream via Worker endpoint...', 'busy');
+      setReadyStatus('Resolving stream via Worker...', 'busy');
       logLine('Extracting stream URL: ' + url);
       try {
-        const res = await fetch(`${workerBase}/?url=${encodeURIComponent(url)}`);
+        const queryUrl = `${workerBase}/?url=${encodeURIComponent(url)}`;
+        const fetchOpts = cookiesVal
+          ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, cookies: cookiesVal }) }
+          : { method: 'GET' };
+        const res = await fetch(cookiesVal ? workerBase : queryUrl, fetchOpts);
         if (!res.ok) throw new Error(`Worker HTTP ${res.status}`);
         const data = await res.json();
         const streamUrl = data.url || data.videoUrl || data.streamUrl;
@@ -2103,82 +1543,59 @@
       }
     }
 
-    /* ---------------- Subtitles Merge & Smooth Player Overlay Sync ---------------- */
-    function rebuildSubtitlesView() {
+    /* ---------------- Subtitles State & Player Overlay Sync ---------------- */
+    function rebuildSubtitlesState() {
       const list = [];
       for (const ch of audioChunks) {
         if (Array.isArray(ch.segments) && ch.segments.length > 0) {
-          for (const seg of ch.segments) {
-            if (!isHallucinationOrJunk(seg.myText)) {
-              list.push(seg);
-            }
-          }
+          list.push(...ch.segments);
         }
       }
-      list.sort((a, b) => (a.start - b.start) || (a.end - b.end));
-      for (let i = 0; i < list.length - 1; i++) {
-        if (list[i].end > list[i + 1].start) {
-          list[i].end = Math.max(list[i].start + 0.25, list[i + 1].start - 0.05);
-        }
-      }
+      list.sort((a, b) => a.start - b.start);
       mergedSubtitles = list;
-      updateSrtSummaryLabel();
-      const player = document.getElementById('mainVideoPlayer');
-      if (player) syncSubtitleAtTime(player.currentTime || 0);
+
+      document.getElementById('subCountLabel').textContent = String(list.length);
+      document.getElementById('btnExportSrt').disabled = list.length === 0;
     }
 
-    function syncSubtitleAtTime(t) {
+    document.getElementById('mainVideoPlayer').addEventListener('timeupdate', (e) => {
+      const t = e.target.currentTime || 0;
       const overlay = document.getElementById('videoSubOverlay');
-      if (!overlay) return;
       if (mergedSubtitles.length === 0) {
-        activeOverlayIdx = -1;
-        overlay.style.display = 'none';
+        overlay.classList.remove('visible');
         return;
       }
-
-      const idx = mergedSubtitles.findIndex(s => t >= (s.start - 0.05) && t <= (s.end + 0.35));
-      if (idx >= 0) {
-        if (idx !== activeOverlayIdx) {
-          activeOverlayIdx = idx;
-          const seg = mergedSubtitles[idx];
-          document.getElementById('overlayLineMy').textContent = seg.myText;
-          document.getElementById('overlayLineOrig').textContent = seg.origText;
-        }
-        overlay.style.display = 'flex';
+      const seg = mergedSubtitles.find(s => t >= s.start && t <= (s.end + 0.35));
+      if (seg) {
+        document.getElementById('overlayLineMy').textContent = seg.myText;
+        document.getElementById('overlayLineOrig').textContent = seg.origText;
+        overlay.classList.add('visible');
       } else {
-        activeOverlayIdx = -1;
-        overlay.style.display = 'none';
+        overlay.classList.remove('visible');
       }
-    }
-
-    function startSubtitleSyncLoop() {
-      stopSubtitleSyncLoop();
-      const player = document.getElementById('mainVideoPlayer');
-      const step = () => {
-        if (player) syncSubtitleAtTime(player.currentTime || 0);
-        syncRafId = requestAnimationFrame(step);
-      };
-      syncRafId = requestAnimationFrame(step);
-    }
-
-    function stopSubtitleSyncLoop() {
-      if (syncRafId !== null) {
-        cancelAnimationFrame(syncRafId);
-        syncRafId = null;
-      }
-    }
-
-    const mainVideoEl = document.getElementById('mainVideoPlayer');
-    mainVideoEl.addEventListener('timeupdate', (e) => syncSubtitleAtTime(e.target.currentTime || 0));
-    mainVideoEl.addEventListener('seeked', (e) => syncSubtitleAtTime(e.target.currentTime || 0));
-    mainVideoEl.addEventListener('play', startSubtitleSyncLoop);
-    mainVideoEl.addEventListener('pause', () => {
-      syncSubtitleAtTime(mainVideoEl.currentTime || 0);
-      stopSubtitleSyncLoop();
     });
-    mainVideoEl.addEventListener('ended', stopSubtitleSyncLoop);
 
-    /* ---------------- Full Original Audio & Export .SRT ---------------- */
+    /* ---------------- Manual Chunk Preview / Save / Full Original Audio ---------------- */
+    function previewChunkAudio(idx) {
+      const ch = audioChunks[idx];
+      if (!ch || !ch.url) return;
+      const aud = document.getElementById('chunkPreviewPlayer');
+      aud.src = ch.url;
+      aud.classList.add('visible');
+      aud.play().catch(() => {});
+    }
+
+    function saveSingleChunkManual(idx) {
+      const ch = audioChunks[idx];
+      if (!ch || !ch.url) return;
+      const a = document.createElement('a');
+      a.href = ch.url;
+      a.download = ch.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
     function extFromMime(mime) {
       const m = (mime || '').toLowerCase();
       if (m.includes('mp4') || m.includes('m4a') || m.includes('aac')) return 'm4a';
@@ -2307,10 +1724,9 @@
     }
 
     function exportSubtitlesSrt() {
-      const cleanList = mergedSubtitles.filter(s => !isHallucinationOrJunk(s.myText));
-      if (cleanList.length === 0) return;
+      if (mergedSubtitles.length === 0) return;
       const baseName = (currentMediaFile?.name || 'subtitles').replace(/\.[^/.]+$/, '');
-      const srtText = cleanList.map((seg, i) =>
+      const srtText = mergedSubtitles.map((seg, i) =>
         `${i + 1}\n${formatSrtTime(seg.start)} --> ${formatSrtTime(seg.end)}\n${seg.myText}\n`
       ).join('\n');
 
@@ -2326,7 +1742,6 @@
     }
 
     window.addEventListener('beforeunload', () => {
-      stopSubtitleSyncLoop();
       cleanupChunksAndSubtitles();
       if (currentMediaUrl) {
         try { URL.revokeObjectURL(currentMediaUrl); } catch (e) {}
@@ -2334,9 +1749,7 @@
     });
 
     loadAllSettings();
-    updateAutoChunkSummary(0, 0);
     updateQueueMeta();
-    updateSrtSummaryLabel();
   </script>
 </body>
 </html>
