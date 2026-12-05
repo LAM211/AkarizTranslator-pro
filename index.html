@@ -1,9 +1,9 @@
-ancel Controls -<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="my">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AkarizTranslator-pro v1.0.0.10</title>
+  <title>AkarizTranslator-pro V1.0.0.9lite</title>
   <style>
     :root {
       --bg: #080b10;
@@ -475,7 +475,7 @@ ancel Controls -<!DOCTYPE html>
       left: 10px;
       right: 10px;
       bottom: 58px;
-      z-index: 150;
+      z-index: 2147483647;
       pointer-events: none;
       display: none;
       flex-direction: column;
@@ -583,7 +583,7 @@ ancel Controls -<!DOCTYPE html>
       <button type="button" id="menuOpenBtn" class="menu-btn" aria-label="Menu">&#9776;</button>
       <div class="brand-title">AkarizTranslator-<span id="headerProTrigger" class="pro-secret-trigger">pro</span></div>
     </div>
-    <div class="ver-badge">1.0.0.10</div>
+    <div class="ver-badge">V1.0.0.9lite</div>
   </header>
 
   <!-- Sidebar Drawer -->
@@ -869,10 +869,12 @@ ancel Controls -<!DOCTYPE html>
     const TRANSLATE_BATCH_SIZE = 12;
     const POLISH_BATCH_SIZE = 30;
     const MIN_SUB_DURATION_SEC = 1.15;
+    const MAX_SEGMENT_CHARS = 78;
     const PRO_TAP_WINDOW_MS = 2500;
     const PRO_TAP_REQUIRED = 5;
     const WORKER_AUTO_HIDE_MS = 20000;
     const ROTATE_CYCLE = [0, 90, -90];
+    const TIKTOK_EXTRACTOR_URL = 'https://tiktok-extractor.onrender.com/extract';
 
     const SOURCE_LANG_OPTIONS = [
       { code: 'auto', label: 'Auto Detect', chip: 'Src: Auto Detect', whisperPrompt: 'Dialogue speech, clear spoken words.' },
@@ -1222,6 +1224,7 @@ ancel Controls -<!DOCTYPE html>
       hideWorkerUrlField();
       try {
         const d = JSON.parse(
+          localStorage.getItem('akariz_v1009lite_settings') ||
           localStorage.getItem('akariz_v10010_settings') ||
           localStorage.getItem('akariz_v1009_settings') ||
           localStorage.getItem('akariz_v1008_settings') ||
@@ -1285,7 +1288,7 @@ ancel Controls -<!DOCTYPE html>
         workerUrl: document.getElementById('workerEndpointInput').value.trim(),
         cookiesText: document.getElementById('cookiesTextInput').value
       };
-      localStorage.setItem('akariz_v10010_settings', JSON.stringify(payload));
+      localStorage.setItem('akariz_v1009lite_settings', JSON.stringify(payload));
       applyPlayerPrefs();
       setReadyStatus('Settings saved.', 'ok');
       logLine('Saved settings (Groq: ' + payload.groqModel + ', Gemini: ' + payload.geminiModel + ').');
@@ -1818,12 +1821,54 @@ ancel Controls -<!DOCTYPE html>
       }
     }
 
-    /* ---------------- STT Hallucination / Repetition Filter ---------------- */
+    /* ---------------- STT Hallucination / Repetition & Long Segment Splitter ---------------- */
     function normalizeDedupKey(text) {
       return String(text || '')
         .toLowerCase()
         .replace(/[\s\p{P}\p{S}]+/gu, '')
         .trim();
+    }
+
+    function splitLongRawSegment(seg) {
+      const txt = String(seg.origText || '').trim();
+      const dur = Math.max(0.4, (Number(seg.end) || 0) - (Number(seg.start) || 0));
+      if (txt.length <= MAX_SEGMENT_CHARS) {
+        return [{ start: seg.start, end: seg.end, origText: txt }];
+      }
+      const parts = txt
+        .split(/(?<=[.!?。！？；;،,、])\s+/)
+        .map(function(p) { return p.trim(); })
+        .filter(Boolean);
+
+      if (parts.length <= 1) {
+        return [{ start: seg.start, end: seg.end, origText: txt }];
+      }
+
+      const grouped = [];
+      let buf = '';
+      for (let i = 0; i < parts.length; i++) {
+        const candidate = buf ? (buf + ' ' + parts[i]) : parts[i];
+        if (candidate.length > MAX_SEGMENT_CHARS && buf) {
+          grouped.push(buf);
+          buf = parts[i];
+        } else {
+          buf = candidate;
+        }
+      }
+      if (buf) grouped.push(buf);
+      if (grouped.length <= 1) {
+        return [{ start: seg.start, end: seg.end, origText: txt }];
+      }
+
+      const totalChars = grouped.reduce(function(acc, s) { return acc + s.length; }, 0) || 1;
+      let cursor = Number(seg.start) || 0;
+      return grouped.map(function(piece, idx) {
+        const share = (piece.length / totalChars) * dur;
+        const nextEnd = idx === grouped.length - 1 ? Number(seg.end) : Number((cursor + share).toFixed(3));
+        const item = { start: Number(cursor.toFixed(3)), end: Math.max(cursor + 0.35, nextEnd), origText: piece };
+        cursor = item.end;
+        return item;
+      });
     }
 
     function filterSttHallucinations(segments) {
@@ -1845,11 +1890,12 @@ ancel Controls -<!DOCTYPE html>
           prevKey = key;
         }
 
-        cleaned.push({
+        const splitPieces = splitLongRawSegment({
           start: seg.start,
           end: seg.end,
           origText: txt
         });
+        cleaned.push.apply(cleaned, splitPieces);
       }
       return cleaned;
     }
@@ -1993,10 +2039,16 @@ ancel Controls -<!DOCTYPE html>
       return mergedMap;
     }
 
-    /* ---------------- Clean Line Enforcement & Anti-Fabrication / Residual Check ---------------- */
+    /* ---------------- Clean Line Enforcement & Anti-Fabrication / SRC||DST Stripping ---------------- */
     function sanitizeTranslatedLine(rawLine, origText, targetLang) {
       let line = String(rawLine || '').trim();
       if (!line) return '';
+
+      if (/\|\|\s*DST\s*:/i.test(line)) {
+        const dstParts = line.split(/\|\|\s*DST\s*:/i);
+        line = dstParts[dstParts.length - 1].trim();
+      }
+      line = line.replace(/^SRC\s*:\s*/i, '').replace(/^DST\s*:\s*/i, '').trim();
 
       if (line.includes('->')) {
         const parts = line.split('->');
@@ -2031,7 +2083,7 @@ ancel Controls -<!DOCTYPE html>
         'Strict Rules:\n' +
         '1. Keep [index] exact and translate ONLY what is spoken in each line.\n' +
         '2. Never invent, guess, or add filler/apology phrases not in the source line.\n' +
-        '3. Output ONLY the translated text in ' + targetLang + ' (no source text, no -> arrows, no notes).\n' +
+        '3. Output ONLY the translated text in ' + targetLang + ' (no source text, no SRC:/DST: labels, no -> arrows).\n' +
         termLine + ctxLine + '\n' + joined;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, batchIndex, modelName, token, 2400);
@@ -2064,7 +2116,7 @@ ancel Controls -<!DOCTYPE html>
           return '[' + idx + '] ' + segments[idx].origText;
         }).join('\n');
         const retryPrompt =
-          'Translate each line faithfully into natural ' + targetLang + '. Keep [index] exact. Output ONLY translated ' + targetLang + ' text without inventing extra words.\n' +
+          'Translate each line faithfully into natural ' + targetLang + '. Keep [index] exact. Output ONLY translated ' + targetLang + ' text without inventing extra words or including source text.\n' +
           termLine + '\n' + retryLines;
         try {
           const retryOut = await callGeminiCompact(retryPrompt, geminiKeys, batchIndex + 1, modelName, token, 1200);
@@ -2107,14 +2159,14 @@ ancel Controls -<!DOCTYPE html>
         if (token !== cancelToken) throw new Error('Cancelled');
         const slice = updated.slice(startIdx, startIdx + POLISH_BATCH_SIZE);
         const packed = slice.map(function(s, i) {
-          return '[' + (startIdx + i) + '] SRC: ' + s.origText + ' || DST: ' + s.myText;
+          return '[' + (startIdx + i) + '] SRC_TEXT: ' + s.origText + ' || CURRENT_TRANSLATION: ' + s.myText;
         }).join('\n');
 
         const prompt =
-          'Src: ' + srcLangLabel + ' -> Compare each SRC with DST in ' + targetLang + '.\n' +
-          'Fix ONLY lines where DST diverges from SRC meaning, violates glossary terms, or has leftover untranslated text / -> arrows.\n' +
+          'Src: ' + srcLangLabel + ' -> Compare SRC_TEXT with CURRENT_TRANSLATION in ' + targetLang + '.\n' +
+          'Fix ONLY lines where CURRENT_TRANSLATION diverges from SRC_TEXT meaning, violates glossary terms, or has untranslated residual text.\n' +
           (glossarySummary.length > 0 ? 'Terms: ' + glossarySummary.join(' | ') + '\n' : '') +
-          'Return ONLY fixed lines in format [id] corrected_dst_line. If all fine, return NONE.\n\n' + packed;
+          'CRITICAL: Return ONLY fixed lines as [id] corrected_translation_only (NEVER output SRC_TEXT, CURRENT_TRANSLATION, ||, or original text). If all fine, return NONE.\n\n' + packed;
 
         try {
           const out = (await callGeminiCompact(prompt, geminiKeys, startIdx + 1, modelName, token, 2200)).trim();
@@ -2329,7 +2381,7 @@ ancel Controls -<!DOCTYPE html>
         logLine('Completed in ' + elapsed + 's.');
         refreshSubtitleAtCurrentTime();
 
-        if (sourceKind === 'local') {
+        if (sourceKind === 'local' || sourceKind === 'online') {
           triggerAutoPlayVideo(token);
         }
       } catch (err) {
@@ -2342,7 +2394,19 @@ ancel Controls -<!DOCTYPE html>
       }
     }
 
-    /* ---------------- Online Link Pipeline (Memory-Guarded Stream Fetch) ---------------- */
+    /* ---------------- Online Link Pipeline (TikTok Extractor + Worker Fallback + Memory Guard) ---------------- */
+    function isTikTokLink(url) {
+      return /(?:^https?:\/\/)?(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\//i.test(String(url || '').trim());
+    }
+
+    function toTikTokAudioEndpoint(extractEndpoint) {
+      const clean = (extractEndpoint || TIKTOK_EXTRACTOR_URL).trim();
+      if (/\/extract\/?$/i.test(clean)) {
+        return clean.replace(/\/extract\/?$/i, '/audio');
+      }
+      return clean.replace(/\/+$/, '') + '/audio';
+    }
+
     async function fetchStreamBlobWithLimit(streamUrl, token) {
       const controller = new AbortController();
       const timeoutId = setTimeout(function() { controller.abort(); }, 45000);
@@ -2394,13 +2458,49 @@ ancel Controls -<!DOCTYPE html>
       }
     }
 
+    async function fetchTikTokMediaBlob(url, cookiesVal, token) {
+      const audioEndpoint = toTikTokAudioEndpoint(TIKTOK_EXTRACTOR_URL);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(function() { controller.abort(); }, 50000);
+      try {
+        const res = await fetch(audioEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: url, cookies: cookiesVal }),
+          signal: controller.signal
+        });
+        if (!res.ok) {
+          const errJson = await res.json().catch(function() { return {}; });
+          throw new Error(errJson.error || 'TikTok Extractor HTTP ' + res.status);
+        }
+        if (token !== cancelToken) throw new Error('Cancelled');
+        const cType = (res.headers.get('content-type') || '').toLowerCase();
+        if (cType.includes('application/json')) {
+          const data = await res.json();
+          const streamUrl = data.mediaUrl || data.url || data.videoUrl || data.streamUrl || data.downloadUrl;
+          if (!streamUrl) throw new Error(data.error || 'No TikTok media URL returned.');
+          return await fetchStreamBlobWithLimit(streamUrl, token);
+        }
+        const blob = await res.blob();
+        if (!blob || blob.size === 0) throw new Error('Empty TikTok media stream.');
+        if (blob.size > MAX_STREAM_BYTES) {
+          throw new Error('TikTok stream exceeds 250MB limit.');
+        }
+        return blob;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('TikTok extractor timed out (50s).');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
     async function runOnlineLinkPipeline(url) {
       const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
       const cookiesVal = document.getElementById('cookiesTextInput').value.trim();
-      if (!workerBase) {
-        setReadyStatus('Worker URL not configured.', 'err');
-        return;
-      }
+      const keys = getApiKeys();
 
       cancelToken += 1;
       const token = cancelToken;
@@ -2408,10 +2508,39 @@ ancel Controls -<!DOCTYPE html>
       setBusyState(true);
       setProgressPct(5);
       startTimer();
-      setReadyStatus('Extracting stream via Worker...', 'busy');
+      setReadyStatus('Extracting stream...', 'busy');
       logLine('Extracting stream: ' + url);
 
       try {
+        if (isTikTokLink(url)) {
+          logLine('Using TikTok extractor endpoint (' + TIKTOK_EXTRACTOR_URL + ')...');
+          const tiktokBlob = await fetchTikTokMediaBlob(url, cookiesVal, token);
+          if (token !== cancelToken) return;
+          tiktokBlob.name = 'tiktok_video.mp4';
+
+          if (currentMediaUrl) {
+            try { URL.revokeObjectURL(currentMediaUrl); } catch (e) {}
+          }
+          currentMediaUrl = URL.createObjectURL(tiktokBlob);
+          const player = document.getElementById('mainVideoPlayer');
+          player.src = currentMediaUrl;
+
+          if (keys.groqKeys.length > 0 && keys.geminiKeys.length > 0) {
+            logLine('TikTok media ready (' + formatBytes(tiktokBlob.size) + '). Starting AI pipeline...');
+            setBusyState(false);
+            await runMediaPipeline(tiktokBlob, 'online');
+          } else {
+            player.play().catch(function() {});
+            stopTimer();
+            setReadyStatus('TikTok video loaded. Add Groq & Gemini keys to auto-translate.', 'ok');
+          }
+          return;
+        }
+
+        if (!workerBase) {
+          throw new Error('Worker URL not configured.');
+        }
+
         const res = cookiesVal
           ? await fetch(workerBase, {
               method: 'POST',
@@ -2438,7 +2567,6 @@ ancel Controls -<!DOCTYPE html>
         const player = document.getElementById('mainVideoPlayer');
         player.src = streamUrl;
 
-        const keys = getApiKeys();
         if (keys.groqKeys.length > 0 && keys.geminiKeys.length > 0) {
           setReadyStatus('Buffering stream media for AI pipeline...', 'busy');
           const blob = await fetchStreamBlobWithLimit(streamUrl, token);
