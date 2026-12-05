@@ -192,6 +192,13 @@
       border-color: rgba(245, 158, 11, 0.38);
       color: #fde68a;
     }
+    button.btn-test {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: rgba(96, 165, 250, 0.35);
+      color: #bfdbfe;
+      padding: 6px 10px;
+      font-size: 11px;
+    }
 
     .link-translate-row {
       display: grid;
@@ -200,7 +207,7 @@
       margin-top: 9px;
       align-items: center;
     }
-    .dark-input, .dark-select {
+    .dark-input, .dark-select, .dark-textarea {
       width: 100%;
       background: #0b0f17;
       color: #e2e8f0;
@@ -210,7 +217,7 @@
       font-size: 12.5px;
       font-family: inherit;
     }
-    .dark-input:focus, .dark-select:focus { outline: none; border-color: var(--cyan); }
+    .dark-input:focus, .dark-select:focus, .dark-textarea:focus { outline: none; border-color: var(--cyan); }
 
     .media-action-row {
       display: flex;
@@ -424,7 +431,26 @@
     .tab-view.active { display: flex; }
 
     .field-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; }
-    .field-group label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+    .field-label-row label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .key-status-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+    }
+    .key-status-pill.ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .key-status-pill.err { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .key-status-pill.busy { background: rgba(245, 158, 11, 0.18); color: #fde68a; }
+
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
 
@@ -442,7 +468,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 10.5px;
       color: var(--muted);
-      max-height: 140px;
+      max-height: 150px;
       overflow-y: auto;
       white-space: pre-wrap;
     }
@@ -603,6 +629,10 @@
             <input type="checkbox" id="chkSkipSilence" checked onchange="saveAllSettings()" />
             Skip Silent Audio Chunks
           </label>
+          <label class="chk-pill">
+            <input type="checkbox" id="chkAutoFallbackModel" checked onchange="saveAllSettings()" />
+            Auto Fallback Model on Error
+          </label>
         </div>
       </div>
     </section>
@@ -613,33 +643,104 @@
       <div class="card">
         <div class="grid-2">
           <div class="field-group">
-            <label for="groqKey1">Groq Key #1 (Primary Whisper STT)</label>
+            <div class="field-label-row">
+              <label for="groqKey1">Groq Key #1 (Primary STT)</label>
+              <span id="badgeGroq1" class="key-status-pill">Untested</span>
+            </div>
             <input id="groqKey1" class="dark-input" type="password" placeholder="gsk_..." />
           </div>
+
           <div class="field-group">
-            <label for="groqKey2">Groq Key #2 (Backup Whisper STT)</label>
+            <div class="field-label-row">
+              <label for="groqKey2">Groq Key #2 (Backup STT)</label>
+              <span id="badgeGroq2" class="key-status-pill">Untested</span>
+            </div>
             <input id="groqKey2" class="dark-input" type="password" placeholder="gsk_... (Optional)" />
           </div>
+
           <div class="field-group">
-            <label for="geminiKey1">Gemini Key #3 (Primary Translator)</label>
+            <div class="field-label-row">
+              <label for="geminiKey1">Gemini Key #3 (Primary AI)</label>
+              <span id="badgeGemini1" class="key-status-pill">Untested</span>
+            </div>
             <input id="geminiKey1" class="dark-input" type="password" placeholder="AIza..." />
           </div>
+
           <div class="field-group">
-            <label for="geminiKey2">Gemini Key #4 (Backup Translator)</label>
+            <div class="field-label-row">
+              <label for="geminiKey2">Gemini Key #4 (Backup AI)</label>
+              <span id="badgeGemini2" class="key-status-pill">Untested</span>
+            </div>
             <input id="geminiKey2" class="dark-input" type="password" placeholder="AIza... (Optional)" />
           </div>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button type="button" class="pill-btn btn-test" onclick="testGroqKeys()">Test Groq Keys</button>
+          <button type="button" class="pill-btn btn-test" onclick="testGeminiKeys()">Test Gemini Keys</button>
+          <button type="button" class="pill-btn btn-translate" onclick="testAllApiKeys()">Test All Keys</button>
+        </div>
+
+        <div class="grid-2">
+          <!-- Groq STT Model Selector -->
           <div class="field-group">
-            <label for="chunkDurationSec">Audio Chunk Length (Seconds)</label>
-            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="120" />
+            <label for="groqModelSelect">Groq STT Model</label>
+            <select id="groqModelSelect" class="dark-select" onchange="toggleCustomModelInputs(); saveAllSettings();">
+              <option value="whisper-large-v3-turbo" selected>whisper-large-v3-turbo [Free Tier]</option>
+              <option value="whisper-large-v3">whisper-large-v3 [Free Tier]</option>
+              <option value="distil-whisper-large-v3-en">distil-whisper-large-v3-en [Free Tier]</option>
+              <option value="custom">Custom Model ID [Custom]</option>
+            </select>
           </div>
+
+          <!-- Gemini Model Selector (Free Tier models + Future/Audio/Transcribe models labeled) -->
           <div class="field-group">
-            <label for="geminiModelSelect">Gemini Translation Model</label>
-            <select id="geminiModelSelect" class="dark-select">
-              <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <label for="geminiModelSelect">Gemini Model (Subtitle Now &rarr; Audio/Voice Ready)</label>
+            <select id="geminiModelSelect" class="dark-select" onchange="toggleCustomModelInputs(); saveAllSettings();">
+              <option value="gemini-3.8-flash" selected>gemini-3.8-flash [Free Tier - Subtitle/Text]</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash [Free Tier - Subtitle/Text]</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite [Free Tier - Subtitle/Text]</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite [Free Tier - Subtitle/Text]</option>
+              <option value="gemini-3-flash">gemini-3-flash [Free Tier - Subtitle/Text]</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite [Free Tier - Subtitle/Text]</option>
+              <option value="gemini-2.0-flash-lite">gemini-2.0-flash-lite [Free Tier - Subtitle/Text]</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash [Free Tier - Subtitle/Text]</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen [Free Tier - Multimodal/Text]</option>
+              <option value="gemma-4-31b-it">gemma-4-31b-it [Free Tier - Text]</option>
+              <option value="gemma-4-26b-a4b-it">gemma-4-26b-a4b-it [Free Tier - Text]</option>
+              <option value="gemini-3.5-transcribe">gemini-3.5-transcribe [Free Tier - Audio/STT]</option>
+              <option value="gemini-3.5-transcribe-live">gemini-3.5-transcribe-live [Free Tier - Live Audio]</option>
+              <option value="gemini-3.5-live-translate">gemini-3.5-live-translate [Free Tier - Live Translate]</option>
+              <option value="gemini-3-flash-live">gemini-3-flash-live [Free Tier - Live Audio]</option>
+              <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts [Free Tier - Voice TTS]</option>
+              <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts [Free Tier - Voice TTS]</option>
+              <option value="gemini-3.1-flash-tts">gemini-3.1-flash-tts [Free Tier - Voice TTS]</option>
+              <option value="gemini-2.5-flash-tts">gemini-2.5-flash-tts [Free Tier - Voice TTS]</option>
+              <option value="gemini-2.5-pro-tts">gemini-2.5-pro-tts [Free Tier - Voice TTS]</option>
+              <option value="gemini-2.5-flash-native-audio-dialog">gemini-2.5-flash-native-audio-dialog [Free Tier - Voice Dialog]</option>
+              <option value="deep-research-pro-preview">deep-research-pro-preview [Free Tier - Research]</option>
+              <option value="computer-use-preview">computer-use-preview [Free Tier - Agent]</option>
+              <option value="antigravity">antigravity [Free Tier - Agent]</option>
+              <option value="custom">Custom Model ID [Custom]</option>
             </select>
           </div>
         </div>
+
+        <div id="customGroqWrap" class="field-group" style="display:none;">
+          <label for="customGroqModelInput">Custom Groq Model ID</label>
+          <input id="customGroqModelInput" class="dark-input" type="text" placeholder="e.g. whisper-large-v3-turbo" />
+        </div>
+
+        <div id="customGeminiWrap" class="field-group" style="display:none;">
+          <label for="customGeminiModelInput">Custom Gemini Model ID</label>
+          <input id="customGeminiModelInput" class="dark-input" type="text" placeholder="e.g. gemini-3.8-flash" />
+        </div>
+
+        <div class="field-group">
+          <label for="chunkDurationSec">Audio Chunk Length (Seconds)</label>
+          <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="120" />
+        </div>
+
         <div class="btn-row">
           <button type="button" class="pill-btn btn-translate" onclick="saveAllSettings()">Save AI Keys &amp; Settings</button>
         </div>
@@ -664,7 +765,7 @@
         </div>
         <div class="field-group">
           <label for="cookiesTextInput">Optional Cookies (Netscape / Header format for TikTok/FB)</label>
-          <textarea id="cookiesTextInput" class="dark-input" rows="4" placeholder="Paste cookies here if needed..."></textarea>
+          <textarea id="cookiesTextInput" class="dark-textarea" rows="4" placeholder="Paste cookies here if needed..."></textarea>
         </div>
         <div class="btn-row">
           <button type="button" class="pill-btn btn-translate" onclick="saveAllSettings()">Save Extractor Settings</button>
@@ -678,6 +779,14 @@
     const SILENCE_RMS_THRESHOLD = 0.0022;
     const MAX_RETRIES = 2;
     const MAX_QUEUE_LINKS = 10;
+
+    const SUBTITLE_FALLBACK_MODELS = [
+      'gemini-3.8-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-3.6-flash',
+      'gemini-3.1-flash-lite',
+      'gemini-4-hydrogen'
+    ];
 
     let linkQueue = [];
     let currentMediaFile = null;
@@ -757,6 +866,13 @@
       }[m]));
     }
 
+    function setKeyBadge(id, text, cls = '') {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'key-status-pill' + (cls ? ' ' + cls : '');
+    }
+
     function startTimer() {
       stopTimer();
       startTimeMs = performance.now();
@@ -798,24 +914,52 @@
       logLine('Pipeline cancelled.');
     }
 
-    /* ---------------- Settings Persistence ---------------- */
+    /* ---------------- Model & Settings Persistence ---------------- */
+    function toggleCustomModelInputs() {
+      const gSel = document.getElementById('groqModelSelect').value;
+      const mSel = document.getElementById('geminiModelSelect').value;
+      document.getElementById('customGroqWrap').style.display = gSel === 'custom' ? 'flex' : 'none';
+      document.getElementById('customGeminiWrap').style.display = mSel === 'custom' ? 'flex' : 'none';
+    }
+
+    function getActiveGroqModel() {
+      const sel = document.getElementById('groqModelSelect').value;
+      if (sel === 'custom') {
+        return document.getElementById('customGroqModelInput').value.trim() || 'whisper-large-v3-turbo';
+      }
+      return sel;
+    }
+
+    function getActiveGeminiModel() {
+      const sel = document.getElementById('geminiModelSelect').value;
+      if (sel === 'custom') {
+        return document.getElementById('customGeminiModelInput').value.trim() || 'gemini-3.8-flash';
+      }
+      return sel;
+    }
+
     function loadAllSettings() {
       try {
-        const d = JSON.parse(localStorage.getItem('akariz_v1007_settings') || '{}');
+        const d = JSON.parse(localStorage.getItem('akariz_v1007_v4_settings') || '{}');
         if (d.groqKey1) document.getElementById('groqKey1').value = d.groqKey1;
         if (d.groqKey2) document.getElementById('groqKey2').value = d.groqKey2;
         if (d.geminiKey1) document.getElementById('geminiKey1').value = d.geminiKey1;
         if (d.geminiKey2) document.getElementById('geminiKey2').value = d.geminiKey2;
         if (d.targetLang) document.getElementById('targetLangSelect').value = d.targetLang;
-        if (d.chunkSec) document.getElementById('chunkDurationSec').value = d.chunkSec;
+        if (d.groqModel) document.getElementById('groqModelSelect').value = d.groqModel;
+        if (d.customGroqModel) document.getElementById('customGroqModelInput').value = d.customGroqModel;
         if (d.geminiModel) document.getElementById('geminiModelSelect').value = d.geminiModel;
+        if (d.customGeminiModel) document.getElementById('customGeminiModelInput').value = d.customGeminiModel;
+        if (d.chunkSec) document.getElementById('chunkDurationSec').value = d.chunkSec;
         if (d.subFontSize) document.getElementById('subFontSizeInput').value = d.subFontSize;
         if (d.subDisplayMode) document.getElementById('subDisplayMode').value = d.subDisplayMode;
         if (typeof d.autoStartLocal === 'boolean') document.getElementById('chkAutoStartLocal').checked = d.autoStartLocal;
         if (typeof d.skipSilence === 'boolean') document.getElementById('chkSkipSilence').checked = d.skipSilence;
+        if (typeof d.autoFallbackModel === 'boolean') document.getElementById('chkAutoFallbackModel').checked = d.autoFallbackModel;
         if (d.workerUrl) document.getElementById('workerEndpointInput').value = d.workerUrl;
         if (d.cookiesText) document.getElementById('cookiesTextInput').value = d.cookiesText;
       } catch (e) {}
+      toggleCustomModelInputs();
       applyPlayerPrefs();
     }
 
@@ -826,19 +970,23 @@
         geminiKey1: document.getElementById('geminiKey1').value.trim(),
         geminiKey2: document.getElementById('geminiKey2').value.trim(),
         targetLang: document.getElementById('targetLangSelect').value,
-        chunkSec: Number(document.getElementById('chunkDurationSec').value) || 120,
+        groqModel: document.getElementById('groqModelSelect').value,
+        customGroqModel: document.getElementById('customGroqModelInput').value.trim(),
         geminiModel: document.getElementById('geminiModelSelect').value,
+        customGeminiModel: document.getElementById('customGeminiModelInput').value.trim(),
+        chunkSec: Number(document.getElementById('chunkDurationSec').value) || 120,
         subFontSize: Number(document.getElementById('subFontSizeInput').value) || 14,
         subDisplayMode: document.getElementById('subDisplayMode').value,
         autoStartLocal: document.getElementById('chkAutoStartLocal').checked,
         skipSilence: document.getElementById('chkSkipSilence').checked,
+        autoFallbackModel: document.getElementById('chkAutoFallbackModel').checked,
         workerUrl: document.getElementById('workerEndpointInput').value.trim(),
         cookiesText: document.getElementById('cookiesTextInput').value
       };
-      localStorage.setItem('akariz_v1007_settings', JSON.stringify(payload));
+      localStorage.setItem('akariz_v1007_v4_settings', JSON.stringify(payload));
       applyPlayerPrefs();
       setReadyStatus('Settings saved.', 'ok');
-      logLine('Saved settings.');
+      logLine(`Saved settings (Groq: ${getActiveGroqModel()}, Gemini: ${getActiveGeminiModel()}).`);
     }
 
     function applyPlayerPrefs() {
@@ -858,6 +1006,90 @@
         document.getElementById('geminiKey2').value.trim()
       ].filter(Boolean);
       return { groqKeys, geminiKeys };
+    }
+
+    /* ---------------- Key Testing (Groq & Gemini) ---------------- */
+    async function testSingleGroqKey(key, badgeId, label) {
+      if (!key) {
+        setKeyBadge(badgeId, 'Empty', '');
+        return;
+      }
+      setKeyBadge(badgeId, 'Testing...', 'busy');
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/models', {
+          headers: { 'Authorization': `Bearer ${key}` }
+        });
+        if (res.ok) {
+          setKeyBadge(badgeId, 'Active OK', 'ok');
+          logLine(`${label}: Active & valid.`);
+        } else {
+          setKeyBadge(badgeId, `Err ${res.status}`, 'err');
+          logLine(`${label}: Failed with HTTP ${res.status}.`);
+        }
+      } catch (err) {
+        setKeyBadge(badgeId, 'Net Err', 'err');
+        logLine(`${label}: Network error - ${err.message}`);
+      }
+    }
+
+    async function testSingleGeminiKey(key, modelName, badgeId, label) {
+      if (!key) {
+        setKeyBadge(badgeId, 'Empty', '');
+        return;
+      }
+      setKeyBadge(badgeId, 'Testing...', 'busy');
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(key)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: 'Reply with OK' }] }],
+            generationConfig: { maxOutputTokens: 8, temperature: 0 }
+          })
+        });
+        if (res.ok) {
+          setKeyBadge(badgeId, 'Active OK', 'ok');
+          logLine(`${label} (${modelName}): Active & working.`);
+        } else {
+          const errTxt = await res.text();
+          let shortMsg = `Err ${res.status}`;
+          try {
+            const parsed = JSON.parse(errTxt);
+            if (parsed?.error?.message) shortMsg = `HTTP ${res.status}: ${parsed.error.message.slice(0, 48)}`;
+          } catch (_) {}
+          setKeyBadge(badgeId, `HTTP ${res.status}`, 'err');
+          logLine(`${label} (${modelName}): ${shortMsg}`);
+        }
+      } catch (err) {
+        setKeyBadge(badgeId, 'Net Err', 'err');
+        logLine(`${label} (${modelName}): Network error - ${err.message}`);
+      }
+    }
+
+    async function testGroqKeys() {
+      const k1 = document.getElementById('groqKey1').value.trim();
+      const k2 = document.getElementById('groqKey2').value.trim();
+      await Promise.all([
+        testSingleGroqKey(k1, 'badgeGroq1', 'Groq Key #1'),
+        testSingleGroqKey(k2, 'badgeGroq2', 'Groq Key #2')
+      ]);
+    }
+
+    async function testGeminiKeys() {
+      const k1 = document.getElementById('geminiKey1').value.trim();
+      const k2 = document.getElementById('geminiKey2').value.trim();
+      const modelName = getActiveGeminiModel();
+      await Promise.all([
+        testSingleGeminiKey(k1, modelName, 'badgeGemini1', 'Gemini Key #3'),
+        testSingleGeminiKey(k2, modelName, 'badgeGemini2', 'Gemini Key #4')
+      ]);
+    }
+
+    async function testAllApiKeys() {
+      setReadyStatus('Testing Groq & Gemini keys...', 'busy');
+      await Promise.all([testGroqKeys(), testGeminiKeys()]);
+      setReadyStatus('Key test completed. Check badges & log.', 'ok');
     }
 
     /* ---------------- Link Queue Controls (v1.0.0.6 parity) ---------------- */
@@ -1258,7 +1490,7 @@
     }
 
     /* ---------------- Groq STT + Gemini Translation ---------------- */
-    async function transcribeChunkGroq(chunk, groqKeys, token) {
+    async function transcribeChunkGroq(chunk, groqKeys, groqModel, token) {
       let lastErr = null;
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         if (token !== cancelToken) throw new Error('Cancelled');
@@ -1266,7 +1498,7 @@
         try {
           const fd = new FormData();
           fd.append('file', chunk.blob, chunk.name);
-          fd.append('model', 'whisper-large-v3-turbo');
+          fd.append('model', groqModel);
           fd.append('response_format', 'verbose_json');
           fd.append('timestamp_granularities[]', 'segment');
 
@@ -1295,16 +1527,33 @@
             .filter(seg => seg.origText.length > 0);
         } catch (err) {
           lastErr = err;
-          logLine(`Chunk #${chunk.index + 1} Groq retry ${attempt + 1}: ${err.message}`);
+          logLine(`Chunk #${chunk.index + 1} Groq (${groqModel}) retry ${attempt + 1}: ${err.message}`);
           await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
         }
       }
       throw lastErr || new Error('Groq transcription failed');
     }
 
-    async function translateSegmentsGemini(chunkIndex, segments, geminiKeys, targetLang, modelName, token) {
+    async function callGeminiModelOnce(modelName, apiKey, prompt) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2 }
+        })
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 120)}`);
+      }
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }
+
+    async function translateSegmentsGemini(chunkIndex, segments, geminiKeys, targetLang, primaryModel, autoFallback, token) {
       if (!segments || segments.length === 0) return [];
-      let lastErr = null;
 
       const numbered = segments.map((s, i) => `[${i}] ${s.origText}`).join('\n');
       const prompt =
@@ -1312,50 +1561,49 @@
         `Keep the exact index format [0], [1], etc. One translated line per index. No extra commentary.\n\n` +
         numbered;
 
-      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-        if (token !== cancelToken) throw new Error('Cancelled');
-        const key = geminiKeys[(chunkIndex + attempt) % geminiKeys.length];
-        try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(key)}`;
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.2 }
-            })
-          });
-
-          if (!res.ok) {
-            const errText = await res.text();
-            throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 110)}`);
-          }
-
-          const data = await res.json();
-          const textOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const map = new Map();
-
-          for (const line of textOut.split(/\r?\n/)) {
-            const m = line.match(/^\[(\d+)\]\s*(.+)$/);
-            if (m) map.set(Number(m[1]), m[2].trim());
-          }
-
-          return segments.map((seg, i) => ({
-            start: seg.start,
-            end: seg.end,
-            origText: seg.origText,
-            myText: map.get(i) || seg.origText
-          }));
-        } catch (err) {
-          lastErr = err;
-          logLine(`Chunk #${chunkIndex + 1} Gemini retry ${attempt + 1}: ${err.message}`);
-          await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
+      const candidateModels = [primaryModel];
+      if (autoFallback) {
+        for (const fb of SUBTITLE_FALLBACK_MODELS) {
+          if (!candidateModels.includes(fb)) candidateModels.push(fb);
         }
       }
+
+      let lastErr = null;
+      for (const modelName of candidateModels) {
+        for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+          if (token !== cancelToken) throw new Error('Cancelled');
+          const key = geminiKeys[(chunkIndex + attempt) % geminiKeys.length];
+          try {
+            const outText = await callGeminiModelOnce(modelName, key, prompt);
+            const map = new Map();
+            for (const line of outText.split(/\r?\n/)) {
+              const m = line.match(/^\[(\d+)\]\s*(.+)$/);
+              if (m) map.set(Number(m[1]), m[2].trim());
+            }
+
+            if (modelName !== primaryModel) {
+              logLine(`Chunk #${chunkIndex + 1} succeeded using fallback model: ${modelName}`);
+            }
+
+            return segments.map((seg, i) => ({
+              start: seg.start,
+              end: seg.end,
+              origText: seg.origText,
+              myText: map.get(i) || seg.origText
+            }));
+          } catch (err) {
+            lastErr = err;
+            logLine(`Chunk #${chunkIndex + 1} ${modelName} attempt ${attempt + 1}: ${err.message}`);
+            await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
+          }
+        }
+        if (!autoFallback) break;
+      }
+
       throw lastErr || new Error('Gemini translation failed');
     }
 
-    async function processChunkAi(chunk, groqKeys, geminiKeys, targetLang, modelName, skipSilence, token) {
+    async function processChunkAi(chunk, groqKeys, geminiKeys, targetLang, groqModel, geminiModel, skipSilence, autoFallback, token) {
       if (skipSilence && chunk.rms < SILENCE_RMS_THRESHOLD) {
         chunk.status = 'skipped';
         chunk.errorMsg = '';
@@ -1370,7 +1618,7 @@
       renderChunkRow(chunk.index);
 
       try {
-        const sttSegs = await transcribeChunkGroq(chunk, groqKeys, token);
+        const sttSegs = await transcribeChunkGroq(chunk, groqKeys, groqModel, token);
         if (token !== cancelToken) return;
 
         if (sttSegs.length === 0) {
@@ -1381,7 +1629,7 @@
         }
 
         const translatedSegs = await translateSegmentsGemini(
-          chunk.index, sttSegs, geminiKeys, targetLang, modelName, token
+          chunk.index, sttSegs, geminiKeys, targetLang, geminiModel, autoFallback, token
         );
         if (token !== cancelToken) return;
 
@@ -1419,8 +1667,10 @@
 
       const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 120));
       const targetLang = document.getElementById('targetLangSelect').value;
-      const modelName = document.getElementById('geminiModelSelect').value;
+      const groqModel = getActiveGroqModel();
+      const geminiModel = getActiveGeminiModel();
       const skipSilence = document.getElementById('chkSkipSilence').checked;
+      const autoFallback = document.getElementById('chkAutoFallbackModel').checked;
 
       try {
         await extractChunkedMonoWavInMemory(currentMediaFile, chunkSec, token);
@@ -1431,13 +1681,13 @@
         let cursor = 0;
         let doneCount = 0;
 
-        setReadyStatus(`Translating ${total} chunks (Groq -> Gemini)...`, 'busy');
+        setReadyStatus(`Translating ${total} chunks (${groqModel} -> ${geminiModel})...`, 'busy');
 
         async function worker() {
           while (cursor < total && token === cancelToken) {
             const idx = cursor++;
             await processChunkAi(
-              audioChunks[idx], groqKeys, geminiKeys, targetLang, modelName, skipSilence, token
+              audioChunks[idx], groqKeys, geminiKeys, targetLang, groqModel, geminiModel, skipSilence, autoFallback, token
             );
             doneCount++;
             setProgressPct(30 + (doneCount / total) * 70);
@@ -1481,11 +1731,14 @@
       }
 
       const targetLang = document.getElementById('targetLangSelect').value;
-      const modelName = document.getElementById('geminiModelSelect').value;
+      const groqModel = getActiveGroqModel();
+      const geminiModel = getActiveGeminiModel();
+      const autoFallback = document.getElementById('chkAutoFallbackModel').checked;
+
       setBusyState(true);
       setReadyStatus(`Retrying chunk #${idx + 1}...`, 'busy');
       try {
-        await processChunkAi(chunk, groqKeys, geminiKeys, targetLang, modelName, false, cancelToken);
+        await processChunkAi(chunk, groqKeys, geminiKeys, targetLang, groqModel, geminiModel, false, autoFallback, cancelToken);
         const errs = audioChunks.filter(c => c.status === 'error').length;
         setReadyStatus(
           errs === 0
