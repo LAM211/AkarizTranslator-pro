@@ -271,7 +271,7 @@
       flex-wrap: wrap;
     }
 
-    /* Compact Popover Language Selectors */
+    /* Inline Scroll-With-Page Language Selectors */
     .lang-pair-group {
       display: flex;
       align-items: center;
@@ -295,17 +295,23 @@
     }
     .lang-chip-btn:hover { border-color: var(--cyan); }
     .lang-pop-menu {
-      position: fixed;
-      z-index: 120;
-      min-width: 104px;
-      max-height: 144px;
+      position: absolute;
+      top: calc(100% + 3px);
+      left: 0;
+      z-index: 35;
+      min-width: 98px;
+      max-height: 132px;
       overflow-y: auto;
       background: #101722;
       border: 1px solid rgba(34, 211, 238, 0.35);
       border-radius: 7px;
       padding: 2px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65);
       display: none;
+    }
+    .lang-pop-wrap:last-child .lang-pop-menu {
+      left: auto;
+      right: 0;
     }
     .lang-pop-menu.open { display: block; }
     .lang-pop-item {
@@ -320,6 +326,7 @@
       font-weight: 600;
       cursor: pointer;
       display: block;
+      white-space: nowrap;
     }
     .lang-pop-item:hover, .lang-pop-item.active {
       background: rgba(20, 184, 166, 0.24);
@@ -328,8 +335,8 @@
 
     .media-badge { font-size: 11px; color: var(--muted); }
     .hidden-input { display: none; }
-    .hidden-secret-field { display: none; }
-    .hidden-secret-field.revealed { display: flex; }
+    #workerSecretGroup { display: none; }
+    #workerSecretGroup.revealed { display: flex; }
 
     /* Queue Chips */
     .queue-chips {
@@ -530,10 +537,6 @@
     <button type="button" class="nav-item" data-tab="extractorCookies">Extractor &amp; Cookies</button>
   </aside>
 
-  <!-- Floating Compact Language Popovers -->
-  <div id="sourceLangMenu" class="lang-pop-menu" role="menu"></div>
-  <div id="targetLangMenu" class="lang-pop-menu" role="menu"></div>
-
   <main class="main-wrap">
     <!-- ==================== TAB 1: PLAYER ==================== -->
     <section id="tab-player" class="tab-view active">
@@ -579,9 +582,11 @@
           <div class="lang-pair-group">
             <div class="lang-pop-wrap">
               <button type="button" id="sourceLangBtn" class="lang-chip-btn">Src: Auto Detect</button>
+              <div id="sourceLangMenu" class="lang-pop-menu" role="menu"></div>
             </div>
             <div class="lang-pop-wrap">
               <button type="button" id="targetLangBtn" class="lang-chip-btn">Burmese</button>
+              <div id="targetLangMenu" class="lang-pop-menu" role="menu"></div>
             </div>
           </div>
         </div>
@@ -775,7 +780,7 @@
     <section id="tab-extractorCookies" class="tab-view">
       <div class="section-label">Extractor &amp; Cookies</div>
       <div class="card">
-        <div id="workerSecretGroup" class="field-group hidden-secret-field">
+        <div id="workerSecretGroup" class="field-group">
           <label for="workerEndpointInput">Cloudflare Worker Extractor URL</label>
           <input id="workerEndpointInput" class="dark-input" type="text" value="https://akariz-extractor.laminn238265.workers.dev" />
         </div>
@@ -892,7 +897,7 @@
       return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ',' + String(ms).padStart(3, '0');
     }
 
-    /* ---------------- Compact Language Popovers ---------------- */
+    /* ---------------- Inline Scroll-With-Page Language Popovers ---------------- */
     function renderLangPopovers() {
       const srcMenu = document.getElementById('sourceLangMenu');
       const tgtMenu = document.getElementById('targetLangMenu');
@@ -939,20 +944,14 @@
       document.getElementById('targetLangMenu').classList.remove('open');
     }
 
-    function toggleLangPopover(kind, btnEl) {
+    function toggleLangPopover(kind) {
       if (openLangKind === kind) {
         closeAllLangPopovers();
         return;
       }
       closeAllLangPopovers();
       const menu = document.getElementById(kind === 'source' ? 'sourceLangMenu' : 'targetLangMenu');
-      if (!menu || !btnEl) return;
-      const rect = btnEl.getBoundingClientRect();
-      const menuW = 108;
-      const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.left));
-      const top = Math.max(8, Math.min(window.innerHeight - 154, rect.bottom + 4));
-      menu.style.left = left + 'px';
-      menu.style.top = top + 'px';
+      if (!menu) return;
       menu.classList.add('open');
       openLangKind = kind;
     }
@@ -1184,6 +1183,7 @@
         if (d.workerUrl) document.getElementById('workerEndpointInput').value = d.workerUrl;
         if (d.cookiesText) document.getElementById('cookiesTextInput').value = d.cookiesText;
       } catch (e) {}
+      hideWorkerUrlField();
       renderLangPopovers();
       syncCustomModelVisibility();
       applyPlayerPrefs();
@@ -2279,15 +2279,15 @@
 
     document.getElementById('sourceLangBtn').addEventListener('click', function(ev) {
       ev.stopPropagation();
-      toggleLangPopover('source', ev.currentTarget);
+      toggleLangPopover('source');
     });
     document.getElementById('targetLangBtn').addEventListener('click', function(ev) {
       ev.stopPropagation();
-      toggleLangPopover('target', ev.currentTarget);
+      toggleLangPopover('target');
     });
 
     document.addEventListener('click', function(ev) {
-      if (!ev.target.closest('.lang-pop-wrap') && !ev.target.closest('.lang-pop-menu')) {
+      if (!ev.target.closest('.lang-pop-wrap')) {
         closeAllLangPopovers();
       }
     });
