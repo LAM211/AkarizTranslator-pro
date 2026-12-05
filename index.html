@@ -270,22 +270,62 @@
       margin-top: 9px;
       flex-wrap: wrap;
     }
+
+    /* Compact Popover Language Selectors */
     .lang-pair-group {
       display: flex;
       align-items: center;
       gap: 4px;
-      flex-wrap: wrap;
+      position: relative;
     }
-    .lang-select-pill {
+    .lang-pop-wrap {
+      position: relative;
+    }
+    .lang-chip-btn {
       background: #131a26;
       color: #e2e8f0;
       border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: 7px;
-      padding: 4px 6px;
-      font-size: 10.5px;
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 10px;
       font-weight: 600;
-      max-width: 96px;
+      cursor: pointer;
+      line-height: 1.25;
+      white-space: nowrap;
     }
+    .lang-chip-btn:hover { border-color: var(--cyan); }
+    .lang-pop-menu {
+      position: fixed;
+      z-index: 80;
+      min-width: 106px;
+      max-height: 148px;
+      overflow-y: auto;
+      background: #101722;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 7px;
+      padding: 2px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+      display: none;
+    }
+    .lang-pop-menu.open { display: block; }
+    .lang-pop-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 5px;
+      color: #e2e8f0;
+      padding: 3px 6px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: block;
+    }
+    .lang-pop-item:hover, .lang-pop-item.active {
+      background: rgba(20, 184, 166, 0.24);
+      color: #67e8f9;
+    }
+
     .media-badge { font-size: 11px; color: var(--muted); }
     .hidden-input { display: none; }
     .hidden-secret-field { display: none; }
@@ -490,6 +530,10 @@
     <button type="button" class="nav-item" data-tab="extractorCookies" onclick="switchTab('extractorCookies', this)">Extractor &amp; Cookies</button>
   </aside>
 
+  <!-- Floating Compact Language Popovers -->
+  <div id="sourceLangMenu" class="lang-pop-menu" role="menu"></div>
+  <div id="targetLangMenu" class="lang-pop-menu" role="menu"></div>
+
   <main class="main-wrap">
     <!-- ==================== TAB 1: PLAYER ==================== -->
     <section id="tab-player" class="tab-view active">
@@ -533,24 +577,12 @@
           </div>
 
           <div class="lang-pair-group">
-            <select id="sourceLangSelect" class="lang-select-pill" title="Source Language" onchange="saveAllSettings()">
-              <option value="auto" data-label="Auto Detect" selected>Src: Auto Detect</option>
-              <option value="zh" data-label="Chinese">Src: Chinese</option>
-              <option value="ja" data-label="Japanese">Src: Japanese</option>
-              <option value="ko" data-label="Korean">Src: Korean</option>
-              <option value="th" data-label="Thai">Src: Thai</option>
-              <option value="en" data-label="English">Src: English</option>
-              <option value="my" data-label="Burmese">Src: Burmese</option>
-            </select>
-
-            <select id="targetLangSelect" class="lang-select-pill" title="Target Language" onchange="saveAllSettings()">
-              <option value="Burmese (Myanmar)" selected>Burmese</option>
-              <option value="English">English</option>
-              <option value="Thai">Thai</option>
-              <option value="Japanese">Japanese</option>
-              <option value="Korean">Korean</option>
-              <option value="Chinese">Chinese</option>
-            </select>
+            <div class="lang-pop-wrap">
+              <button type="button" id="sourceLangBtn" class="lang-chip-btn" onclick="toggleLangPopover('source', this)">Src: Auto Detect</button>
+            </div>
+            <div class="lang-pop-wrap">
+              <button type="button" id="targetLangBtn" class="lang-chip-btn" onclick="toggleLangPopover('target', this)">Burmese</button>
+            </div>
           </div>
         </div>
 
@@ -770,6 +802,28 @@
     const PRO_TAP_REQUIRED = 5;
     const WORKER_AUTO_HIDE_MS = 20000;
 
+    const SOURCE_LANG_OPTIONS = [
+      { code: 'auto', label: 'Auto Detect', chip: 'Src: Auto Detect' },
+      { code: 'zh', label: 'Chinese', chip: 'Src: Chinese' },
+      { code: 'ja', label: 'Japanese', chip: 'Src: Japanese' },
+      { code: 'ko', label: 'Korean', chip: 'Src: Korean' },
+      { code: 'th', label: 'Thai', chip: 'Src: Thai' },
+      { code: 'en', label: 'English', chip: 'Src: English' },
+      { code: 'my', label: 'Burmese', chip: 'Src: Burmese' }
+    ];
+
+    const TARGET_LANG_OPTIONS = [
+      { value: 'Burmese (Myanmar)', label: 'Burmese' },
+      { value: 'English', label: 'English' },
+      { value: 'Thai', label: 'Thai' },
+      { value: 'Japanese', label: 'Japanese' },
+      { value: 'Korean', label: 'Korean' },
+      { value: 'Chinese', label: 'Chinese' }
+    ];
+
+    let selectedSourceLang = 'auto';
+    let selectedTargetLang = 'Burmese (Myanmar)';
+
     let linkQueue = [];
     let currentMediaFile = null;
     let currentMediaUrl = null;
@@ -787,13 +841,76 @@
     let proTapTimestamps = [];
     let workerHideTimer = null;
 
+    /* ---------------- Compact Language Popovers ---------------- */
+    function renderLangPopovers() {
+      const srcMenu = document.getElementById('sourceLangMenu');
+      const tgtMenu = document.getElementById('targetLangMenu');
+
+      srcMenu.innerHTML = SOURCE_LANG_OPTIONS.map(opt => `
+        <button type="button" class="lang-pop-item ${opt.code === selectedSourceLang ? 'active' : ''}"
+          onclick="selectSourceLanguage('${opt.code}')">${escapeHtml(opt.label)}</button>
+      `).join('');
+
+      tgtMenu.innerHTML = TARGET_LANG_OPTIONS.map(opt => `
+        <button type="button" class="lang-pop-item ${opt.value === selectedTargetLang ? 'active' : ''}"
+          onclick="selectTargetLanguage('${escapeHtml(opt.value)}')">${escapeHtml(opt.label)}</button>
+      `).join('');
+
+      const srcObj = SOURCE_LANG_OPTIONS.find(o => o.code === selectedSourceLang) || SOURCE_LANG_OPTIONS[0];
+      const tgtObj = TARGET_LANG_OPTIONS.find(o => o.value === selectedTargetLang) || TARGET_LANG_OPTIONS[0];
+      document.getElementById('sourceLangBtn').textContent = srcObj.chip;
+      document.getElementById('targetLangBtn').textContent = tgtObj.label;
+    }
+
+    function closeAllLangPopovers() {
+      document.getElementById('sourceLangMenu').classList.remove('open');
+      document.getElementById('targetLangMenu').classList.remove('open');
+    }
+
+    function toggleLangPopover(kind, btnEl) {
+      const menu = document.getElementById(kind === 'source' ? 'sourceLangMenu' : 'targetLangMenu');
+      const wasOpen = menu.classList.contains('open');
+      closeAllLangPopovers();
+      if (!wasOpen && btnEl) {
+        const rect = btnEl.getBoundingClientRect();
+        const menuW = 112;
+        const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.left));
+        const top = Math.min(window.innerHeight - 160, rect.bottom + 4);
+        menu.style.left = left + 'px';
+        menu.style.top = top + 'px';
+        menu.classList.add('open');
+      }
+    }
+
+    function selectSourceLanguage(code) {
+      selectedSourceLang = code;
+      closeAllLangPopovers();
+      renderLangPopovers();
+      saveAllSettings();
+    }
+
+    function selectTargetLanguage(val) {
+      selectedTargetLang = val;
+      closeAllLangPopovers();
+      renderLangPopovers();
+      saveAllSettings();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.lang-pop-wrap') && !e.target.closest('.lang-pop-menu')) {
+        closeAllLangPopovers();
+      }
+    });
+
     /* ---------------- Navigation & Drawer ---------------- */
     function toggleDrawer(open) {
+      closeAllLangPopovers();
       document.getElementById('navDrawer').classList.toggle('open', open);
       document.getElementById('drawerBackdrop').classList.toggle('open', open);
     }
 
     function switchTab(tabKey, btnEl) {
+      closeAllLangPopovers();
       document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
       const target = document.getElementById('tab-' + tabKey);
@@ -848,7 +965,8 @@
     function logLine(msg) {
       const box = document.getElementById('consoleLogBox');
       const t = new Date().toLocaleTimeString();
-      box.textContent += `[${t}] ${msg}\n`;
+      box.textContent += `[${t}] ${msg}
+`;
       box.scrollTop = box.scrollHeight;
     }
 
@@ -895,11 +1013,8 @@
     }
 
     function getSourceLanguageConfig() {
-      const sel = document.getElementById('sourceLangSelect');
-      const code = sel ? sel.value : 'auto';
-      const opt = sel?.selectedOptions?.[0];
-      const label = opt?.getAttribute('data-label') || 'Auto Detect';
-      return { code, label };
+      const found = SOURCE_LANG_OPTIONS.find(o => o.code === selectedSourceLang) || SOURCE_LANG_OPTIONS[0];
+      return { code: found.code, label: found.label };
     }
 
     function syncCustomModelVisibility() {
@@ -1035,6 +1150,7 @@
     }
 
     function loadAllSettings() {
+      hideWorkerUrlField();
       try {
         const d = JSON.parse(
           localStorage.getItem('akariz_v1009_settings') ||
@@ -1045,8 +1161,12 @@
         if (d.groqKey2) document.getElementById('groqKey2').value = d.groqKey2;
         if (d.geminiKey1) document.getElementById('geminiKey1').value = d.geminiKey1;
         if (d.geminiKey2) document.getElementById('geminiKey2').value = d.geminiKey2;
-        if (d.sourceLang) document.getElementById('sourceLangSelect').value = d.sourceLang;
-        if (d.targetLang) document.getElementById('targetLangSelect').value = d.targetLang;
+        if (d.sourceLang && SOURCE_LANG_OPTIONS.some(o => o.code === d.sourceLang)) {
+          selectedSourceLang = d.sourceLang;
+        }
+        if (d.targetLang && TARGET_LANG_OPTIONS.some(o => o.value === d.targetLang)) {
+          selectedTargetLang = d.targetLang;
+        }
         if (d.chunkSec) document.getElementById('chunkDurationSec').value = d.chunkSec;
         setSelectValueOrCustom('groqModelSelect', 'groqCustomModelInput', d.groqModel);
         setSelectValueOrCustom('geminiModelSelect', 'geminiCustomModelInput', d.geminiModel);
@@ -1065,6 +1185,7 @@
         if (d.workerUrl) document.getElementById('workerEndpointInput').value = d.workerUrl;
         if (d.cookiesText) document.getElementById('cookiesTextInput').value = d.cookiesText;
       } catch (e) {}
+      renderLangPopovers();
       syncCustomModelVisibility();
       applyPlayerPrefs();
     }
@@ -1076,8 +1197,8 @@
         groqKey2: document.getElementById('groqKey2').value.trim(),
         geminiKey1: document.getElementById('geminiKey1').value.trim(),
         geminiKey2: document.getElementById('geminiKey2').value.trim(),
-        sourceLang: document.getElementById('sourceLangSelect').value,
-        targetLang: document.getElementById('targetLangSelect').value,
+        sourceLang: selectedSourceLang,
+        targetLang: selectedTargetLang,
         chunkSec: Number(document.getElementById('chunkDurationSec').value) || 180,
         groqModel: getActiveGroqModel(),
         geminiModel: getActiveGeminiModel(),
@@ -1178,7 +1299,9 @@
     function parseManualGlossary() {
       const map = new Map();
       const raw = document.getElementById('glossaryInput').value || '';
-      for (const line of raw.split(/\r?\n/)) {
+      for (const line of raw.split(/
+?
+/)) {
         const idx = line.indexOf('=');
         if (idx <= 0) continue;
         const left = line.slice(0, idx).trim();
@@ -1206,7 +1329,8 @@
           if (hits.length >= 20) break;
         }
       }
-      return hits.length > 0 ? `Terms: ${hits.join(' | ')}\n` : '';
+      return hits.length > 0 ? `Terms: ${hits.join(' | ')}
+` : '';
     }
 
     /* ---------------- Link Queue Controls ---------------- */
@@ -1254,7 +1378,9 @@
       e.target.value = '';
       if (!file) return;
       const txt = await file.text();
-      const lines = txt.split(/\r?\n/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
+      const lines = txt.split(/
+?
+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
       for (const u of lines) {
         if (linkQueue.length < MAX_QUEUE_LINKS) linkQueue.push(u);
       }
@@ -1643,15 +1769,22 @@
 
       const lockedList = Array.from(mergedMap.values()).map(m => `${m.src}=${m.dst}`).join(' | ');
       const prompt =
-        `Src: ${srcLangLabel} -> Dst: ${targetLang}\n` +
-        `Extract key character/sect/proper-noun/term mappings from this transcript.\n` +
-        (lockedList ? `Keep exact locked terms: ${lockedList}\n` : '') +
-        `Output max 25 lines as SRC=DST only. No bullets or notes.\n\n${sampleLines}`;
+        `Src: ${srcLangLabel} -> Dst: ${targetLang}
+` +
+        `Extract key character/sect/proper-noun/term mappings from this transcript.
+` +
+        (lockedList ? `Keep exact locked terms: ${lockedList}
+` : '') +
+        `Output max 25 lines as SRC=DST only. No bullets or notes.
+
+${sampleLines}`;
 
       try {
         const out = await callGeminiCompact(prompt, geminiKeys, 1, modelName, token, 700);
         const autoAdded = [];
-        for (const line of out.split(/\r?\n/)) {
+        for (const line of out.split(/
+?
+/)) {
           const clean = line.replace(/^[-*\d.)\s]+/, '').trim();
           const eq = clean.indexOf('=');
           if (eq <= 0) continue;
@@ -1674,17 +1807,23 @@
     /* ---------------- Step 3: Batch Translation with Sliding Context ---------------- */
     async function translateBatchGemini(batchIndex, segments, glossaryMap, prevContextTail, geminiKeys, srcLangLabel, targetLang, modelName, token) {
       if (!segments || segments.length === 0) return [];
-      const joined = segments.map((s, i) => `[${i}] ${s.origText}`).join('\n');
+      const joined = segments.map((s, i) => `[${i}] ${s.origText}`).join('
+');
       const termLine = buildGlossaryPromptSlice(glossaryMap, joined);
-      const ctxLine = prevContextTail ? `Prev: ${prevContextTail}\n` : '';
+      const ctxLine = prevContextTail ? `Prev: ${prevContextTail}
+` : '';
 
       const prompt =
-        `Src: ${srcLangLabel} -> Translate to natural ${targetLang}. Keep [index] exact. No extra text.\n` +
-        termLine + ctxLine + '\n' + joined;
+        `Src: ${srcLangLabel} -> Translate to natural ${targetLang}. Keep [index] exact. No extra text.
+` +
+        termLine + ctxLine + '
+' + joined;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, batchIndex, modelName, token, 2400);
       const parsed = new Map();
-      for (const line of textOut.split(/\r?\n/)) {
+      for (const line of textOut.split(/
+?
+/)) {
         const m = line.match(/^\[(\d+)\]\s*(.+)$/);
         if (m) parsed.set(Number(m[1]), m[2].trim());
       }
@@ -1710,19 +1849,26 @@
       for (let startIdx = 0; startIdx < updated.length; startIdx += POLISH_BATCH_SIZE) {
         if (token !== cancelToken) throw new Error('Cancelled');
         const slice = updated.slice(startIdx, startIdx + POLISH_BATCH_SIZE);
-        const packed = slice.map((s, i) => `[${startIdx + i}] ${s.myText}`).join('\n');
+        const packed = slice.map((s, i) => `[${startIdx + i}] ${s.myText}`).join('
+');
 
         const prompt =
-          `Src: ${srcLangLabel} -> Review ${targetLang} subtitles for name/term consistency and story continuity.\n` +
-          (glossarySummary ? `Terms: ${glossarySummary}\n` : '') +
-          `Return ONLY lines that need fixing in format [id] fixed_line. If all fine, return NONE.\n\n${packed}`;
+          `Src: ${srcLangLabel} -> Review ${targetLang} subtitles for name/term consistency and story continuity.
+` +
+          (glossarySummary ? `Terms: ${glossarySummary}
+` : '') +
+          `Return ONLY lines that need fixing in format [id] fixed_line. If all fine, return NONE.
+
+${packed}`;
 
         try {
           const out = (await callGeminiCompact(prompt, geminiKeys, startIdx + 1, modelName, token, 2000)).trim();
           if (!out || /^none$/i.test(out)) continue;
 
           let fixCount = 0;
-          for (const line of out.split(/\r?\n/)) {
+          for (const line of out.split(/
+?
+/)) {
             const m = line.match(/^\[(\d+)\]\s*(.+)$/);
             if (!m) continue;
             const globalIdx = Number(m[1]);
@@ -1764,7 +1910,7 @@
 
       const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 180));
       const { code: srcLangCode, label: srcLangLabel } = getSourceLanguageConfig();
-      const targetLang = document.getElementById('targetLangSelect').value;
+      const targetLang = selectedTargetLang;
       const groqModel = getActiveGroqModel();
       const modelName = getActiveGeminiModel();
       const skipSilence = document.getElementById('chkSkipSilence').checked;
@@ -2130,8 +2276,12 @@
       if (mergedSubtitles.length === 0) return;
       const baseName = (currentMediaFile?.name || 'subtitles').replace(/\.[^/.]+$/, '');
       const srtText = mergedSubtitles.map((seg, i) =>
-        `${i + 1}\n${formatSrtTime(seg.start)} --> ${formatSrtTime(seg.end)}\n${seg.myText}\n`
-      ).join('\n');
+        `${i + 1}
+${formatSrtTime(seg.start)} --> ${formatSrtTime(seg.end)}
+${seg.myText}
+`
+      ).join('
+');
 
       const blob = new Blob([srtText], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
