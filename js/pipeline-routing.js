@@ -1,7 +1,7 @@
 export const PIPELINE_LIMITS = {
-  ONLINE_SHORT_MAX_SEC: 300,
-  ONLINE_CHUNK_SEC: 180,
-  LOCAL_DEFAULT_CHUNK_SEC: 150,
+  ONLINE_SHORT_MAX_SEC: 300,      // 5 minutes: single-pass below this
+  ONLINE_CHUNK_SEC: 180,          // 3 minutes: auto chunk for 5m-10m online links
+  LOCAL_DEFAULT_CHUNK_SEC: 150,   // 2.5 minutes: chunk for >= 15m local videos
   TRANSLATE_BATCH_SIZE: 18,
   POLISH_BATCH_SIZE: 15,
   MAX_DISPLAY_DURATION_SEC: 4.8,
