@@ -907,19 +907,76 @@ async function extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token) {
   }
 }
 
+function splitLongCueIntoSubCues(item, isBurmese) {
+  const raw = isBurmese ? cleanBurmeseText(item.myText) : String(item.myText || "").trim();
+  if (!raw || isKnownHallucinationText(raw)) return [];
+
+  const startBase = Number(item.start) || 0;
+  const endBase = Math.max(startBase + MIN_SUB_DURATION_SEC, Number(item.end) || (startBase + 2.5));
+  const totalDur = endBase - startBase;
+
+  let pieces = raw.split(/\r?\n/).map((p) => p.trim()).filter(Boolean);
+  if (pieces.length === 1 && raw.length > 55) {
+    const bySentence = raw
+      .split(/(?<=[။!?.?])\s*/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (bySentence.length > 1) pieces = bySentence;
+  }
+
+  const finalPieces = [];
+  for (const p of pieces) {
+    if (p.length <= 65) {
+      finalPieces.push(p);
+    } else {
+      const clauses = p.split(/(?<=[၊,;:])\s*/).map((c) => c.trim()).filter(Boolean);
+      if (clauses.length > 1) finalPieces.push(...clauses);
+      else finalPieces.push(p);
+    }
+  }
+
+  if (finalPieces.length <= 1) {
+    return [{
+      start: Number(startBase.toFixed(3)),
+      end: Number(endBase.toFixed(3)),
+      origText: String(item.origText || "").trim(),
+      myText: raw
+    }];
+  }
+
+  const totalChars = finalPieces.reduce((acc, s) => acc + Math.max(1, s.length), 0);
+  let cursor = startBase;
+  return finalPieces.map((txt, idx) => {
+    const weight = Math.max(1, txt.length) / totalChars;
+    const dur = idx === finalPieces.length - 1
+      ? Math.max(0.8, endBase - cursor)
+      : Math.max(0.8, totalDur * weight);
+    const s = cursor;
+    const e = Math.min(endBase + 4.0, s + dur);
+    cursor = e;
+    return {
+      start: Number(s.toFixed(3)),
+      end: Number(e.toFixed(3)),
+      origText: idx === 0 ? String(item.origText || "").trim() : "",
+      myText: isBurmese ? cleanBurmeseText(txt) : txt
+    };
+  });
+}
+
 function applyTimingOffsetAndSanitize(baseList, offsetSec) {
   const shift = Number(offsetSec) || 0;
   const isBurmese = /burmese|myanmar/i.test(String(selectedTargetLang || ""));
-  return baseList.map((item) => {
+  const expanded = [];
+
+  for (const item of baseList) {
     const s = Math.max(0, Number(((Number(item.start) || 0) + shift).toFixed(3)));
-    const dur = Math.max(MIN_SUB_DURATION_SEC, (Number(item.end) || (s + MIN_SUB_DURATION_SEC)) - (Number(item.start) || 0));
-    return {
-      start: s,
-      end: Math.max(s + 0.35, Number((s + dur).toFixed(3))),
-      origText: String(item.origText || "").trim(),
-      myText: isBurmese ? cleanBurmeseText(item.myText) : String(item.myText || "").trim()
-    };
-  }).filter((x) => x.myText && !isKnownHallucinationText(x.myText));
+    const rawDur = Math.max(MIN_SUB_DURATION_SEC, (Number(item.end) || (s + MIN_SUB_DURATION_SEC)) - (Number(item.start) || 0));
+    const e = Math.max(s + 0.35, Number((s + rawDur).toFixed(3)));
+    const parts = splitLongCueIntoSubCues({ ...item, start: s, end: e }, isBurmese);
+    expanded.push(...parts);
+  }
+
+  return expanded.filter((x) => x.myText && !isKnownHallucinationText(x.myText));
 }
 
 async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUrl, opts) {
