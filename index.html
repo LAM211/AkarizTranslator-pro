@@ -550,9 +550,9 @@
       </div>
     </section>
 
-    <!-- TAB 3: AI PIPELINE (4 SLOTS + 4 DYNAMIC MODELS) -->
+    <!-- TAB 3: AI PIPELINE (5 KEYS + 4 SLOTS + GEMINI TRANSLATE ONLY) -->
     <section id="tab-aiPipeline" class="tab-view">
-      <div class="section-label">AI Pipeline (4 Slots &middot; Dynamic Provider &amp; Model &middot; Fallback &amp; Cleanup)</div>
+      <div class="section-label">AI Pipeline (5 Keys &middot; Groq STT + Backup &middot; Gemini Fallback &amp; Translate)</div>
       <div class="card">
         <div id="fourSlotContainer"></div>
 
@@ -631,18 +631,14 @@
       shouldFallbackStt
     } from "./akariz-pipeline-v1.0.0.10.js";
 
-    const STORAGE_KEY = 'akariz_v10010_settings';
+    const STORAGE_KEY = 'akariz_v10010_5keys_settings';
     const TARGET_SAMPLE_RATE = 16000;
     const SILENCE_RMS_THRESHOLD = 0.0042;
     const MAX_RETRIES = 1;
     const MAX_QUEUE_LINKS = 10;
-    const MAX_STREAM_SECONDS = 1500;
     const MAX_STREAM_BYTES = 250 * 1024 * 1024;
     const TRANSLATE_BATCH_SIZE = 18;
-    const MAX_TRANSLATE_CONCURRENCY = 2;
     const MIN_SUB_DURATION_SEC = 1.1;
-    const MAX_SEGMENT_CHARS = 64;
-    const MAX_DISPLAY_LINE_CHARS = 68;
     const PRO_TAP_WINDOW_MS = 2500;
     const PRO_TAP_REQUIRED = 5;
     const WORKER_AUTO_HIDE_MS = 20000;
@@ -712,13 +708,8 @@
     let lastMediaLabel = '';
     let lastPlaybackKey = '';
     let lastPlaybackTime = 0;
-    let lastResumeSaveMs = 0;
 
-    let cachedTranscriptSegments = [];
-    let cachedTranscriptKey = '';
-    let cachedSourceLangCode = '';
     let rotateCycleIdx = 0;
-
     let cancelToken = 0;
     let isRunning = false;
     let timerHandle = null;
@@ -754,12 +745,9 @@
 
     function setReadyStatus(text, state) {
       const st = state || 'ok';
-      const stEl = byId('statusText');
-      if (stEl) stEl.textContent = text;
-      const dot = byId('statusDot');
-      if (dot) dot.className = 'dot' + (st === 'busy' ? ' busy' : st === 'err' ? ' err' : '');
-      const hudToast = byId('playerHudToast');
-      const hudPill = byId('playerHudPill');
+      if (byId('statusText')) byId('statusText').textContent = text;
+      if (byId('statusDot')) byId('statusDot').className = 'dot' + (st === 'busy' ? ' busy' : st === 'err' ? ' err' : '');
+      const hudToast = byId('playerHudToast'), hudPill = byId('playerHudPill');
       if (hudToast && hudPill) {
         hudPill.textContent = text;
         hudToast.classList.toggle('visible', st === 'busy' || st === 'err');
@@ -767,9 +755,7 @@
     }
 
     function setProgressPct(pct) {
-      const val = Math.max(0, Math.min(100, pct));
-      const bar = byId('pipelineProgFill');
-      if (bar) bar.style.width = val.toFixed(1) + '%';
+      if (byId('pipelineProgFill')) byId('pipelineProgFill').style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + '%';
     }
 
     function formatBytes(bytes) {
@@ -784,8 +770,7 @@
       const h = Math.floor(s / 3600);
       const m = Math.floor((s % 3600) / 60);
       const r = s % 60;
-      if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
-      return m + ':' + String(r).padStart(2, '0');
+      return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
     }
 
     function formatSignedSec(val) {
@@ -795,25 +780,50 @@
 
     function formatSrtTime(sec) {
       const msTotal = Math.max(0, Math.round((Number(sec) || 0) * 1000));
-      const h = Math.floor(msTotal / 3600000);
-      const m = Math.floor((msTotal % 3600000) / 60000);
-      const s = Math.floor((msTotal % 60000) / 1000);
-      const ms = msTotal % 1000;
-      return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ',' + String(ms).padStart(3, '0');
+      const h = Math.floor(msTotal / 3600000), m = Math.floor((msTotal % 3600000) / 60000);
+      const s = Math.floor((msTotal % 60000) / 1000), ms = msTotal % 1000;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
     }
 
-    /* ---------------- 4-Slot + 4-Model Render & Sync ---------------- */
     function renderFourSlotsUi() {
       const wrap = byId('fourSlotContainer');
       if (!wrap) return;
       wrap.innerHTML = '';
 
       fourSlots.forEach((slotObj, idx) => {
-        const roleType = slotObj.role.includes('stt') ? 'stt' : 'translate';
+        const isTranslate = slotObj.role.includes('translate');
+        const roleType = isTranslate ? 'translate' : 'stt';
+
+        // Never allow Groq in translation slots
+        if (isTranslate && slotObj.provider === 'groq') {
+          slotObj.provider = 'gemini';
+        }
+
         const models = getModelsForProvider(slotObj.provider, roleType);
         if (!models.some((m) => m.id === slotObj.model)) {
           slotObj.model = models[0]?.id || '';
         }
+
+        const providerOptions = isTranslate
+          ? `
+            <option value="gemini" ${slotObj.provider === 'gemini' ? 'selected' : ''}>Gemini</option>
+            <option value="openai" ${slotObj.provider === 'openai' ? 'selected' : ''}>OpenAI</option>
+          `
+          : `
+            <option value="groq" ${slotObj.provider === 'groq' ? 'selected' : ''}>Groq</option>
+            <option value="gemini" ${slotObj.provider === 'gemini' ? 'selected' : ''}>Gemini</option>
+            <option value="openai" ${slotObj.provider === 'openai' ? 'selected' : ''}>OpenAI</option>
+          `;
+
+        const isPrimaryStt = idx === 0 && !isTranslate;
+        const backupKeyHtml = isPrimaryStt
+          ? `
+            <div class="field-group" style="margin-bottom:0;margin-top:6px;">
+              <label>Backup API Key #2 (Extra Groq Key for STT Fallback)</label>
+              <input class="dark-input" type="password" data-slot-idx="${idx}" data-field="backupApiKey" value="${escapeHtml(slotObj.backupApiKey || '')}" placeholder="gsk_... (Extra Groq Key for Slot #1 Backup)" />
+            </div>
+          `
+          : '';
 
         const box = document.createElement('div');
         box.className = 'slot-subcard';
@@ -823,9 +833,7 @@
             <div class="field-group">
               <label>Provider</label>
               <select class="dark-select" data-slot-idx="${idx}" data-field="provider">
-                <option value="groq" ${slotObj.provider === 'groq' ? 'selected' : ''}>Groq</option>
-                <option value="gemini" ${slotObj.provider === 'gemini' ? 'selected' : ''}>Gemini</option>
-                <option value="openai" ${slotObj.provider === 'openai' ? 'selected' : ''}>OpenAI</option>
+                ${providerOptions}
               </select>
             </div>
             <div class="field-group">
@@ -836,9 +844,10 @@
             </div>
           </div>
           <div class="field-group" style="margin-bottom:0;">
-            <label>API Key</label>
+            <label>${isPrimaryStt ? 'Primary API Key #1' : 'API Key'}</label>
             <input class="dark-input" type="password" data-slot-idx="${idx}" data-field="apiKey" value="${escapeHtml(slotObj.apiKey || '')}" placeholder="Enter API Key for ${escapeHtml(slotObj.label)}..." />
           </div>
+          ${backupKeyHtml}
         `;
         wrap.appendChild(box);
       });
@@ -849,9 +858,10 @@
         const field = el.dataset?.field;
         if (Number.isNaN(idx) || !field || !fourSlots[idx]) return;
         if (field === 'provider') {
-          fourSlots[idx].provider = el.value;
-          const roleType = fourSlots[idx].role.includes('stt') ? 'stt' : 'translate';
-          const list = getModelsForProvider(el.value, roleType);
+          const nextProv = fourSlots[idx].role.includes('translate') && el.value === 'groq' ? 'gemini' : el.value;
+          fourSlots[idx].provider = nextProv;
+          const roleType = fourSlots[idx].role.includes('translate') ? 'translate' : 'stt';
+          const list = getModelsForProvider(nextProv, roleType);
           fourSlots[idx].model = list[0]?.id || '';
           saveAllSettings(true);
           renderFourSlotsUi();
@@ -865,8 +875,8 @@
         const el = e.target;
         const idx = Number(el.dataset?.slotIdx);
         const field = el.dataset?.field;
-        if (Number.isNaN(idx) || field !== 'apiKey' || !fourSlots[idx]) return;
-        fourSlots[idx].apiKey = el.value;
+        if (Number.isNaN(idx) || !['apiKey', 'backupApiKey'].includes(field) || !fourSlots[idx]) return;
+        fourSlots[idx][field] = el.value;
         saveAllSettings(true);
       };
     }
@@ -890,46 +900,26 @@
     }
 
     function buildMediaCacheKey(fileOrBlob, fallbackLabel) {
-      const name = (fileOrBlob && fileOrBlob.name) || fallbackLabel || 'media';
-      const size = (fileOrBlob && fileOrBlob.size) || 0;
-      const lastMod = (fileOrBlob && fileOrBlob.lastModified) || 0;
-      return name + '::' + size + '::' + lastMod;
-    }
-
-    function invalidateTranscriptCache() {
-      cachedTranscriptSegments = [];
-      cachedTranscriptKey = '';
-      cachedSourceLangCode = '';
+      return ((fileOrBlob && fileOrBlob.name) || fallbackLabel || 'media') + '::' + ((fileOrBlob && fileOrBlob.size) || 0) + '::' + ((fileOrBlob && fileOrBlob.lastModified) || 0);
     }
 
     function updateMediaBadgeText() {
       const parts = [];
-      if (currentMediaFile) {
-        parts.push(currentMediaFile.name + ' (' + formatBytes(currentMediaFile.size) + ')');
-      } else if (linkQueue.length > 0 && linkQueue[selectedQueueIndex]) {
-        parts.push('#' + (selectedQueueIndex + 1) + ': ' + linkQueue[selectedQueueIndex]);
-      } else if (lastMediaLabel) {
-        parts.push('Last: ' + lastMediaLabel);
-      }
+      if (currentMediaFile) parts.push(currentMediaFile.name + ' (' + formatBytes(currentMediaFile.size) + ')');
+      else if (linkQueue.length > 0 && linkQueue[selectedQueueIndex]) parts.push('#' + (selectedQueueIndex + 1) + ': ' + linkQueue[selectedQueueIndex]);
+      else if (lastMediaLabel) parts.push('Last: ' + lastMediaLabel);
       if (loadedSrtFileName) parts.push('SRT: ' + loadedSrtFileName);
-      const badge = byId('localMediaBadge');
-      if (badge) badge.textContent = parts.join(' · ');
+      if (byId('localMediaBadge')) byId('localMediaBadge').textContent = parts.join(' · ');
     }
 
     function setPlayerHasMedia(hasMedia) {
-      const frame = byId('playerFrame');
-      if (frame) frame.classList.toggle('has-media', Boolean(hasMedia));
+      if (byId('playerFrame')) byId('playerFrame').classList.toggle('has-media', Boolean(hasMedia));
     }
 
     function updatePlayerQueueNavState() {
-      const prevBtn = byId('btnPrevQueueItem');
-      const nextBtn = byId('btnNextQueueItem');
-      const epBadge = byId('playerQueueBadge');
+      const prevBtn = byId('btnPrevQueueItem'), nextBtn = byId('btnNextQueueItem'), epBadge = byId('playerQueueBadge');
       if (!prevBtn || !nextBtn || !epBadge) return;
-      if (linkQueue.length === 0) {
-        prevBtn.disabled = true; nextBtn.disabled = true; epBadge.classList.remove('visible');
-        return;
-      }
+      if (linkQueue.length === 0) { prevBtn.disabled = true; nextBtn.disabled = true; epBadge.classList.remove('visible'); return; }
       if (selectedQueueIndex < 0 || selectedQueueIndex >= linkQueue.length) selectedQueueIndex = 0;
       prevBtn.disabled = isRunning || selectedQueueIndex <= 0;
       nextBtn.disabled = isRunning || selectedQueueIndex >= linkQueue.length - 1;
@@ -938,8 +928,7 @@
     }
 
     function renderLangPopovers() {
-      const srcMenu = byId('sourceLangMenu');
-      const tgtMenu = byId('targetLangMenu');
+      const srcMenu = byId('sourceLangMenu'), tgtMenu = byId('targetLangMenu');
       if (!srcMenu || !tgtMenu) return;
       srcMenu.innerHTML = SOURCE_LANG_OPTIONS.map((opt) =>
         `<button type="button" class="${opt.code === selectedSourceLang ? 'lang-pop-item active' : 'lang-pop-item'}" onclick="event.stopPropagation();selectSourceLanguage('${opt.code}')">${escapeHtml(opt.label)}</button>`
@@ -953,40 +942,20 @@
       if (byId('targetLangBtn')) byId('targetLangBtn').textContent = tgtObj.label;
     }
 
-    function selectSourceLanguage(nextSrc) {
-      if (nextSrc !== selectedSourceLang) {
-        selectedSourceLang = nextSrc;
-        invalidateTranscriptCache();
-      }
-      closeAllLangPopovers();
-      renderLangPopovers();
-      saveAllSettings(true);
-    }
-
-    function selectTargetLanguage(nextTgt) {
-      selectedTargetLang = nextTgt;
-      closeAllLangPopovers();
-      renderLangPopovers();
-      saveAllSettings(true);
-    }
-
-    function closeAllLangPopovers() {
-      openLangKind = null;
-      if (byId('sourceLangMenu')) byId('sourceLangMenu').classList.remove('open');
-      if (byId('targetLangMenu')) byId('targetLangMenu').classList.remove('open');
-    }
-
+    function selectSourceLanguage(nextSrc) { selectedSourceLang = nextSrc; closeAllLangPopovers(); renderLangPopovers(); saveAllSettings(true); }
+    function selectTargetLanguage(nextTgt) { selectedTargetLang = nextTgt; closeAllLangPopovers(); renderLangPopovers(); saveAllSettings(true); }
+    function closeAllLangPopovers() { openLangKind = null; byId('sourceLangMenu')?.classList.remove('open'); byId('targetLangMenu')?.classList.remove('open'); }
     function toggleLangPopover(kind) {
       if (openLangKind === kind) { closeAllLangPopovers(); return; }
       closeAllLangPopovers();
-      const menu = byId(kind === 'source' ? 'sourceLangMenu' : 'targetLangMenu');
-      if (menu) { menu.classList.add('open'); openLangKind = kind; }
+      const m = byId(kind === 'source' ? 'sourceLangMenu' : 'targetLangMenu');
+      if (m) { m.classList.add('open'); openLangKind = kind; }
     }
 
     function toggleDrawer(open) {
       closeAllLangPopovers();
-      if (byId('navDrawer')) byId('navDrawer').classList.toggle('open', Boolean(open));
-      if (byId('drawerBackdrop')) byId('drawerBackdrop').classList.toggle('open', Boolean(open));
+      byId('navDrawer')?.classList.toggle('open', Boolean(open));
+      byId('drawerBackdrop')?.classList.toggle('open', Boolean(open));
     }
 
     function switchTab(tabKey, btnEl, skipSave) {
@@ -995,9 +964,8 @@
       activeTabKey = valid.includes(tabKey) ? tabKey : 'player';
       document.querySelectorAll('.tab-view').forEach((el) => el.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach((el) => el.classList.remove('active'));
-      if (byId('tab-' + activeTabKey)) byId('tab-' + activeTabKey).classList.add('active');
-      const activeBtn = btnEl || document.querySelector('#navDrawer .nav-item[data-tab="' + activeTabKey + '"]');
-      if (activeBtn) activeBtn.classList.add('active');
+      byId('tab-' + activeTabKey)?.classList.add('active');
+      (btnEl || document.querySelector('#navDrawer .nav-item[data-tab="' + activeTabKey + '"]'))?.classList.add('active');
       if (activeTabKey !== 'extractorCookies') hideWorkerUrlField();
       toggleDrawer(false);
       if (!skipSave) saveAllSettings(true);
@@ -1005,7 +973,7 @@
 
     function hideWorkerUrlField() {
       if (workerHideTimer) { clearTimeout(workerHideTimer); workerHideTimer = null; }
-      if (byId('workerSecretGroup')) byId('workerSecretGroup').classList.remove('revealed');
+      byId('workerSecretGroup')?.classList.remove('revealed');
     }
 
     function revealWorkerUrlField() {
@@ -1013,7 +981,7 @@
       if (!grp) return;
       grp.classList.add('revealed');
       if (workerHideTimer) clearTimeout(workerHideTimer);
-      workerHideTimer = setTimeout(() => { hideWorkerUrlField(); logLine('Worker URL auto-hidden after 20s.'); }, WORKER_AUTO_HIDE_MS);
+      workerHideTimer = setTimeout(() => { hideWorkerUrlField(); }, WORKER_AUTO_HIDE_MS);
     }
 
     function handleProSecretTap() {
@@ -1032,8 +1000,7 @@
     }
 
     function startTimer() {
-      stopTimer();
-      startTimeMs = performance.now();
+      stopTimer(); startTimeMs = performance.now();
       timerHandle = setInterval(() => {
         if (byId('elapsedLabel')) byId('elapsedLabel').textContent = ((performance.now() - startTimeMs) / 1000).toFixed(1) + 's';
       }, 200);
@@ -1041,9 +1008,7 @@
 
     function stopTimer() {
       if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
-      if (startTimeMs > 0 && byId('elapsedLabel')) {
-        byId('elapsedLabel').textContent = ((performance.now() - startTimeMs) / 1000).toFixed(1) + 's';
-      }
+      if (startTimeMs > 0 && byId('elapsedLabel')) byId('elapsedLabel').textContent = ((performance.now() - startTimeMs) / 1000).toFixed(1) + 's';
     }
 
     function updateQueueMeta() {
@@ -1063,22 +1028,14 @@
     }
 
     function cancelActivePipeline() {
-      autoChainEnabled = false;
-      advancingQueueLock = false;
-      cancelToken += 1;
-      stopTimer();
-      setBusyState(false);
-      setReadyStatus('Cancelled by user.', 'err');
+      autoChainEnabled = false; advancingQueueLock = false; cancelToken += 1;
+      stopTimer(); setBusyState(false); setReadyStatus('Cancelled by user.', 'err');
     }
 
     function triggerAutoPlayVideo(token) {
       if (token !== cancelToken) return;
-      const player = byId('mainVideoPlayer');
-      if (player && player.src) {
-        player.currentTime = 0;
-        player.play().catch(() => {});
-        refreshSubtitleAtCurrentTime();
-      }
+      const p = byId('mainVideoPlayer');
+      if (p && p.src) { p.currentTime = 0; p.play().catch(() => {}); refreshSubtitleAtCurrentTime(); }
     }
 
     function syncFontColorFromPreset() {
@@ -1129,28 +1086,17 @@
     function loadAllSettings() {
       hideWorkerUrlField();
       try {
-        const d = JSON.parse(
-          localStorage.getItem(STORAGE_KEY) ||
-          localStorage.getItem('akariz_v1009stable_settings') ||
-          '{}'
-        );
-
+        const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
         if (Array.isArray(d.fourSlots) && d.fourSlots.length === 4) {
-          fourSlots = DEFAULT_FOUR_SLOTS.map((def, i) => ({ ...def, ...d.fourSlots[i], slot: i + 1, role: def.role, label: def.label }));
-        } else {
-          // Migrate legacy 4 keys if present
-          fourSlots[0].apiKey = d.groqKey1 || '';
-          fourSlots[0].model = d.groqModel || 'whisper-large-v3-turbo';
-          fourSlots[1].apiKey = d.geminiKey2 || d.geminiKey1 || '';
-          fourSlots[2].apiKey = d.geminiKey1 || '';
-          fourSlots[2].model = d.geminiModel || 'gemini-3.8-flash';
-          fourSlots[3].apiKey = d.groqKey2 || '';
+          fourSlots = DEFAULT_FOUR_SLOTS.map((def, i) => {
+            const merged = { ...def, ...d.fourSlots[i], slot: i + 1, role: def.role, label: def.label };
+            if (merged.role.includes('translate') && merged.provider === 'groq') merged.provider = 'gemini';
+            return merged;
+          });
         }
-
         if (typeof d.whisperTemp === 'number') setElValue('whisperTempInput', d.whisperTemp);
         if (d.sttFallbackMode) setElValue('sttFallbackModeSelect', d.sttFallbackMode);
         if (typeof d.whisperExtraPrompt === 'string') setElValue('whisperExtraPromptInput', d.whisperExtraPrompt);
-
         if (d.sourceLang && SOURCE_LANG_OPTIONS.some((o) => o.code === d.sourceLang)) selectedSourceLang = d.sourceLang;
         if (d.targetLang && TARGET_LANG_OPTIONS.some((o) => o.value === d.targetLang)) selectedTargetLang = d.targetLang;
         if (typeof d.userManualChunkOverride === 'boolean') userManualChunkOverride = d.userManualChunkOverride;
@@ -1167,12 +1113,9 @@
         if (typeof d.skipSilence === 'boolean') setElChecked('chkSkipSilence', d.skipSilence);
         if (d.workerUrl) setElValue('workerEndpointInput', d.workerUrl);
         setElValue('cookiesTextInput', d.cookiesText);
-
         if (Array.isArray(d.linkQueue)) linkQueue = d.linkQueue.filter((u) => typeof u === 'string' && u.trim()).slice(0, MAX_QUEUE_LINKS);
         if (typeof d.manualQueueSelection === 'boolean') manualQueueSelection = d.manualQueueSelection;
-        selectedQueueIndex = typeof d.selectedQueueIndex === 'number'
-          ? Math.max(0, Math.min(Math.max(0, linkQueue.length - 1), d.selectedQueueIndex))
-          : 0;
+        selectedQueueIndex = typeof d.selectedQueueIndex === 'number' ? Math.max(0, Math.min(Math.max(0, linkQueue.length - 1), d.selectedQueueIndex)) : 0;
         if (d.savedLinkTranslations && typeof d.savedLinkTranslations === 'object') savedLinkTranslations = d.savedLinkTranslations;
         if (typeof d.linkInputVal === 'string') setElValue('linkInputBox', d.linkInputVal);
         if (typeof d.lastMediaLabel === 'string') lastMediaLabel = d.lastMediaLabel;
@@ -1201,7 +1144,10 @@
         activeTab: activeTabKey || 'player',
         fourSlots: fourSlots.map((s) => ({
           slot: s.slot, role: s.role, label: s.label,
-          provider: s.provider, model: s.model, apiKey: (s.apiKey || '').trim()
+          provider: s.role.includes('translate') && s.provider === 'groq' ? 'gemini' : s.provider,
+          model: s.model,
+          apiKey: (s.apiKey || '').trim(),
+          backupApiKey: (s.backupApiKey || '').trim()
         })),
         whisperTemp: Math.max(0, Math.min(1, Number(getElValue('whisperTempInput', '0')) || 0)),
         sttFallbackMode: getElValue('sttFallbackModeSelect', 'auto_suspicious'),
@@ -1232,33 +1178,31 @@
         lastPlaybackTime
       };
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (e) {}
-      if (!silent) {
-        setReadyStatus('Settings saved.', 'ok');
-        logLine('Saved 4-slot pipeline settings.');
-      }
+      if (!silent) { setReadyStatus('Settings saved.', 'ok'); logLine('Saved 5-key / 4-slot settings.'); }
     }
 
     async function testAllConfiguredApis() {
       if (isRunning) return;
       saveAllSettings(false);
-      const activeSlots = fourSlots.filter((s) => (s.apiKey || '').trim());
-      if (activeSlots.length === 0) {
-        setReadyStatus('No API keys entered in Slots #1-#4.', 'err');
-        return;
-      }
+      const tests = [];
+      fourSlots.forEach((s) => {
+        if ((s.apiKey || '').trim()) tests.push({ name: s.label + ' Primary', provider: s.provider, model: s.model, key: s.apiKey.trim() });
+        if ((s.backupApiKey || '').trim()) tests.push({ name: s.label + ' Backup', provider: s.provider, model: s.model, key: s.backupApiKey.trim() });
+      });
+
+      if (tests.length === 0) { setReadyStatus('No API keys entered.', 'err'); return; }
       setBusyState(true);
-      setReadyStatus('Testing ' + activeSlots.length + ' slot API key(s)...', 'busy');
+      setReadyStatus('Testing ' + tests.length + ' API key(s)...', 'busy');
       let ok = 0;
-      for (const s of activeSlots) {
+      for (const t of tests) {
         try {
-          const key = s.apiKey.trim();
-          if (s.provider === 'groq') {
-            const res = await fetch('https://api.groq.com/openai/v1/models/' + encodeURIComponent(s.model), {
-              headers: { Authorization: 'Bearer ' + key }
+          if (t.provider === 'groq') {
+            const res = await fetch('https://api.groq.com/openai/v1/models/' + encodeURIComponent(t.model), {
+              headers: { Authorization: 'Bearer ' + t.key }
             });
             if (!res.ok) throw new Error('HTTP ' + res.status);
-          } else if (s.provider === 'gemini') {
-            const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(s.model) + ':generateContent?key=' + encodeURIComponent(key);
+          } else if (t.provider === 'gemini') {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(t.model)}:generateContent?key=${encodeURIComponent(t.key)}`;
             const res = await fetch(url, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -1266,28 +1210,25 @@
             });
             if (!res.ok) throw new Error('HTTP ' + res.status);
           } else {
-            const res = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + key } });
+            const res = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + t.key } });
             if (!res.ok) throw new Error('HTTP ' + res.status);
           }
           ok++;
-          logLine(s.label + ' (' + s.provider + ' / ' + s.model + '): OK');
+          logLine(`${t.name} (${t.provider}/${t.model}): OK`);
         } catch (err) {
-          logLine(s.label + ' (' + s.provider + '): FAIL (' + err.message + ')');
+          logLine(`${t.name} (${t.provider}/${t.model}): FAIL (${err.message})`);
         }
       }
       setBusyState(false);
-      setReadyStatus('API test: ' + ok + '/' + activeSlots.length + ' working.', ok === activeSlots.length ? 'ok' : 'err');
+      setReadyStatus(`API test: ${ok}/${tests.length} working.`, ok === tests.length ? 'ok' : 'err');
     }
 
-    /* ---------------- Glossary, Queue, Player & Audio Extraction ---------------- */
     function parseManualGlossary() {
       const map = new Map();
-      const lines = getElValue('glossaryInput').split(/\r?\n/);
-      for (const line of lines) {
+      for (const line of getElValue('glossaryInput').split(/\r?\n/)) {
         const idx = line.indexOf('=');
         if (idx <= 0) continue;
-        const left = line.slice(0, idx).trim();
-        const right = line.slice(idx + 1).trim();
+        const left = line.slice(0, idx).trim(), right = line.slice(idx + 1).trim();
         if (left && right) map.set(left.toLowerCase(), { src: left, dst: right });
       }
       return map;
@@ -1295,16 +1236,13 @@
 
     function buildGlossaryPromptSlice(glossaryMap, linesText) {
       if (!glossaryMap || glossaryMap.size === 0) return '';
-      const hay = String(linesText || '').toLowerCase();
-      const hits = [];
+      const hay = String(linesText || '').toLowerCase(), hits = [];
       glossaryMap.forEach((item) => {
         if (hits.length < 40 && (hay.includes(item.src.toLowerCase()) || hay.includes(item.dst.toLowerCase()))) {
           hits.push(item.src + '=' + item.dst);
         }
       });
-      if (hits.length === 0) {
-        glossaryMap.forEach((item) => { if (hits.length < 25) hits.push(item.src + '=' + item.dst); });
-      }
+      if (hits.length === 0) glossaryMap.forEach((item) => { if (hits.length < 25) hits.push(item.src + '=' + item.dst); });
       return hits.length > 0 ? 'Mandatory Terms: ' + hits.join(' | ') + '\n' : '';
     }
 
@@ -1327,18 +1265,15 @@
         if (hasSaved) cls.push('translated');
         if (dupOfIdx !== -1) cls.push('duplicate');
         if (isActive) cls.push('active');
-        const shortUrl = url.slice(0, 24) + (url.length > 24 ? '...' : '');
         return `<div class="${cls.join(' ')}" onclick="activateQueueIndex(${idx},{translateIfNew:false,autoPlay:true,manualSelect:true})">
           ${hasSaved ? '<span class="q-chip-dot"></span>' : ''}
-          <span>#${idx + 1} ${escapeHtml(shortUrl)}</span>
+          <span>#${idx + 1} ${escapeHtml(url.slice(0, 24) + (url.length > 24 ? '...' : ''))}</span>
           ${dupOfIdx !== -1 ? `<span class="q-dup-badge">Dup #${dupOfIdx + 1}</span>` : ''}
           <button type="button" onclick="event.stopPropagation();removeQueueIndex(${idx})">&#10005;</button>
         </div>`;
       }).join('');
-
       if (byId('linkInputBox')) byId('linkInputBox').placeholder = '#' + (linkQueue.length + 1) + ' Link (TikTok / FB / URL / Direct MP4)';
-      updateQueueMeta();
-      updatePlayerQueueNavState();
+      updateQueueMeta(); updatePlayerQueueNavState();
     }
 
     function removeQueueIndex(rmIdx) {
@@ -1351,9 +1286,7 @@
       if (linkQueue.length === 0) { selectedQueueIndex = 0; manualQueueSelection = false; }
       else if (!manualQueueSelection) selectedQueueIndex = 0;
       else if (selectedQueueIndex >= linkQueue.length) selectedQueueIndex = linkQueue.length - 1;
-      renderLinkChips();
-      updateMediaBadgeText();
-      saveAllSettings(true);
+      renderLinkChips(); updateMediaBadgeText(); saveAllSettings(true);
     }
 
     async function activateQueueIndex(idx, opts) {
@@ -1362,9 +1295,7 @@
       selectedQueueIndex = idx;
       if (opts?.manualSelect || opts?.fromAutoChain) manualQueueSelection = true;
       if (currentMediaFile) { currentMediaFile = null; currentMediaKey = ''; }
-      renderLinkChips();
-      updateMediaBadgeText();
-      saveAllSettings(true);
+      renderLinkChips(); updateMediaBadgeText(); saveAllSettings(true);
 
       const saved = savedLinkTranslations[url];
       if (saved?.rawSubs?.length > 0) {
@@ -1372,8 +1303,7 @@
         mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
         if (byId('btnExportSrt')) byId('btnExportSrt').disabled = mergedSubtitles.length === 0;
         if (sessionBlobByUrl[url] && byId('mainVideoPlayer')) {
-          byId('mainVideoPlayer').src = sessionBlobByUrl[url];
-          setPlayerHasMedia(true);
+          byId('mainVideoPlayer').src = sessionBlobByUrl[url]; setPlayerHasMedia(true);
           if (opts?.autoPlay !== false) { byId('mainVideoPlayer').currentTime = 0; byId('mainVideoPlayer').play().catch(() => {}); }
         }
         refreshSubtitleAtCurrentTime();
@@ -1389,23 +1319,16 @@
     function stepQueueSelection(delta) {
       if (isRunning || linkQueue.length === 0) return;
       const nextIdx = selectedQueueIndex + delta;
-      if (nextIdx >= 0 && nextIdx < linkQueue.length) {
-        activateQueueIndex(nextIdx, { translateIfNew: true, autoPlay: true, manualSelect: true });
-      }
+      if (nextIdx >= 0 && nextIdx < linkQueue.length) activateQueueIndex(nextIdx, { translateIfNew: true, autoPlay: true, manualSelect: true });
     }
 
     async function handleQueueVideoEnded() {
       if (isRunning || advancingQueueLock || currentMediaFile || linkQueue.length === 0) return;
       const nextIdx = selectedQueueIndex + 1;
-      if (nextIdx >= linkQueue.length) {
-        autoChainEnabled = false;
-        setReadyStatus('Finished all ' + linkQueue.length + ' queued item(s).', 'ok');
-        return;
-      }
+      if (nextIdx >= linkQueue.length) { autoChainEnabled = false; setReadyStatus('Finished all ' + linkQueue.length + ' queued item(s).', 'ok'); return; }
       advancingQueueLock = true;
-      try {
-        await activateQueueIndex(nextIdx, { translateIfNew: true, autoPlay: true, fromAutoChain: true, manualSelect: true });
-      } finally { advancingQueueLock = false; }
+      try { await activateQueueIndex(nextIdx, { translateIfNew: true, autoPlay: true, fromAutoChain: true, manualSelect: true }); }
+      finally { advancingQueueLock = false; }
     }
 
     function addLinkToQueue() {
@@ -1418,9 +1341,7 @@
       linkQueue.push(val);
       if (!manualQueueSelection) selectedQueueIndex = 0;
       inp.value = '';
-      renderLinkChips();
-      updateMediaBadgeText();
-      saveAllSettings(true);
+      renderLinkChips(); updateMediaBadgeText(); saveAllSettings(true);
       setReadyStatus(dupIdx !== -1 ? `Duplicate link #${linkQueue.length} (matches #${dupIdx + 1}).` : `Added link #${linkQueue.length}.`, dupIdx !== -1 ? 'err' : 'ok');
       inp.focus();
     }
@@ -1429,24 +1350,19 @@
       autoChainEnabled = false; manualQueueSelection = false;
       Object.keys(sessionBlobByUrl).forEach((k) => { try { URL.revokeObjectURL(sessionBlobByUrl[k]); } catch (e) {} });
       sessionBlobByUrl = {}; savedLinkTranslations = {}; linkQueue = []; selectedQueueIndex = 0;
-      setElValue('linkInputBox', '');
-      renderLinkChips(); updateMediaBadgeText(); saveAllSettings(true);
+      setElValue('linkInputBox', ''); renderLinkChips(); updateMediaBadgeText(); saveAllSettings(true);
       setReadyStatus('Links cleared.', 'ok');
     }
 
     async function importLinksFromTxt(e) {
-      const file = e?.target?.files?.[0];
-      if (e?.target) e.target.value = '';
-      if (!file) return;
-      const lines = (await file.text()).split(/\r?\n/).map((s) => s.trim()).filter((s) => /^https?:\/\//i.test(s));
+      const f = e?.target?.files?.[0]; if (e?.target) e.target.value = ''; if (!f) return;
+      const lines = (await f.text()).split(/\r?\n/).map((s) => s.trim()).filter((s) => /^https?:\/\//i.test(s));
       const seen = new Set(linkQueue);
       let added = 0, dups = 0;
       for (const u of lines) {
         if (linkQueue.length >= MAX_QUEUE_LINKS) break;
         if (seen.has(u)) dups++;
-        seen.add(u);
-        linkQueue.push(u);
-        added++;
+        seen.add(u); linkQueue.push(u); added++;
       }
       if (!manualQueueSelection && linkQueue.length > 0) selectedQueueIndex = 0;
       renderLinkChips(); updateMediaBadgeText(); saveAllSettings(true);
@@ -1454,32 +1370,24 @@
     }
 
     function cleanupChunksAndSubtitles() {
-      audioChunks = [];
-      rawTranslatedSubtitles = [];
-      mergedSubtitles = [];
-      loadedSrtFileName = '';
+      audioChunks = []; rawTranslatedSubtitles = []; mergedSubtitles = []; loadedSrtFileName = '';
       activeGlossaryMap = parseManualGlossary();
       if (byId('btnExportSrt')) byId('btnExportSrt').disabled = true;
-      if (byId('videoSubOverlay')) byId('videoSubOverlay').classList.remove('visible');
+      byId('videoSubOverlay')?.classList.remove('visible');
     }
 
     function clearLocalMediaOnly() {
-      autoChainEnabled = false; cancelToken += 1; stopTimer();
-      cleanupChunksAndSubtitles(); invalidateTranscriptCache(); setProgressPct(0);
+      autoChainEnabled = false; cancelToken += 1; stopTimer(); cleanupChunksAndSubtitles(); setProgressPct(0);
       if (currentMediaUrl) { try { URL.revokeObjectURL(currentMediaUrl); } catch (e) {} currentMediaUrl = null; }
-      currentMediaFile = null; currentMediaDuration = 0; currentMediaKey = '';
-      lastMediaLabel = ''; lastPlaybackKey = ''; lastPlaybackTime = 0;
-      const p = byId('mainVideoPlayer');
-      if (p) { p.pause(); p.removeAttribute('src'); p.load(); }
-      setPlayerHasMedia(false); updateMediaBadgeText(); updateQueueMeta(); saveAllSettings(true);
-      setBusyState(false); setReadyStatus('Ready', 'ok');
+      currentMediaFile = null; currentMediaDuration = 0; currentMediaKey = ''; lastMediaLabel = ''; lastPlaybackKey = ''; lastPlaybackTime = 0;
+      const p = byId('mainVideoPlayer'); if (p) { p.pause(); p.removeAttribute('src'); p.load(); }
+      setPlayerHasMedia(false); updateMediaBadgeText(); updateQueueMeta(); saveAllSettings(true); setBusyState(false); setReadyStatus('Ready', 'ok');
     }
 
     function clearPlayerAll() { clearLinksQueue(); clearLocalMediaOnly(); }
 
     function applyRotateClasses() {
-      const frame = byId('playerFrame');
-      if (!frame) return;
+      const frame = byId('playerFrame'); if (!frame) return;
       const deg = ROTATE_CYCLE[rotateCycleIdx % ROTATE_CYCLE.length];
       frame.classList.remove('rot-90', 'rot-neg90');
       if (deg === 90) frame.classList.add('rot-90');
@@ -1489,10 +1397,8 @@
     }
 
     function toggleRotatePlayer() { rotateCycleIdx = (rotateCycleIdx + 1) % ROTATE_CYCLE.length; applyRotateClasses(); }
-
     function toggleFullViewPlayer() {
-      const frame = byId('playerFrame');
-      if (!frame) return;
+      const frame = byId('playerFrame'); if (!frame) return;
       const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || frame.classList.contains('pseudo-fullscreen'));
       if (!isFs) {
         const req = frame.requestFullscreen || frame.webkitRequestFullscreen;
@@ -1511,28 +1417,19 @@
     async function loadLocalMediaFile(file, kind) {
       autoChainEnabled = false;
       const prevRaw = rawTranslatedSubtitles.slice(), prevMerged = mergedSubtitles.slice(), prevSrtName = loadedSrtFileName;
-      cancelToken += 1; stopTimer(); cleanupChunksAndSubtitles(); invalidateTranscriptCache(); setProgressPct(0);
-      if (prevMerged.length > 0) {
-        rawTranslatedSubtitles = prevRaw; mergedSubtitles = prevMerged; loadedSrtFileName = prevSrtName;
-        if (byId('btnExportSrt')) byId('btnExportSrt').disabled = false;
-      }
+      cancelToken += 1; stopTimer(); cleanupChunksAndSubtitles(); setProgressPct(0);
+      if (prevMerged.length > 0) { rawTranslatedSubtitles = prevRaw; mergedSubtitles = prevMerged; loadedSrtFileName = prevSrtName; if (byId('btnExportSrt')) byId('btnExportSrt').disabled = false; }
       if (currentMediaUrl) { try { URL.revokeObjectURL(currentMediaUrl); } catch (e) {} }
-      currentMediaFile = file;
-      currentMediaKey = buildMediaCacheKey(file, kind);
-      lastMediaLabel = file.name + ' (' + formatBytes(file.size) + ')';
+      currentMediaFile = file; currentMediaKey = buildMediaCacheKey(file, kind); lastMediaLabel = file.name + ' (' + formatBytes(file.size) + ')';
       currentMediaUrl = URL.createObjectURL(file);
-      const player = byId('mainVideoPlayer');
-      if (player) { player.pause(); player.src = currentMediaUrl; }
+      const player = byId('mainVideoPlayer'); if (player) { player.pause(); player.src = currentMediaUrl; }
       setPlayerHasMedia(true); updateMediaBadgeText(); setBusyState(false);
 
       const dur = player ? await new Promise((resolve) => {
         player.addEventListener('loadedmetadata', () => resolve(Number.isFinite(player.duration) ? player.duration : 0), { once: true });
         player.addEventListener('error', () => resolve(0), { once: true });
       }) : 0;
-      currentMediaDuration = dur;
-      applyAutoChunkByDuration(dur, file.name);
-      updateQueueMeta();
-      refreshSubtitleAtCurrentTime();
+      currentMediaDuration = dur; applyAutoChunkByDuration(dur, file.name); updateQueueMeta(); refreshSubtitleAtCurrentTime();
       setReadyStatus(mergedSubtitles.length > 0 ? `Loaded video + SRT (${mergedSubtitles.length} lines).` : 'Loaded. Tap AI Translate or Load .SRT.', 'ok');
     }
 
@@ -1554,8 +1451,7 @@
         const s = parseSrtTimestampToSec(a), e = parseSrtTimestampToSec((bPart || '').split(/\s+/)[0]);
         if (s === null || e === null) continue;
         const txtLines = lines.slice(tlIdx + 1);
-        if (txtLines.length === 0) continue;
-        out.push({ start: s, end: Math.max(s + 0.3, e), myText: txtLines[0], origText: txtLines.slice(1).join(' ') });
+        if (txtLines.length > 0) out.push({ start: s, end: Math.max(s + 0.3, e), myText: txtLines[0], origText: txtLines.slice(1).join(' ') });
       }
       return out;
     }
@@ -1563,7 +1459,7 @@
     async function onLocalSrtPicked(e) {
       const f = e?.target?.files?.[0]; if (e?.target) e.target.value = ''; if (!f) return;
       const items = parseSrtContent(await f.text());
-      if (items.length === 0) { setReadyStatus('Invalid or empty .SRT file.', 'err'); return; }
+      if (!items.length) { setReadyStatus('Invalid or empty .SRT file.', 'err'); return; }
       rawTranslatedSubtitles = items.slice();
       mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
       loadedSrtFileName = f.name;
@@ -1574,16 +1470,11 @@
 
     async function handleMainAiTranslate() {
       if (isRunning) return;
-      if (currentMediaFile) {
-        autoChainEnabled = false;
-        await runMediaPipeline(currentMediaFile, 'local', currentMediaKey || buildMediaCacheKey(currentMediaFile, 'local'), null, { autoPlay: true });
-        return;
-      }
+      if (currentMediaFile) { autoChainEnabled = false; await runMediaPipeline(currentMediaFile, 'local', currentMediaKey || buildMediaCacheKey(currentMediaFile, 'local'), null, { autoPlay: true }); return; }
       if (linkQueue.length > 0) {
         const idx = manualQueueSelection ? Math.max(0, Math.min(linkQueue.length - 1, selectedQueueIndex)) : 0;
         selectedQueueIndex = idx; renderLinkChips(); updateMediaBadgeText(); autoChainEnabled = true;
-        await runOnlineLinkPipeline(linkQueue[idx], { autoPlay: true });
-        return;
+        await runOnlineLinkPipeline(linkQueue[idx], { autoPlay: true }); return;
       }
       const direct = getElValue('linkInputBox').trim();
       if (!direct) { setReadyStatus('Select a Local Video/Audio file or enter a Link first.', 'err'); return; }
@@ -1591,7 +1482,7 @@
     }
 
     function computeRms(arr) {
-      if (!arr || arr.length === 0) return 0;
+      if (!arr || !arr.length) return 0;
       let sum = 0, cnt = 0;
       const step = Math.max(1, Math.floor(arr.length / 4000));
       for (let i = 0; i < arr.length; i += step) { sum += arr[i] * arr[i]; cnt++; }
@@ -1627,7 +1518,7 @@
     async function extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) throw new Error('Web Audio API not supported.');
-      setReadyStatus('Extracting mono 16kHz audio chunks with tail safeguard...', 'busy');
+      setReadyStatus('Extracting mono 16kHz audio chunks...', 'busy');
       const arrBuf = await fileOrBlob.arrayBuffer();
       if (token !== cancelToken) throw new Error('Cancelled');
       const ctx = new AudioCtx();
@@ -1645,10 +1536,8 @@
       for (let c = 0; c < planned.length; c++) {
         if (token !== cancelToken) throw new Error('Cancelled');
         const p = planned[c];
-        const sSample = Math.max(0, Math.floor(p.start * srcRate));
-        const eSample = Math.min(decoded.length, Math.ceil(p.end * srcRate));
-        const len = Math.max(1, eSample - sSample);
-        const mono = new Float32Array(len);
+        const sSample = Math.max(0, Math.floor(p.start * srcRate)), eSample = Math.min(decoded.length, Math.ceil(p.end * srcRate));
+        const len = Math.max(1, eSample - sSample), mono = new Float32Array(len);
         for (let ch = 0; ch < numCh; ch++) {
           const chData = decoded.getChannelData(ch);
           for (let i = 0; i < len; i++) mono[i] += chData[sSample + i] / numCh;
@@ -1658,7 +1547,7 @@
           index: c, startSec: p.start, endSec: p.end,
           blob: encodeMonoWavBlob(resampled, TARGET_SAMPLE_RATE),
           name: `${baseName}_part${String(c + 1).padStart(2, '0')}_16k.wav`,
-          rms: computeRms(resampled), status: 'pending', errorMsg: '', rawSegments: [], segments: []
+          rms: computeRms(resampled)
         });
         setProgressPct(5 + ((c + 1) / planned.length) * 20);
       }
@@ -1666,8 +1555,7 @@
 
     function isKnownHallucinationText(text) {
       const t = String(text || '').trim();
-      if (!t) return true;
-      return HALLUCINATION_PATTERNS.some((rx) => rx.test(t));
+      return !t || HALLUCINATION_PATTERNS.some((rx) => rx.test(t));
     }
 
     function filterSttHallucinations(segments) {
@@ -1684,43 +1572,46 @@
       return cleaned;
     }
 
-    async function transcribeChunkGroqSlot(chunk, slot, srcLangCfg, glossaryMap, tempVal, extraPrompt, token) {
+    async function transcribeChunkGroqWithKeys(chunk, keys, model, srcLangCfg, glossaryMap, tempVal, extraPrompt, token) {
       const terms = [];
       glossaryMap?.forEach((v) => { if (terms.length < 15) terms.push(v.src); });
       const prompt = buildWhisperDialoguePrompt(srcLangCfg.whisperPrompt, extraPrompt, terms);
-
+      const validKeys = keys.filter(Boolean);
       let lastErr = null;
-      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-        if (token !== cancelToken) throw new Error('Cancelled');
-        try {
-          const fd = new FormData();
-          fd.append('file', chunk.blob, chunk.name);
-          fd.append('model', slot.model || 'whisper-large-v3-turbo');
-          if (srcLangCfg.code && srcLangCfg.code !== 'auto') fd.append('language', srcLangCfg.code);
-          if (prompt) fd.append('prompt', prompt);
-          fd.append('temperature', String(attempt === 0 ? tempVal : Math.min(1, tempVal + 0.2)));
-          fd.append('response_format', 'verbose_json');
-          fd.append('timestamp_granularities[]', 'segment');
 
-          const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
-            method: 'POST',
-            headers: { Authorization: 'Bearer ' + slot.apiKey.trim() },
-            body: fd
-          });
-          if (!res.ok) throw new Error('Groq HTTP ' + res.status + ': ' + (await res.text()).slice(0, 100));
-          const data = await res.json();
-          const rawSegs = Array.isArray(data.segments) && data.segments.length > 0
-            ? data.segments
-            : (data.text?.trim() ? [{ start: 0, end: chunk.endSec - chunk.startSec, text: data.text.trim() }] : []);
-          const mapped = rawSegs.map((seg) => ({
-            start: chunk.startSec + (Number(seg.start) || 0),
-            end: chunk.startSec + (Number(seg.end) || 0),
-            origText: String(seg.text || '').trim()
-          })).filter((s) => s.origText);
-          return filterSttHallucinations(mapped);
-        } catch (err) {
-          lastErr = err;
-          await new Promise((r) => setTimeout(r, 250 * (attempt + 1)));
+      for (let kIdx = 0; kIdx < validKeys.length; kIdx++) {
+        const key = validKeys[kIdx].trim();
+        for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+          if (token !== cancelToken) throw new Error('Cancelled');
+          try {
+            const fd = new FormData();
+            fd.append('file', chunk.blob, chunk.name);
+            fd.append('model', model || 'whisper-large-v3');
+            if (srcLangCfg.code && srcLangCfg.code !== 'auto') fd.append('language', srcLangCfg.code);
+            if (prompt) fd.append('prompt', prompt);
+            fd.append('temperature', String(attempt === 0 ? tempVal : Math.min(1, tempVal + 0.2)));
+            fd.append('response_format', 'verbose_json');
+            fd.append('timestamp_granularities[]', 'segment');
+
+            const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+              method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd
+            });
+            if (!res.ok) throw new Error('Groq HTTP ' + res.status);
+            const data = await res.json();
+            const rawSegs = Array.isArray(data.segments) && data.segments.length > 0
+              ? data.segments
+              : (data.text?.trim() ? [{ start: 0, end: chunk.endSec - chunk.startSec, text: data.text.trim() }] : []);
+            const mapped = rawSegs.map((seg) => ({
+              start: chunk.startSec + (Number(seg.start) || 0),
+              end: chunk.startSec + (Number(seg.end) || 0),
+              origText: String(seg.text || '').trim()
+            })).filter((s) => s.origText);
+            return filterSttHallucinations(mapped);
+          } catch (err) {
+            lastErr = err;
+            logLine(`Chunk #${chunk.index + 1} Groq key #${kIdx + 1} retry ${attempt + 1}: ${err.message}`);
+            await new Promise((r) => setTimeout(r, 250 * (attempt + 1)));
+          }
         }
       }
       throw lastErr || new Error('Groq STT failed');
@@ -1734,38 +1625,36 @@
       const hintPrompt = buildWhisperDialoguePrompt(srcLangCfg.whisperPrompt, extraPrompt, terms);
 
       try {
-        if (slot1?.provider === 'gemini' && slot1?.apiKey) {
+        if (slot1?.provider === 'gemini') {
           primarySegs = filterSttHallucinations(await transcribeWithGeminiAudio({
-            apiKey: slot1.apiKey.trim(),
+            apiKey: (slot1.apiKey || slot1.backupApiKey || '').trim(),
             model: slot1.model || 'gemini-3.5-transcribe',
-            audioBlob: chunk.blob,
-            startSec: chunk.startSec,
-            endSec: chunk.endSec,
-            promptHint: hintPrompt
+            audioBlob: chunk.blob, startSec: chunk.startSec, endSec: chunk.endSec, promptHint: hintPrompt
           }));
-        } else if (slot1?.apiKey) {
-          primarySegs = await transcribeChunkGroqSlot(chunk, slot1, srcLangCfg, glossaryMap, tempVal, extraPrompt, token);
+        } else {
+          primarySegs = await transcribeChunkGroqWithKeys(
+            chunk, [slot1?.apiKey, slot1?.backupApiKey], slot1?.model || 'whisper-large-v3', srcLangCfg, glossaryMap, tempVal, extraPrompt, token
+          );
         }
       } catch (err) {
         primaryErr = err;
       }
 
       const triggerFb = Boolean(primaryErr) || shouldFallbackStt(primarySegs, chunk.startSec, chunk.endSec, fallbackMode);
-      if (triggerFb && slot2?.apiKey && token === cancelToken) {
+      if (triggerFb && (slot2?.apiKey || slot2?.backupApiKey) && token === cancelToken) {
         try {
-          logLine(`Chunk #${chunk.index + 1}: triggering ${slot2.label} (${slot2.provider}/${slot2.model}) fallback...`);
+          const fbKey = (slot2.apiKey || slot2.backupApiKey).trim();
+          logLine(`Chunk #${chunk.index + 1}: triggering Slot #2 (${slot2.provider}/${slot2.model}) fallback...`);
           let fbSegs = [];
           if (slot2.provider === 'gemini') {
             fbSegs = filterSttHallucinations(await transcribeWithGeminiAudio({
-              apiKey: slot2.apiKey.trim(),
-              model: slot2.model || 'gemini-3.5-transcribe',
-              audioBlob: chunk.blob,
-              startSec: chunk.startSec,
-              endSec: chunk.endSec,
-              promptHint: hintPrompt
+              apiKey: fbKey, model: slot2.model || 'gemini-3.5-transcribe',
+              audioBlob: chunk.blob, startSec: chunk.startSec, endSec: chunk.endSec, promptHint: hintPrompt
             }));
           } else {
-            fbSegs = await transcribeChunkGroqSlot(chunk, slot2, srcLangCfg, glossaryMap, tempVal, extraPrompt, token);
+            fbSegs = await transcribeChunkGroqWithKeys(
+              chunk, [fbKey], slot2.model || 'whisper-large-v3', srcLangCfg, glossaryMap, tempVal, extraPrompt, token
+            );
           }
           if (fbSegs.length > 0) return fbSegs;
         } catch (fbErr) {
@@ -1782,40 +1671,18 @@
       if (!line || /^\[skip\]$/i.test(line)) return '';
       if (line.includes('->')) line = line.split('->').pop().trim();
       line = line.replace(/^\[\d+\]\s*/, '').trim();
-      if (/burmese|myanmar/i.test(String(targetLang || ''))) {
-        line = cleanBurmeseText(line);
-      }
-      if (!line || isKnownHallucinationText(line)) return '';
-      return line;
+      if (/burmese|myanmar/i.test(String(targetLang || ''))) line = cleanBurmeseText(line);
+      return (!line || isKnownHallucinationText(line)) ? '' : line;
     }
 
-    async function callTranslatorSlot(slot, prompt, token) {
-      const apiKey = (slot?.apiKey || '').trim();
-      if (!apiKey) throw new Error('Translator key missing.');
-      if (slot.provider === 'groq') {
-        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
-          body: JSON.stringify({
-            model: slot.model || 'openai/gpt-oss-120b',
-            temperature: 0.1,
-            messages: [{ role: 'user', content: prompt }]
-          })
-        });
-        if (!res.ok) throw new Error('Groq LLM HTTP ' + res.status);
-        const data = await res.json();
-        return data?.choices?.[0]?.message?.content || '';
-      }
+    async function callGeminiTranslator(apiKey, model, prompt, token) {
+      if (token !== cancelToken) throw new Error('Cancelled');
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        slot.model || 'gemini-3.8-flash'
-      )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        model || 'gemini-3.5-flash'
+      )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
       const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 2400 }
-        })
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 2400 } })
       });
       if (!res.ok) throw new Error('Gemini HTTP ' + res.status);
       const data = await res.json();
@@ -1831,12 +1698,17 @@
         termLine + '\n' + joined;
 
       let rawOut = '';
+      const k3 = (slot3?.apiKey || '').trim();
+      const k4 = (slot4?.apiKey || '').trim();
+      if (!k3 && !k4) throw new Error('Gemini translation key missing.');
+
       try {
-        rawOut = await callTranslatorSlot(slot3, prompt, token);
+        if (!k3) throw new Error('Primary translate key empty');
+        rawOut = await callGeminiTranslator(k3, slot3.model || 'gemini-3.5-flash', prompt, token);
       } catch (err) {
-        if (!slot4?.apiKey) throw err;
-        logLine(`Slot #3 failed (${err.message}), switching to Slot #4 backup translator...`);
-        rawOut = await callTranslatorSlot(slot4, prompt, token);
+        if (!k4) throw err;
+        logLine(`Slot #3 fallback to Slot #4 (${slot4.model || 'gemini-3.5-flash-lite'}): ${err.message}`);
+        rawOut = await callGeminiTranslator(k4, slot4.model || 'gemini-3.5-flash-lite', prompt, token);
       }
 
       const map = new Map();
@@ -1850,9 +1722,7 @@
 
       const out = [];
       for (let i = 0; i < segments.length; i++) {
-        if (map.has(i)) {
-          out.push({ start: segments[i].start, end: segments[i].end, origText: segments[i].origText, myText: map.get(i) });
-        }
+        if (map.has(i)) out.push({ start: segments[i].start, end: segments[i].end, origText: segments[i].origText, myText: map.get(i) });
       }
       return out;
     }
@@ -1864,8 +1734,7 @@
         const s = Math.max(0, Number(((Number(item.start) || 0) + shift).toFixed(3)));
         const dur = Math.max(MIN_SUB_DURATION_SEC, (Number(item.end) || (s + MIN_SUB_DURATION_SEC)) - (Number(item.start) || 0));
         return {
-          start: s,
-          end: Math.max(s + 0.35, Number((s + dur).toFixed(3))),
+          start: s, end: Math.max(s + 0.35, Number((s + dur).toFixed(3))),
           origText: String(item.origText || '').trim(),
           myText: isBurmese ? cleanBurmeseText(item.myText) : String(item.myText || '').trim()
         };
@@ -1874,23 +1743,18 @@
 
     async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUrl, opts) {
       if (!fileOrBlob || isRunning) return;
-      const slot1 = fourSlots[0], slot2 = fourSlots[1], slot3 = fourSlots[2], slot4 = fourSlots[3];
-      if (!slot1?.apiKey || !slot3?.apiKey) {
-        setReadyStatus('Set API keys for Slot #1 (STT) and Slot #3 (Translate) in AI Pipeline.', 'err');
-        return;
-      }
+      const [slot1, slot2, slot3, slot4] = fourSlots;
+      if (!(slot1?.apiKey || slot1?.backupApiKey)) { setReadyStatus('Add Groq STT Key in Slot #1.', 'err'); return; }
+      if (!(slot3?.apiKey || slot4?.apiKey)) { setReadyStatus('Add Gemini Translate Key in Slot #3 / #4.', 'err'); return; }
 
-      saveAllSettings(true);
-      cancelToken += 1;
-      const token = cancelToken;
+      saveAllSettings(true); cancelToken += 1; const token = cancelToken;
       const srcCfg = getSourceLanguageConfig();
       const tempVal = Math.max(0, Math.min(1, Number(getElValue('whisperTempInput', '0')) || 0));
       const fallbackMode = getElValue('sttFallbackModeSelect', 'auto_suspicious');
       const extraPrompt = getElValue('whisperExtraPromptInput', '');
       const skipSilence = Boolean(byId('chkSkipSilence')?.checked);
 
-      cleanupChunksAndSubtitles();
-      setBusyState(true); setProgressPct(2); startTimer();
+      cleanupChunksAndSubtitles(); setBusyState(true); setProgressPct(2); startTimer();
 
       try {
         const baseChunkSec = Math.max(30, Math.min(300, Number(getElValue('chunkDurationSec', '120')) || 120));
@@ -1902,12 +1766,8 @@
           if (token !== cancelToken) return;
           const ch = audioChunks[i];
           setReadyStatus(`STT chunk ${i + 1}/${audioChunks.length} (${slot1.provider}/${slot1.model})...`, 'busy');
-          if (skipSilence && ch.rms < SILENCE_RMS_THRESHOLD) {
-            logLine(`Chunk #${i + 1} skipped (silent).`);
-          } else {
-            const segs = await transcribeChunkWithSlots(ch, slot1, slot2, srcCfg, activeGlossaryMap, tempVal, extraPrompt, fallbackMode, token);
-            flatRawSegments.push(...segs);
-          }
+          if (skipSilence && ch.rms < SILENCE_RMS_THRESHOLD) logLine(`Chunk #${i + 1} skipped (silent).`);
+          else flatRawSegments.push(...await transcribeChunkWithSlots(ch, slot1, slot2, srcCfg, activeGlossaryMap, tempVal, extraPrompt, fallbackMode, token));
           setProgressPct(25 + ((i + 1) / audioChunks.length) * 30);
         }
 
@@ -1916,8 +1776,7 @@
           if (token !== cancelToken) return;
           const batch = flatRawSegments.slice(s, s + TRANSLATE_BATCH_SIZE);
           setReadyStatus(`Translating ${Math.min(flatRawSegments.length, s + batch.length)}/${flatRawSegments.length} lines...`, 'busy');
-          const resLines = await translateBatchWithSlots(batch, activeGlossaryMap, slot3, slot4, srcCfg.label, selectedTargetLang, token);
-          translatedAll.push(...resLines);
+          translatedAll.push(...await translateBatchWithSlots(batch, activeGlossaryMap, slot3, slot4, srcCfg.label, selectedTargetLang, token));
           setProgressPct(55 + (Math.min(1, (s + batch.length) / Math.max(1, flatRawSegments.length)) * 40));
         }
 
@@ -1934,10 +1793,7 @@
         if (opts?.autoPlay !== false) triggerAutoPlayVideo(token);
       } catch (err) {
         stopTimer();
-        if (token === cancelToken && err?.message !== 'Cancelled') {
-          setReadyStatus('Error: ' + (err.message || err), 'err');
-          logLine('Error: ' + (err.message || err));
-        }
+        if (token === cancelToken && err?.message !== 'Cancelled') { setReadyStatus('Error: ' + (err.message || err), 'err'); logLine('Error: ' + (err.message || err)); }
       } finally {
         if (token === cancelToken) setBusyState(false);
       }
@@ -1951,17 +1807,14 @@
       const cookiesVal = getElValue('cookiesTextInput').trim();
       cancelToken += 1; const token = cancelToken;
       setBusyState(true); setProgressPct(5); startTimer(); setReadyStatus('Extracting stream...', 'busy');
-
       try {
         let blob = null;
         if (isTikTokLink(url)) {
           const res = await fetch(toTikTokAudioEndpoint(TIKTOK_EXTRACTOR_URL), {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url, cookies: cookiesVal })
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, cookies: cookiesVal })
           });
           if (!res.ok) throw new Error('TikTok HTTP ' + res.status);
-          blob = await res.blob();
-          blob.name = 'tiktok_video.mp4';
+          blob = await res.blob(); blob.name = 'tiktok_video.mp4';
         } else {
           if (!workerBase) throw new Error('Worker URL not configured.');
           const res = cookiesVal
@@ -1971,16 +1824,12 @@
           const data = await res.json();
           const streamUrl = data.url || data.videoUrl || data.streamUrl || data.downloadUrl || data.mediaUrl;
           if (!streamUrl) throw new Error('No playable stream URL.');
-          const mRes = await fetch(streamUrl);
-          blob = await mRes.blob();
-          blob.name = 'online_video.mp4';
+          blob = await (await fetch(streamUrl)).blob(); blob.name = 'online_video.mp4';
         }
         if (token !== cancelToken) return;
-        const objUrl = URL.createObjectURL(blob);
-        sessionBlobByUrl[url] = objUrl;
+        const objUrl = URL.createObjectURL(blob); sessionBlobByUrl[url] = objUrl;
         if (byId('mainVideoPlayer')) byId('mainVideoPlayer').src = objUrl;
-        setPlayerHasMedia(true);
-        setBusyState(false);
+        setPlayerHasMedia(true); setBusyState(false);
         await runMediaPipeline(blob, 'online', 'link::' + url, url, opts);
       } catch (err) {
         stopTimer();
@@ -1996,8 +1845,7 @@
     }
 
     function refreshSubtitleAtCurrentTime() {
-      const t = byId('mainVideoPlayer')?.currentTime || 0;
-      const overlay = byId('videoSubOverlay');
+      const t = byId('mainVideoPlayer')?.currentTime || 0, overlay = byId('videoSubOverlay');
       if (!overlay) return;
       if (!mergedSubtitles.length) { overlay.classList.remove('visible'); return; }
       const seg = mergedSubtitles.find((s) => t >= s.start && t <= s.end);
@@ -2005,9 +1853,7 @@
         if (byId('overlayLineMy')) byId('overlayLineMy').textContent = seg.myText;
         if (byId('overlayLineOrig')) byId('overlayLineOrig').textContent = seg.origText || '';
         overlay.classList.add('visible');
-      } else {
-        overlay.classList.remove('visible');
-      }
+      } else { overlay.classList.remove('visible'); }
     }
 
     async function saveFullOriginalAudioManual() {
@@ -2027,7 +1873,6 @@
       a.click();
     }
 
-    // Expose inline event handlers to window for ES module compatibility
     Object.assign(window, {
       toggleDrawer, switchTab, handleProSecretTap, hideWorkerUrlField, triggerFilePick,
       addLinkToQueue, importLinksFromTxt, clearLinksQueue, clearPlayerAll, removeQueueIndex,
@@ -2039,13 +1884,8 @@
       syncFontColorFromPicker, saveAllSettings, testAllConfiguredApis, clearConsoleLog
     });
 
-    document.addEventListener('click', (ev) => {
-      if (!ev?.target?.closest?.('.lang-pop-wrap')) closeAllLangPopovers();
-    });
-
-    loadAllSettings();
-    applyRotateClasses();
-    updateQueueMeta();
+    document.addEventListener('click', (ev) => { if (!ev?.target?.closest?.('.lang-pop-wrap')) closeAllLangPopovers(); });
+    loadAllSettings(); applyRotateClasses(); updateQueueMeta();
   </script>
 </body>
 </html>
