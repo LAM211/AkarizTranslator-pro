@@ -66,7 +66,7 @@ export function findSuspectLines(lines, glossaryTerms = []) {
       reasons.push("untranslated_foreign_chars");
     }
 
-    if (text.length > 95) {
+    if (text.length > 85) {
       reasons.push("overlong_line");
     }
 
