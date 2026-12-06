@@ -550,7 +550,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: AI PIPELINE (5 KEYS + 4 SLOTS + GEMINI TRANSLATE ONLY) -->
+    <!-- TAB 3: AI PIPELINE -->
     <section id="tab-aiPipeline" class="tab-view">
       <div class="section-label">AI Pipeline (5 Keys &middot; Groq STT + Backup &middot; Gemini Fallback &amp; Translate)</div>
       <div class="card">
@@ -636,7 +636,6 @@
     const SILENCE_RMS_THRESHOLD = 0.0042;
     const MAX_RETRIES = 1;
     const MAX_QUEUE_LINKS = 10;
-    const MAX_STREAM_BYTES = 250 * 1024 * 1024;
     const TRANSLATE_BATCH_SIZE = 18;
     const MIN_SUB_DURATION_SEC = 1.1;
     const PRO_TAP_WINDOW_MS = 2500;
@@ -794,7 +793,6 @@
         const isTranslate = slotObj.role.includes('translate');
         const roleType = isTranslate ? 'translate' : 'stt';
 
-        // Never allow Groq in translation slots
         if (isTranslate && slotObj.provider === 'groq') {
           slotObj.provider = 'gemini';
         }
@@ -1810,11 +1808,39 @@
       try {
         let blob = null;
         if (isTikTokLink(url)) {
-          const res = await fetch(toTikTokAudioEndpoint(TIKTOK_EXTRACTOR_URL), {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, cookies: cookiesVal })
+          const audioEp = toTikTokAudioEndpoint(TIKTOK_EXTRACTOR_URL);
+          let res = await fetch(audioEp, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url, cookies: cookiesVal })
           });
-          if (!res.ok) throw new Error('TikTok HTTP ' + res.status);
-          blob = await res.blob(); blob.name = 'tiktok_video.mp4';
+
+          if (res.status === 422) {
+            const err422 = await res.text().catch(() => '');
+            logLine(`TikTok /audio 422: ${err422.slice(0, 140)} -> trying /extract fallback...`);
+            const extRes = await fetch('https://tiktok-extractor.onrender.com/extract', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url, cookies: cookiesVal })
+            });
+            if (!extRes.ok) {
+              const extErr = await extRes.text().catch(() => '');
+              throw new Error(`TikTok HTTP ${extRes.status}: ${extErr.slice(0, 120)}`);
+            }
+            const extData = await extRes.json().catch(() => ({}));
+            const mediaUrl = extData.mediaUrl || extData.url || extData.videoUrl || extData.audioUrl || extData.streamUrl;
+            if (!mediaUrl) throw new Error('No mediaUrl in /extract response.');
+            const mediaRes = await fetch(mediaUrl);
+            if (!mediaRes.ok) throw new Error('Media fetch HTTP ' + mediaRes.status);
+            blob = await mediaRes.blob();
+          } else {
+            if (!res.ok) {
+              const errTxt = await res.text().catch(() => '');
+              throw new Error(`TikTok HTTP ${res.status}: ${errTxt.slice(0, 120)}`);
+            }
+            blob = await res.blob();
+          }
+          blob.name = 'tiktok_media.mp4';
         } else {
           if (!workerBase) throw new Error('Worker URL not configured.');
           const res = cookiesVal
@@ -1833,7 +1859,10 @@
         await runMediaPipeline(blob, 'online', 'link::' + url, url, opts);
       } catch (err) {
         stopTimer();
-        if (token === cancelToken && err?.message !== 'Cancelled') setReadyStatus('Link error: ' + err.message, 'err');
+        if (token === cancelToken && err?.message !== 'Cancelled') {
+          setReadyStatus('Link error: ' + err.message, 'err');
+          logLine('Link error: ' + err.message);
+        }
       } finally {
         if (token === cancelToken && isRunning) setBusyState(false);
       }
