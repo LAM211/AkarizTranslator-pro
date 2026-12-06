@@ -535,7 +535,6 @@
       display: inline-block;
     }
 
-    /* Fullscreen Status Toast so Full View users see translation/auto-chain progress */
     .player-hud-toast {
       position: absolute;
       top: 44px;
@@ -697,23 +696,23 @@
   <!-- Top Bar -->
   <header class="app-header">
     <div class="header-left">
-      <button type="button" id="menuOpenBtn" class="menu-btn" aria-label="Menu">&#9776;</button>
-      <div class="brand-title">AkarizTranslator-<span id="headerProTrigger" class="pro-secret-trigger">pro</span></div>
+      <button type="button" id="menuOpenBtn" class="menu-btn" aria-label="Menu" onclick="toggleDrawer(true)">&#9776;</button>
+      <div class="brand-title">AkarizTranslator-<span id="headerProTrigger" class="pro-secret-trigger" onclick="event.stopPropagation();handleProSecretTap()">pro</span></div>
     </div>
     <div class="ver-badge">V1.0.0.9lite</div>
   </header>
 
   <!-- Sidebar Drawer -->
-  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
   <aside id="navDrawer" class="nav-drawer">
     <div class="drawer-top">
-      <div class="brand-title">AkarizTranslator-<span id="drawerProTrigger" class="pro-secret-trigger">pro</span></div>
-      <button type="button" id="drawerCloseBtn" class="drawer-close">&#10005;</button>
+      <div class="brand-title">AkarizTranslator-<span id="drawerProTrigger" class="pro-secret-trigger" onclick="event.stopPropagation();handleProSecretTap()">pro</span></div>
+      <button type="button" id="drawerCloseBtn" class="drawer-close" onclick="toggleDrawer(false)">&#10005;</button>
     </div>
-    <button type="button" class="nav-item active" data-tab="player">Player</button>
-    <button type="button" class="nav-item" data-tab="playerSetting">Player Setting</button>
-    <button type="button" class="nav-item" data-tab="aiPipeline">AI Pipeline</button>
-    <button type="button" class="nav-item" data-tab="extractorCookies">Extractor &amp; Cookies</button>
+    <button type="button" class="nav-item active" data-tab="player" onclick="switchTab('player', this)">Player</button>
+    <button type="button" class="nav-item" data-tab="playerSetting" onclick="switchTab('playerSetting', this)">Player Setting</button>
+    <button type="button" class="nav-item" data-tab="aiPipeline" onclick="switchTab('aiPipeline', this)">AI Pipeline</button>
+    <button type="button" class="nav-item" data-tab="extractorCookies" onclick="switchTab('extractorCookies', this)">Extractor &amp; Cookies</button>
   </aside>
 
   <main class="main-wrap">
@@ -733,41 +732,41 @@
         </div>
 
         <div class="btn-row">
-          <button type="button" id="btnAddLink" class="pill-btn">+ Add Link</button>
-          <button type="button" id="btnImportTxt" class="pill-btn">+ TXT</button>
-          <input id="txtLinksInput" class="hidden-input" type="file" accept=".txt,text/plain" />
-          <button type="button" id="btnClearLinks" class="pill-btn">Clear Links</button>
-          <button type="button" id="btnClearPlayer" class="pill-btn">Clear Player</button>
+          <button type="button" id="btnAddLink" class="pill-btn" onclick="addLinkToQueue()">+ Add Link</button>
+          <button type="button" id="btnImportTxt" class="pill-btn" onclick="document.getElementById('txtLinksInput').click()">+ TXT</button>
+          <input id="txtLinksInput" class="hidden-input" type="file" accept=".txt,text/plain" onchange="importLinksFromTxt(event)" />
+          <button type="button" id="btnClearLinks" class="pill-btn" onclick="clearLinksQueue()">Clear Links</button>
+          <button type="button" id="btnClearPlayer" class="pill-btn" onclick="clearPlayerAll()">Clear Player</button>
         </div>
 
         <div id="linkQueueChips" class="queue-chips"></div>
 
         <div class="link-translate-row">
-          <input id="linkInputBox" class="dark-input" type="text" placeholder="#1 Link (TikTok / FB / URL / Direct MP4)" />
-          <button type="button" id="btnAiTranslate" class="pill-btn btn-translate">AI Translate</button>
+          <input id="linkInputBox" class="dark-input" type="text" placeholder="#1 Link (TikTok / FB / URL / Direct MP4)" onkeydown="if(event.key==='Enter'){event.preventDefault();addLinkToQueue();}" oninput="saveAllSettings(true)" />
+          <button type="button" id="btnAiTranslate" class="pill-btn btn-translate" onclick="handleMainAiTranslate()">AI Translate</button>
         </div>
 
         <div class="media-action-row">
           <div class="btn-row">
-            <button type="button" id="btnPickLocalVideo" class="pill-btn btn-local-active">Local Video</button>
-            <input id="localVideoInput" class="hidden-input" type="file" accept="video/*" />
+            <button type="button" id="btnPickLocalVideo" class="pill-btn btn-local-active" onclick="document.getElementById('localVideoInput').click()">Local Video</button>
+            <input id="localVideoInput" class="hidden-input" type="file" accept="video/*" onchange="onLocalVideoPicked(event)" />
 
-            <button type="button" id="btnPickLocalAudio" class="pill-btn">Audio File</button>
-            <input id="localAudioInput" class="hidden-input" type="file" accept="audio/*" />
+            <button type="button" id="btnPickLocalAudio" class="pill-btn" onclick="document.getElementById('localAudioInput').click()">Audio File</button>
+            <input id="localAudioInput" class="hidden-input" type="file" accept="audio/*" onchange="onLocalAudioPicked(event)" />
 
-            <button type="button" id="btnLoadSrtFile" class="pill-btn btn-srt-load">Load .SRT</button>
-            <input id="localSrtInput" class="hidden-input" type="file" accept=".srt,text/plain" />
+            <button type="button" id="btnLoadSrtFile" class="pill-btn btn-srt-load" onclick="document.getElementById('localSrtInput').click()">Load .SRT</button>
+            <input id="localSrtInput" class="hidden-input" type="file" accept=".srt,text/plain" onchange="onLocalSrtPicked(event)" />
 
-            <button type="button" id="btnClearLocalMedia" class="pill-btn btn-danger" title="Clear Media">&#128465;</button>
+            <button type="button" id="btnClearLocalMedia" class="pill-btn btn-danger" title="Clear Media" onclick="clearLocalMediaOnly()">&#128465;</button>
           </div>
 
           <div class="lang-pair-group">
             <div class="lang-pop-wrap">
-              <button type="button" id="sourceLangBtn" class="lang-chip-btn">Src: Auto Detect</button>
+              <button type="button" id="sourceLangBtn" class="lang-chip-btn" onclick="event.stopPropagation();toggleLangPopover('source')">Src: Auto Detect</button>
               <div id="sourceLangMenu" class="lang-pop-menu" role="menu"></div>
             </div>
             <div class="lang-pop-wrap">
-              <button type="button" id="targetLangBtn" class="lang-chip-btn">Burmese</button>
+              <button type="button" id="targetLangBtn" class="lang-chip-btn" onclick="event.stopPropagation();toggleLangPopover('target')">Burmese</button>
               <div id="targetLangMenu" class="lang-pop-menu" role="menu"></div>
             </div>
           </div>
@@ -775,8 +774,8 @@
 
         <!-- Secondary Local Audio & Cancel Controls -->
         <div class="btn-row btn-row-spaced">
-          <button type="button" id="btnSaveFullOrigAudio" class="pill-btn btn-amber btn-sm" disabled>Save Full Original Audio</button>
-          <button type="button" id="btnCancelRun" class="pill-btn btn-danger btn-sm" disabled>Cancel</button>
+          <button type="button" id="btnSaveFullOrigAudio" class="pill-btn btn-amber btn-sm" disabled onclick="saveFullOriginalAudioManual()">Save Full Original Audio</button>
+          <button type="button" id="btnCancelRun" class="pill-btn btn-danger btn-sm" disabled onclick="cancelActivePipeline()">Cancel</button>
           <span id="localMediaBadge" class="media-badge"></span>
         </div>
       </div>
@@ -785,13 +784,13 @@
       <div id="playerFrame" class="player-card">
         <div class="player-top-controls">
           <div class="player-nav-group">
-            <button type="button" id="btnPrevQueueItem" class="overlay-chip-btn nav-sign-btn" aria-label="Previous" disabled>&#8249;</button>
+            <button type="button" id="btnPrevQueueItem" class="overlay-chip-btn nav-sign-btn" aria-label="Previous" disabled onclick="stepQueueSelection(-1)">&#8249;</button>
             <span id="playerQueueBadge" class="player-ep-badge">#1/1</span>
-            <button type="button" id="btnNextQueueItem" class="overlay-chip-btn nav-sign-btn" aria-label="Next" disabled>&#8250;</button>
+            <button type="button" id="btnNextQueueItem" class="overlay-chip-btn nav-sign-btn" aria-label="Next" disabled onclick="stepQueueSelection(1)">&#8250;</button>
           </div>
           <div class="player-view-group">
-            <button type="button" id="btnRotatePlayer" class="overlay-chip-btn">Rotate</button>
-            <button type="button" id="btnFullViewPlayer" class="overlay-chip-btn">Full View</button>
+            <button type="button" id="btnRotatePlayer" class="overlay-chip-btn" onclick="toggleRotatePlayer()">Rotate</button>
+            <button type="button" id="btnFullViewPlayer" class="overlay-chip-btn" onclick="toggleFullViewPlayer()">Full View</button>
           </div>
         </div>
 
@@ -804,7 +803,7 @@
         </div>
 
         <div id="playerStage" class="player-stage">
-          <video id="mainVideoPlayer" controls controlsList="nodownload nofullscreen" playsinline></video>
+          <video id="mainVideoPlayer" controls controlsList="nodownload nofullscreen" playsinline ontimeupdate="refreshSubtitleAtCurrentTime();persistPlaybackPosition(false)" onpause="persistPlaybackPosition(true)" onseeked="refreshSubtitleAtCurrentTime();persistPlaybackPosition(true)" onplay="refreshSubtitleAtCurrentTime()" onended="refreshSubtitleAtCurrentTime();handleQueueVideoEnded()"></video>
 
           <div id="videoSubOverlay" class="sub-overlay">
             <div id="overlayLineMy" class="sub-my"></div>
@@ -823,7 +822,7 @@
           <span id="statusText">Ready</span>
         </div>
         <div class="ready-right">
-          <button type="button" id="btnExportSrt" class="pill-btn btn-xs" disabled>Export .SRT</button>
+          <button type="button" id="btnExportSrt" class="pill-btn btn-xs" disabled onclick="exportSubtitlesSrt()">Export .SRT</button>
           <span id="elapsedLabel" class="elapsed-text">0.0s</span>
         </div>
       </div>
@@ -836,11 +835,11 @@
         <div class="grid-2">
           <div class="field-group">
             <label for="subFontSizeInput">Subtitle Font Size (px)</label>
-            <input id="subFontSizeInput" class="dark-input" type="number" min="11" max="28" value="14" />
+            <input id="subFontSizeInput" class="dark-input" type="number" min="11" max="28" value="14" onchange="applyPlayerPrefs();saveAllSettings(false)" />
           </div>
           <div class="field-group">
             <label for="subDisplayMode">Subtitle Display Mode</label>
-            <select id="subDisplayMode" class="dark-select">
+            <select id="subDisplayMode" class="dark-select" onchange="applyPlayerPrefs();saveAllSettings(false)">
               <option value="dual" selected>Dual (Burmese + Original)</option>
               <option value="translated">Translated Only (Burmese)</option>
             </select>
@@ -848,19 +847,19 @@
           <div class="field-group">
             <label for="subFontColorSelect">Font Color</label>
             <div class="color-row">
-              <select id="subFontColorSelect" class="dark-select">
+              <select id="subFontColorSelect" class="dark-select" onchange="syncFontColorFromPreset();applyPlayerPrefs();saveAllSettings(false)">
                 <option value="#ffffff" selected>White</option>
                 <option value="#facc15">Yellow</option>
                 <option value="#22d3ee">Cyan</option>
                 <option value="#4ade80">Light Green</option>
                 <option value="custom">Custom</option>
               </select>
-              <input id="subFontColorPicker" class="color-picker-box" type="color" value="#ffffff" />
+              <input id="subFontColorPicker" class="color-picker-box" type="color" value="#ffffff" oninput="syncFontColorFromPicker();applyPlayerPrefs()" onchange="saveAllSettings(false)" />
             </div>
           </div>
           <div class="field-group">
             <label for="myFontFamilySelect">Myanmar Font</label>
-            <select id="myFontFamilySelect" class="dark-select">
+            <select id="myFontFamilySelect" class="dark-select" onchange="applyPlayerPrefs();saveAllSettings(false)">
               <option value="'Noto Sans Myanmar', 'Padauk', 'Myanmar3', sans-serif" selected>Noto Sans Myanmar (Recommended)</option>
               <option value="'Padauk', 'Noto Sans Myanmar', sans-serif">Padauk</option>
               <option value="'Myanmar3', 'Noto Sans Myanmar', sans-serif">Myanmar3</option>
@@ -869,7 +868,7 @@
           </div>
           <div class="field-group">
             <label for="subBgColorSelect">Background Color</label>
-            <select id="subBgColorSelect" class="dark-select">
+            <select id="subBgColorSelect" class="dark-select" onchange="applyPlayerPrefs();saveAllSettings(false)">
               <option value="0, 0, 0" selected>Black</option>
               <option value="15, 23, 42">Dark Slate</option>
               <option value="24, 24, 27">Charcoal</option>
@@ -879,7 +878,7 @@
           <div class="field-group">
             <label for="subBgOpacityRange">Background Opacity</label>
             <div class="range-wrap">
-              <input id="subBgOpacityRange" type="range" min="0" max="100" step="5" value="85" />
+              <input id="subBgOpacityRange" type="range" min="0" max="100" step="5" value="85" oninput="applyPlayerPrefs()" onchange="saveAllSettings(false)" />
               <span id="subBgOpacityLabel" class="range-val">85%</span>
             </div>
           </div>
@@ -888,7 +887,7 @@
         <div class="field-group">
           <label for="subBottomOffsetRange">Vertical Position / Bottom Offset</label>
           <div class="range-wrap">
-            <input id="subBottomOffsetRange" type="range" min="10" max="150" step="2" value="58" />
+            <input id="subBottomOffsetRange" type="range" min="10" max="150" step="2" value="58" oninput="applyPlayerPrefs()" onchange="saveAllSettings(false)" />
             <span id="subBottomOffsetLabel" class="range-val">58px</span>
           </div>
         </div>
@@ -896,14 +895,14 @@
         <div class="field-group">
           <label for="subTimingOffsetRange">Subtitle Timing Offset (sec)</label>
           <div class="range-wrap">
-            <input id="subTimingOffsetRange" type="range" min="-5" max="15" step="0.1" value="0" />
+            <input id="subTimingOffsetRange" type="range" min="-5" max="15" step="0.1" value="0" oninput="applyPlayerPrefs()" onchange="saveAllSettings(false)" />
             <span id="subTimingOffsetLabel" class="range-val">0.0s</span>
           </div>
         </div>
 
         <div class="btn-row btn-row-top">
           <label class="chk-pill">
-            <input type="checkbox" id="chkSkipSilence" checked />
+            <input type="checkbox" id="chkSkipSilence" checked onchange="saveAllSettings(false)" />
             Skip Silent Audio Chunks
           </label>
         </div>
@@ -933,7 +932,7 @@
           </div>
           <div class="field-group">
             <label for="groqModelSelect">Groq STT Model (Free Tier)</label>
-            <select id="groqModelSelect" class="dark-select">
+            <select id="groqModelSelect" class="dark-select" onchange="syncCustomModelVisibility()">
               <option value="whisper-large-v3-turbo" selected>whisper-large-v3-turbo</option>
               <option value="whisper-large-v3">whisper-large-v3</option>
               <option value="custom">Custom Model ID...</option>
@@ -944,7 +943,7 @@
           </div>
           <div class="field-group">
             <label for="geminiModelSelect">Gemini Model (Free Tier Series)</label>
-            <select id="geminiModelSelect" class="dark-select">
+            <select id="geminiModelSelect" class="dark-select" onchange="syncCustomModelVisibility()">
               <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4)</option>
               <option value="gemini-3.8-flash" selected>gemini-3.8-flash (Gemini 3.8)</option>
               <option value="gemini-3.6-flash">gemini-3.6-flash (Gemini 3.6)</option>
@@ -960,8 +959,8 @@
             </div>
           </div>
           <div class="field-group">
-            <label for="chunkDurationSec">Audio Chunk Length (Seconds · Auto by Duration)</label>
-            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="120" />
+            <label for="chunkDurationSec">Audio Chunk Length (Seconds &middot; Auto by Duration)</label>
+            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="120" onchange="userManualChunkOverride=true;saveAllSettings(true)" />
           </div>
         </div>
         <div class="field-group">
@@ -969,15 +968,15 @@
           <textarea id="glossaryInput" class="dark-input" rows="3" placeholder="时空管理局 = အချိန်-နေရာ စီမံခန့်ခွဲရေးဌာန"></textarea>
         </div>
         <div class="btn-row">
-          <button type="button" id="btnSaveAiSettings" class="pill-btn btn-translate">Save AI Keys &amp; Settings</button>
-          <button type="button" id="btnTestApis" class="pill-btn btn-amber">Test APIs</button>
+          <button type="button" id="btnSaveAiSettings" class="pill-btn btn-translate" onclick="saveAllSettings(false)">Save AI Keys &amp; Settings</button>
+          <button type="button" id="btnTestApis" class="pill-btn btn-amber" onclick="testAllConfiguredApis()">Test APIs</button>
         </div>
       </div>
 
       <div class="card">
         <div class="log-header">
           <strong class="card-title">Pipeline Console Log</strong>
-          <button type="button" id="btnClearLog" class="pill-btn btn-log-clear">Clear</button>
+          <button type="button" id="btnClearLog" class="pill-btn btn-log-clear" onclick="document.getElementById('consoleLogBox').textContent=''">Clear</button>
         </div>
         <div id="consoleLogBox" class="log-area"></div>
       </div>
@@ -996,7 +995,7 @@
           <textarea id="cookiesTextInput" class="dark-input" rows="4" placeholder="Paste cookies here if needed..."></textarea>
         </div>
         <div class="btn-row">
-          <button type="button" id="btnSaveExtractor" class="pill-btn btn-translate">Save Extractor Settings</button>
+          <button type="button" id="btnSaveExtractor" class="pill-btn btn-translate" onclick="saveAllSettings(false);hideWorkerUrlField()">Save Extractor Settings</button>
         </div>
       </div>
     </section>
@@ -1110,6 +1109,7 @@
 
     function logLine(msg) {
       const box = document.getElementById('consoleLogBox');
+      if (!box) return;
       const t = new Date().toLocaleTimeString();
       box.textContent += '[' + t + '] ' + msg + '\n';
       box.scrollTop = box.scrollHeight;
@@ -1117,9 +1117,10 @@
 
     function setReadyStatus(text, state) {
       const st = state || 'ok';
-      document.getElementById('statusText').textContent = text;
+      const stEl = document.getElementById('statusText');
+      if (stEl) stEl.textContent = text;
       const dot = document.getElementById('statusDot');
-      dot.className = 'dot' + (st === 'busy' ? ' busy' : st === 'err' ? ' err' : '');
+      if (dot) dot.className = 'dot' + (st === 'busy' ? ' busy' : st === 'err' ? ' err' : '');
 
       const hudToast = document.getElementById('playerHudToast');
       const hudPill = document.getElementById('playerHudPill');
@@ -1131,7 +1132,8 @@
 
     function setProgressPct(pct) {
       const val = Math.max(0, Math.min(100, pct));
-      document.getElementById('pipelineProgFill').style.width = val.toFixed(1) + '%';
+      const bar = document.getElementById('pipelineProgFill');
+      if (bar) bar.style.width = val.toFixed(1) + '%';
     }
 
     function formatBytes(bytes) {
@@ -1209,7 +1211,8 @@
       if (loadedSrtFileName) {
         parts.push('SRT: ' + loadedSrtFileName);
       }
-      document.getElementById('localMediaBadge').textContent = parts.join(' · ');
+      const badge = document.getElementById('localMediaBadge');
+      if (badge) badge.textContent = parts.join(' · ');
     }
 
     function setPlayerHasMedia(hasMedia) {
@@ -1223,6 +1226,7 @@
       const epBadge = document.getElementById('playerQueueBadge');
       const total = linkQueue.length;
 
+      if (!prevBtn || !nextBtn || !epBadge) return;
       if (total === 0) {
         prevBtn.disabled = true;
         nextBtn.disabled = true;
@@ -1243,51 +1247,50 @@
     function renderLangPopovers() {
       const srcMenu = document.getElementById('sourceLangMenu');
       const tgtMenu = document.getElementById('targetLangMenu');
+      if (!srcMenu || !tgtMenu) return;
 
       srcMenu.innerHTML = SOURCE_LANG_OPTIONS.map(function(opt) {
         const cls = opt.code === selectedSourceLang ? 'lang-pop-item active' : 'lang-pop-item';
-        return '<button type="button" class="' + cls + '" data-src-code="' + escapeHtml(opt.code) + '">' + escapeHtml(opt.label) + '</button>';
+        return '<button type="button" class="' + cls + '" onclick="event.stopPropagation();selectSourceLanguage(\'' + opt.code + '\')">' + escapeHtml(opt.label) + '</button>';
       }).join('');
 
       tgtMenu.innerHTML = TARGET_LANG_OPTIONS.map(function(opt) {
         const cls = opt.value === selectedTargetLang ? 'lang-pop-item active' : 'lang-pop-item';
-        return '<button type="button" class="' + cls + '" data-tgt-val="' + escapeHtml(opt.value) + '">' + escapeHtml(opt.label) + '</button>';
+        const safeVal = opt.value.replace(/'/g, "\\'");
+        return '<button type="button" class="' + cls + '" onclick="event.stopPropagation();selectTargetLanguage(\'' + safeVal + '\')">' + escapeHtml(opt.label) + '</button>';
       }).join('');
-
-      srcMenu.querySelectorAll('[data-src-code]').forEach(function(btn) {
-        btn.addEventListener('click', function(ev) {
-          ev.stopPropagation();
-          const nextSrc = btn.getAttribute('data-src-code');
-          if (nextSrc !== selectedSourceLang) {
-            selectedSourceLang = nextSrc;
-            invalidateTranscriptCache();
-          }
-          closeAllLangPopovers();
-          renderLangPopovers();
-          saveAllSettings(true);
-        });
-      });
-
-      tgtMenu.querySelectorAll('[data-tgt-val]').forEach(function(btn) {
-        btn.addEventListener('click', function(ev) {
-          ev.stopPropagation();
-          selectedTargetLang = btn.getAttribute('data-tgt-val');
-          closeAllLangPopovers();
-          renderLangPopovers();
-          saveAllSettings(true);
-        });
-      });
 
       const srcObj = SOURCE_LANG_OPTIONS.find(function(o) { return o.code === selectedSourceLang; }) || SOURCE_LANG_OPTIONS[0];
       const tgtObj = TARGET_LANG_OPTIONS.find(function(o) { return o.value === selectedTargetLang; }) || TARGET_LANG_OPTIONS[0];
-      document.getElementById('sourceLangBtn').textContent = srcObj.chip;
-      document.getElementById('targetLangBtn').textContent = tgtObj.label;
+      const srcBtn = document.getElementById('sourceLangBtn');
+      const tgtBtn = document.getElementById('targetLangBtn');
+      if (srcBtn) srcBtn.textContent = srcObj.chip;
+      if (tgtBtn) tgtBtn.textContent = tgtObj.label;
+    }
+
+    function selectSourceLanguage(nextSrc) {
+      if (nextSrc !== selectedSourceLang) {
+        selectedSourceLang = nextSrc;
+        invalidateTranscriptCache();
+      }
+      closeAllLangPopovers();
+      renderLangPopovers();
+      saveAllSettings(true);
+    }
+
+    function selectTargetLanguage(nextTgt) {
+      selectedTargetLang = nextTgt;
+      closeAllLangPopovers();
+      renderLangPopovers();
+      saveAllSettings(true);
     }
 
     function closeAllLangPopovers() {
       openLangKind = null;
-      document.getElementById('sourceLangMenu').classList.remove('open');
-      document.getElementById('targetLangMenu').classList.remove('open');
+      const sMenu = document.getElementById('sourceLangMenu');
+      const tMenu = document.getElementById('targetLangMenu');
+      if (sMenu) sMenu.classList.remove('open');
+      if (tMenu) tMenu.classList.remove('open');
     }
 
     function toggleLangPopover(kind) {
@@ -1305,8 +1308,10 @@
     /* ---------------- Navigation & Drawer ---------------- */
     function toggleDrawer(open) {
       closeAllLangPopovers();
-      document.getElementById('navDrawer').classList.toggle('open', Boolean(open));
-      document.getElementById('drawerBackdrop').classList.toggle('open', Boolean(open));
+      const drawer = document.getElementById('navDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      if (drawer) drawer.classList.toggle('open', Boolean(open));
+      if (backdrop) backdrop.classList.toggle('open', Boolean(open));
     }
 
     function switchTab(tabKey, btnEl, skipSave) {
@@ -1333,7 +1338,7 @@
       }
     }
 
-    /* ---------------- Secret "pro" Tap Trigger (5 taps in 2.5s + 20s Auto-Hide) ---------------- */
+    /* ---------------- Secret "pro" Tap Trigger ---------------- */
     function hideWorkerUrlField() {
       if (workerHideTimer) {
         clearTimeout(workerHideTimer);
@@ -1373,34 +1378,40 @@
     }
 
     function syncCustomModelVisibility() {
-      const gSel = document.getElementById('groqModelSelect').value;
-      const mSel = document.getElementById('geminiModelSelect').value;
-      document.getElementById('groqCustomModelWrap').classList.toggle('visible', gSel === 'custom');
-      document.getElementById('geminiCustomModelWrap').classList.toggle('visible', mSel === 'custom');
+      const gSel = document.getElementById('groqModelSelect');
+      const mSel = document.getElementById('geminiModelSelect');
+      const gWrap = document.getElementById('groqCustomModelWrap');
+      const mWrap = document.getElementById('geminiCustomModelWrap');
+      if (gSel && gWrap) gWrap.classList.toggle('visible', gSel.value === 'custom');
+      if (mSel && mWrap) mWrap.classList.toggle('visible', mSel.value === 'custom');
     }
 
     function getActiveGroqModel() {
-      const sel = document.getElementById('groqModelSelect').value;
-      if (sel === 'custom') {
-        return document.getElementById('groqCustomModelInput').value.trim() || 'whisper-large-v3-turbo';
+      const sel = document.getElementById('groqModelSelect');
+      if (!sel) return 'whisper-large-v3-turbo';
+      if (sel.value === 'custom') {
+        const inp = document.getElementById('groqCustomModelInput');
+        return (inp && inp.value.trim()) || 'whisper-large-v3-turbo';
       }
-      return sel || 'whisper-large-v3-turbo';
+      return sel.value || 'whisper-large-v3-turbo';
     }
 
     function getActiveGeminiModel() {
-      const sel = document.getElementById('geminiModelSelect').value;
-      if (sel === 'custom') {
-        return document.getElementById('geminiCustomModelInput').value.trim() || 'gemini-3.8-flash';
+      const sel = document.getElementById('geminiModelSelect');
+      if (!sel) return 'gemini-3.8-flash';
+      if (sel.value === 'custom') {
+        const inp = document.getElementById('geminiCustomModelInput');
+        return (inp && inp.value.trim()) || 'gemini-3.8-flash';
       }
-      return sel || 'gemini-3.8-flash';
+      return sel.value || 'gemini-3.8-flash';
     }
 
     function startTimer() {
       stopTimer();
       startTimeMs = performance.now();
       timerHandle = setInterval(function() {
-        document.getElementById('elapsedLabel').textContent =
-          ((performance.now() - startTimeMs) / 1000).toFixed(1) + 's';
+        const lbl = document.getElementById('elapsedLabel');
+        if (lbl) lbl.textContent = ((performance.now() - startTimeMs) / 1000).toFixed(1) + 's';
       }, 200);
     }
 
@@ -1410,23 +1421,30 @@
         timerHandle = null;
       }
       if (startTimeMs > 0) {
-        document.getElementById('elapsedLabel').textContent =
-          ((performance.now() - startTimeMs) / 1000).toFixed(1) + 's';
+        const lbl = document.getElementById('elapsedLabel');
+        if (lbl) lbl.textContent = ((performance.now() - startTimeMs) / 1000).toFixed(1) + 's';
       }
     }
 
     function updateQueueMeta() {
       const durStr = formatClock(currentMediaDuration);
-      document.getElementById('queueMetaText').textContent =
-        'Queue: ' + linkQueue.length + '/' + MAX_QUEUE_LINKS + ' · Total ' + durStr + '/25:00 · Stream ≤250MB · Local ≤450MB';
+      const meta = document.getElementById('queueMetaText');
+      if (meta) {
+        meta.textContent =
+          'Queue: ' + linkQueue.length + '/' + MAX_QUEUE_LINKS + ' · Total ' + durStr + '/25:00 · Stream ≤250MB · Local ≤450MB';
+      }
     }
 
     function setBusyState(busy) {
       isRunning = Boolean(busy);
-      document.getElementById('btnAiTranslate').disabled = isRunning;
-      document.getElementById('btnTestApis').disabled = isRunning;
-      document.getElementById('btnCancelRun').disabled = !isRunning;
-      document.getElementById('btnSaveFullOrigAudio').disabled = isRunning || !currentMediaFile;
+      const b1 = document.getElementById('btnAiTranslate');
+      const b2 = document.getElementById('btnTestApis');
+      const b3 = document.getElementById('btnCancelRun');
+      const b4 = document.getElementById('btnSaveFullOrigAudio');
+      if (b1) b1.disabled = isRunning;
+      if (b2) b2.disabled = isRunning;
+      if (b3) b3.disabled = !isRunning;
+      if (b4) b4.disabled = isRunning || !currentMediaFile;
       updatePlayerQueueNavState();
     }
 
@@ -1454,7 +1472,7 @@
     function syncFontColorFromPreset() {
       const sel = document.getElementById('subFontColorSelect');
       const picker = document.getElementById('subFontColorPicker');
-      if (sel.value !== 'custom') {
+      if (sel && picker && sel.value !== 'custom') {
         picker.value = sel.value;
       }
     }
@@ -1462,20 +1480,30 @@
     function syncFontColorFromPicker() {
       const sel = document.getElementById('subFontColorSelect');
       const picker = document.getElementById('subFontColorPicker');
+      if (!sel || !picker) return;
       const val = picker.value.toLowerCase();
       const matchOpt = Array.from(sel.options).find(function(o) { return o.value.toLowerCase() === val; });
       sel.value = matchOpt ? matchOpt.value : 'custom';
     }
 
     function applyPlayerPrefs() {
-      const sz = Math.max(11, Math.min(28, Number(document.getElementById('subFontSizeInput').value) || 14));
-      const mode = document.getElementById('subDisplayMode').value;
-      const fontColor = document.getElementById('subFontColorPicker').value || '#ffffff';
-      const fontFamily = document.getElementById('myFontFamilySelect').value || DEFAULT_MY_FONT;
-      const bgRgb = document.getElementById('subBgColorSelect').value || '0, 0, 0';
-      const opacityPct = Math.max(0, Math.min(100, Number(document.getElementById('subBgOpacityRange').value) ?? 85));
-      const bottomPx = Math.max(10, Math.min(150, Number(document.getElementById('subBottomOffsetRange').value) ?? 58));
-      const rawOffset = Number(document.getElementById('subTimingOffsetRange').value);
+      const szInput = document.getElementById('subFontSizeInput');
+      const modeSel = document.getElementById('subDisplayMode');
+      const colorPicker = document.getElementById('subFontColorPicker');
+      const fontSel = document.getElementById('myFontFamilySelect');
+      const bgSel = document.getElementById('subBgColorSelect');
+      const opRange = document.getElementById('subBgOpacityRange');
+      const botRange = document.getElementById('subBottomOffsetRange');
+      const timRange = document.getElementById('subTimingOffsetRange');
+
+      const sz = Math.max(11, Math.min(28, Number(szInput && szInput.value) || 14));
+      const mode = (modeSel && modeSel.value) || 'dual';
+      const fontColor = (colorPicker && colorPicker.value) || '#ffffff';
+      const fontFamily = (fontSel && fontSel.value) || DEFAULT_MY_FONT;
+      const bgRgb = (bgSel && bgSel.value) || '0, 0, 0';
+      const opacityPct = Math.max(0, Math.min(100, Number(opRange && opRange.value) ?? 85));
+      const bottomPx = Math.max(10, Math.min(150, Number(botRange && botRange.value) ?? 58));
+      const rawOffset = Number(timRange && timRange.value);
       subtitleTimingOffsetSec = Number.isFinite(rawOffset) ? Math.max(-5, Math.min(15, Number(rawOffset.toFixed(1)))) : 0;
 
       const alpha = (opacityPct / 100).toFixed(2);
@@ -1486,23 +1514,30 @@
       const myEl = document.getElementById('overlayLineMy');
       const origEl = document.getElementById('overlayLineOrig');
 
-      overlay.style.bottom = bottomPx + 'px';
-      myEl.style.fontSize = sz + 'px';
-      myEl.style.color = fontColor;
-      myEl.style.fontFamily = fontFamily;
-      myEl.style.backgroundColor = bgCss;
+      if (overlay) overlay.style.bottom = bottomPx + 'px';
+      if (myEl) {
+        myEl.style.fontSize = sz + 'px';
+        myEl.style.color = fontColor;
+        myEl.style.fontFamily = fontFamily;
+        myEl.style.backgroundColor = bgCss;
+      }
+      if (origEl) {
+        origEl.style.fontFamily = fontFamily;
+        origEl.style.backgroundColor = 'rgba(' + bgRgb + ', ' + (Math.min(100, opacityPct + 5) / 100).toFixed(2) + ')';
+        origEl.classList.toggle('hidden', mode !== 'dual');
+      }
 
-      origEl.style.fontFamily = fontFamily;
-      origEl.style.backgroundColor = 'rgba(' + bgRgb + ', ' + (Math.min(100, opacityPct + 5) / 100).toFixed(2) + ')';
-      origEl.classList.toggle('hidden', mode !== 'dual');
-
-      document.getElementById('subBgOpacityLabel').textContent = opacityPct + '%';
-      document.getElementById('subBottomOffsetLabel').textContent = bottomPx + 'px';
-      document.getElementById('subTimingOffsetLabel').textContent = formatSignedSec(subtitleTimingOffsetSec);
+      const opLbl = document.getElementById('subBgOpacityLabel');
+      const botLbl = document.getElementById('subBottomOffsetLabel');
+      const timLbl = document.getElementById('subTimingOffsetLabel');
+      if (opLbl) opLbl.textContent = opacityPct + '%';
+      if (botLbl) botLbl.textContent = bottomPx + 'px';
+      if (timLbl) timLbl.textContent = formatSignedSec(subtitleTimingOffsetSec);
 
       if (rawTranslatedSubtitles.length > 0) {
         mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
-        document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+        const expBtn = document.getElementById('btnExportSrt');
+        if (expBtn) expBtn.disabled = mergedSubtitles.length === 0;
       }
       refreshSubtitleAtCurrentTime();
     }
@@ -1510,12 +1545,14 @@
     function setSelectValueOrCustom(selectId, customInputId, savedVal) {
       if (!savedVal) return;
       const sel = document.getElementById(selectId);
+      if (!sel) return;
       const exists = Array.from(sel.options).some(function(o) { return o.value === savedVal; });
       if (exists) {
         sel.value = savedVal;
       } else {
         sel.value = 'custom';
-        document.getElementById(customInputId).value = savedVal;
+        const cInp = document.getElementById(customInputId);
+        if (cInp) cInp.value = savedVal;
       }
     }
 
@@ -1773,6 +1810,7 @@
     /* ---------------- Sequential Queue Management, Active Highlight, Nav & Auto-Chain ---------------- */
     function renderLinkChips() {
       const box = document.getElementById('linkQueueChips');
+      if (!box) return;
       if (linkQueue.length === 0) {
         selectedQueueIndex = 0;
       } else if (selectedQueueIndex < 0 || selectedQueueIndex >= linkQueue.length) {
@@ -1787,42 +1825,35 @@
         if (isActive) clsList.push('active');
         const shortUrl = url.slice(0, 26) + (url.length > 26 ? '...' : '');
         const dotHtml = hasSaved ? '<span class="q-chip-dot" title="Translated"></span>' : '';
-        return '<div class="' + clsList.join(' ') + '" data-sel-idx="' + idx + '">' + dotHtml + '<span>#' + (idx + 1) + ' ' + escapeHtml(shortUrl) + '</span><button type="button" data-rm-idx="' + idx + '">&#10005;</button></div>';
+        return '<div class="' + clsList.join(' ') + '" onclick="activateQueueIndex(' + idx + ',{translateIfNew:false,autoPlay:true,fromAutoChain:false})">' +
+          dotHtml +
+          '<span>#' + (idx + 1) + ' ' + escapeHtml(shortUrl) + '</span>' +
+          '<button type="button" onclick="event.stopPropagation();removeQueueIndex(' + idx + ')">&#10005;</button>' +
+          '</div>';
       }).join('');
 
-      box.querySelectorAll('[data-sel-idx]').forEach(function(chip) {
-        chip.addEventListener('click', function(ev) {
-          if (ev.target && ev.target.hasAttribute('data-rm-idx')) return;
-          const idx = Number(chip.getAttribute('data-sel-idx'));
-          activateQueueIndex(idx, { translateIfNew: false, autoPlay: true, fromAutoChain: false });
-        });
-      });
-
-      box.querySelectorAll('[data-rm-idx]').forEach(function(btn) {
-        btn.addEventListener('click', function(ev) {
-          ev.stopPropagation();
-          const rmIdx = Number(btn.getAttribute('data-rm-idx'));
-          const removedUrl = linkQueue[rmIdx];
-          if (removedUrl) {
-            delete savedLinkTranslations[removedUrl];
-            if (sessionBlobByUrl[removedUrl]) {
-              try { URL.revokeObjectURL(sessionBlobByUrl[removedUrl]); } catch (e) {}
-              delete sessionBlobByUrl[removedUrl];
-            }
-          }
-          linkQueue.splice(rmIdx, 1);
-          if (selectedQueueIndex >= linkQueue.length) {
-            selectedQueueIndex = Math.max(0, linkQueue.length - 1);
-          }
-          renderLinkChips();
-          updateMediaBadgeText();
-          saveAllSettings(true);
-        });
-      });
-
-      document.getElementById('linkInputBox').placeholder = '#' + (linkQueue.length + 1) + ' Link (TikTok / FB / URL / Direct MP4)';
+      const inp = document.getElementById('linkInputBox');
+      if (inp) inp.placeholder = '#' + (linkQueue.length + 1) + ' Link (TikTok / FB / URL / Direct MP4)';
       updateQueueMeta();
       updatePlayerQueueNavState();
+    }
+
+    function removeQueueIndex(rmIdx) {
+      const removedUrl = linkQueue[rmIdx];
+      if (removedUrl) {
+        delete savedLinkTranslations[removedUrl];
+        if (sessionBlobByUrl[removedUrl]) {
+          try { URL.revokeObjectURL(sessionBlobByUrl[removedUrl]); } catch (e) {}
+          delete sessionBlobByUrl[removedUrl];
+        }
+      }
+      linkQueue.splice(rmIdx, 1);
+      if (selectedQueueIndex >= linkQueue.length) {
+        selectedQueueIndex = Math.max(0, linkQueue.length - 1);
+      }
+      renderLinkChips();
+      updateMediaBadgeText();
+      saveAllSettings(true);
     }
 
     async function activateQueueIndex(idx, opts) {
@@ -1981,6 +2012,7 @@
 
     function addLinkToQueue() {
       const inp = document.getElementById('linkInputBox');
+      if (!inp) return;
       const val = inp.value.trim();
       if (!val) {
         setReadyStatus('Enter a link first before tapping + Add Link.', 'err');
@@ -2019,7 +2051,8 @@
       savedLinkTranslations = {};
       linkQueue = [];
       selectedQueueIndex = 0;
-      document.getElementById('linkInputBox').value = '';
+      const inp = document.getElementById('linkInputBox');
+      if (inp) inp.value = '';
       renderLinkChips();
       updateMediaBadgeText();
       saveAllSettings(true);
@@ -2027,8 +2060,8 @@
     }
 
     async function importLinksFromTxt(e) {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = '';
+      const file = e && e.target && e.target.files && e.target.files[0];
+      if (e && e.target) e.target.value = '';
       if (!file) return;
       const txt = await file.text();
       const lines = txt.split(/\r?\n/).map(function(s) { return s.trim(); }).filter(function(s) { return /^https?:\/\//i.test(s); });
@@ -2064,8 +2097,10 @@
       mergedSubtitles = [];
       loadedSrtFileName = '';
       activeGlossaryMap = parseManualGlossary();
-      document.getElementById('btnExportSrt').disabled = true;
-      document.getElementById('videoSubOverlay').classList.remove('visible');
+      const expBtn = document.getElementById('btnExportSrt');
+      if (expBtn) expBtn.disabled = true;
+      const subOv = document.getElementById('videoSubOverlay');
+      if (subOv) subOv.classList.remove('visible');
     }
 
     function clearLocalMediaOnly() {
@@ -2088,9 +2123,11 @@
       lastPlaybackTime = 0;
 
       const player = document.getElementById('mainVideoPlayer');
-      player.pause();
-      player.removeAttribute('src');
-      player.load();
+      if (player) {
+        player.pause();
+        player.removeAttribute('src');
+        player.load();
+      }
       setPlayerHasMedia(false);
 
       updateMediaBadgeText();
@@ -2108,6 +2145,7 @@
     /* ---------------- Player Clean Rotate & True Screen-Fit Full View ---------------- */
     function applyRotateClasses() {
       const frame = document.getElementById('playerFrame');
+      if (!frame) return;
       const deg = ROTATE_CYCLE[rotateCycleIdx % ROTATE_CYCLE.length];
       frame.classList.remove('rot-90', 'rot-neg90');
       if (deg === 90) frame.classList.add('rot-90');
@@ -2124,6 +2162,7 @@
     function syncPlayerStageDimensions() {
       const frame = document.getElementById('playerFrame');
       const stage = document.getElementById('playerStage');
+      if (!frame || !stage) return;
       const deg = ROTATE_CYCLE[rotateCycleIdx % ROTATE_CYCLE.length];
       const isRotated = (deg === 90 || deg === -90);
       const isFs = Boolean(
@@ -2160,6 +2199,7 @@
 
     function toggleFullViewPlayer() {
       const frame = document.getElementById('playerFrame');
+      if (!frame) return;
       const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
       const isPseudoFs = frame.classList.contains('pseudo-fullscreen');
 
@@ -2201,23 +2241,24 @@
 
     function onFullscreenChange() {
       const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-      if (!isFs) {
-        document.getElementById('playerFrame').classList.remove('pseudo-fullscreen');
+      const frame = document.getElementById('playerFrame');
+      if (!isFs && frame) {
+        frame.classList.remove('pseudo-fullscreen');
       }
       applyRotateClasses();
     }
 
     /* ---------------- Local Video / Audio Selection & Resume Position ---------------- */
     async function onLocalVideoPicked(e) {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = '';
+      const file = e && e.target && e.target.files && e.target.files[0];
+      if (e && e.target) e.target.value = '';
       if (!file) return;
       await loadLocalMediaFile(file, 'video');
     }
 
     async function onLocalAudioPicked(e) {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = '';
+      const file = e && e.target && e.target.files && e.target.files[0];
+      if (e && e.target) e.target.value = '';
       if (!file) return;
       await loadLocalMediaFile(file, 'audio');
     }
@@ -2238,7 +2279,8 @@
         rawTranslatedSubtitles = preservedRawSubs;
         mergedSubtitles = preservedSubs;
         loadedSrtFileName = preservedSrtName;
-        document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+        const expBtn = document.getElementById('btnExportSrt');
+        if (expBtn) expBtn.disabled = mergedSubtitles.length === 0;
       }
 
       if (currentMediaUrl) {
@@ -2295,7 +2337,7 @@
       }
     }
 
-    /* ---------------- Load External .SRT File (Offline Playback Without AI) ---------------- */
+    /* ---------------- Load External .SRT File ---------------- */
     function parseSrtTimestampToSec(tsStr) {
       const m = String(tsStr || '').trim().match(/^(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})$/);
       if (!m) return null;
@@ -2344,8 +2386,8 @@
     }
 
     async function onLocalSrtPicked(e) {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = '';
+      const file = e && e.target && e.target.files && e.target.files[0];
+      if (e && e.target) e.target.value = '';
       if (!file) return;
 
       try {
@@ -2382,7 +2424,8 @@
         await runMediaPipeline(currentMediaFile, 'local', mediaKey, null, { autoPlay: true });
         return;
       }
-      const directVal = document.getElementById('linkInputBox').value.trim();
+      const inp = document.getElementById('linkInputBox');
+      const directVal = inp ? inp.value.trim() : '';
       const targetUrl = directVal || linkQueue[selectedQueueIndex] || linkQueue[0] || '';
       if (!targetUrl) {
         setReadyStatus('Select a Local Video/Audio file or enter a Link first.', 'err');
@@ -2541,7 +2584,7 @@
     function normalizeDedupKey(text) {
       return String(text || '')
         .toLowerCase()
-        .replace(/[\s\p{P}\p{S}]+/gu, '')
+        .replace(/[^a-z0-9\u1000-\u109F\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF\u0E00-\u0E7F]+/g, '')
         .trim();
     }
 
@@ -2964,7 +3007,7 @@
       return recovered;
     }
 
-    /* ---------------- Batch Translation (SRC+DST Continuity + Target Language Only) ---------------- */
+    /* ---------------- Batch Translation ---------------- */
     async function translateBatchGemini(batchIndex, segments, glossaryMap, prevContextPairs, geminiKeys, srcLangLabel, targetLang, modelName, token) {
       if (!segments || segments.length === 0) return [];
       const joined = segments.map(function(s, i) { return '[' + i + '] ' + s.origText; }).join('\n');
@@ -3025,7 +3068,7 @@
       return expandMergedTranslations(segments, parsed, targetLang);
     }
 
-    /* ---------------- Smart Consistency Check (Selective Polish for Suspect/Glossary Lines) ---------------- */
+    /* ---------------- Smart Consistency Check ---------------- */
     function collectSuspectSubtitleIndices(items, glossaryMap, targetLang) {
       const suspectIndices = [];
       const glossaryPairs = [];
@@ -3125,7 +3168,7 @@
       return out;
     }
 
-    /* ---------------- Subtitle Timing (No Early Pull + Offset Support + Anti-Overlap) ---------------- */
+    /* ---------------- Subtitle Timing ---------------- */
     function polishSubtitleTimings(list) {
       if (!Array.isArray(list) || list.length === 0) return [];
       const sorted = list
@@ -3180,7 +3223,7 @@
       return polishSubtitleTimings(shifted);
     }
 
-    /* ---------------- Translation Stage Over Cached/Fresh Transcript ---------------- */
+    /* ---------------- Translation Stage ---------------- */
     async function runTranslationStage(rawSegments, geminiKeys, srcLangLabel, targetLang, modelName, token) {
       activeGlossaryMap = parseManualGlossary();
       const batches = [];
@@ -3693,24 +3736,6 @@
       }
     }
 
-    const mainVideoEl = document.getElementById('mainVideoPlayer');
-    mainVideoEl.addEventListener('timeupdate', function() {
-      refreshSubtitleAtCurrentTime();
-      persistPlaybackPosition(false);
-    });
-    mainVideoEl.addEventListener('pause', function() {
-      persistPlaybackPosition(true);
-    });
-    mainVideoEl.addEventListener('seeked', function() {
-      refreshSubtitleAtCurrentTime();
-      persistPlaybackPosition(true);
-    });
-    mainVideoEl.addEventListener('play', refreshSubtitleAtCurrentTime);
-    mainVideoEl.addEventListener('ended', function() {
-      refreshSubtitleAtCurrentTime();
-      handleQueueVideoEnded();
-    });
-
     /* ---------------- Full Original Audio & Export .SRT ---------------- */
     function extFromMime(mime) {
       const m = (mime || '').toLowerCase();
@@ -3857,100 +3882,18 @@
       setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
     }
 
-    /* ---------------- Event Listeners ---------------- */
-    document.getElementById('menuOpenBtn').addEventListener('click', function() { toggleDrawer(true); });
-    document.getElementById('drawerCloseBtn').addEventListener('click', function() { toggleDrawer(false); });
-    document.getElementById('drawerBackdrop').addEventListener('click', function() { toggleDrawer(false); });
-    document.getElementById('headerProTrigger').addEventListener('click', function(ev) { ev.stopPropagation(); handleProSecretTap(); });
-    document.getElementById('drawerProTrigger').addEventListener('click', function(ev) { ev.stopPropagation(); handleProSecretTap(); });
-
-    document.querySelectorAll('#navDrawer .nav-item').forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        switchTab(btn.getAttribute('data-tab'), btn);
-      });
-    });
-
-    document.getElementById('sourceLangBtn').addEventListener('click', function(ev) {
-      ev.stopPropagation();
-      toggleLangPopover('source');
-    });
-    document.getElementById('targetLangBtn').addEventListener('click', function(ev) {
-      ev.stopPropagation();
-      toggleLangPopover('target');
-    });
-
+    /* ---------------- Global & Lifecycle Listeners ---------------- */
     document.addEventListener('click', function(ev) {
       if (!ev.target.closest('.lang-pop-wrap')) {
         closeAllLangPopovers();
       }
     });
 
-    document.getElementById('linkInputBox').addEventListener('keydown', function(ev) {
-      if (ev.key === 'Enter') {
-        ev.preventDefault();
-        addLinkToQueue();
-      }
-    });
-    document.getElementById('linkInputBox').addEventListener('input', function() {
-      saveAllSettings(true);
-    });
-    document.getElementById('btnAddLink').addEventListener('click', addLinkToQueue);
-    document.getElementById('btnImportTxt').addEventListener('click', function() { document.getElementById('txtLinksInput').click(); });
-    document.getElementById('txtLinksInput').addEventListener('change', importLinksFromTxt);
-    document.getElementById('btnClearLinks').addEventListener('click', clearLinksQueue);
-    document.getElementById('btnClearPlayer').addEventListener('click', clearPlayerAll);
-    document.getElementById('btnAiTranslate').addEventListener('click', handleMainAiTranslate);
-
-    document.getElementById('btnPrevQueueItem').addEventListener('click', function() { stepQueueSelection(-1); });
-    document.getElementById('btnNextQueueItem').addEventListener('click', function() { stepQueueSelection(1); });
-
-    document.getElementById('btnPickLocalVideo').addEventListener('click', function() { document.getElementById('localVideoInput').click(); });
-    document.getElementById('localVideoInput').addEventListener('change', onLocalVideoPicked);
-    document.getElementById('btnPickLocalAudio').addEventListener('click', function() { document.getElementById('localAudioInput').click(); });
-    document.getElementById('localAudioInput').addEventListener('change', onLocalAudioPicked);
-    document.getElementById('btnLoadSrtFile').addEventListener('click', function() { document.getElementById('localSrtInput').click(); });
-    document.getElementById('localSrtInput').addEventListener('change', onLocalSrtPicked);
-    document.getElementById('btnClearLocalMedia').addEventListener('click', clearLocalMediaOnly);
-
-    document.getElementById('btnSaveFullOrigAudio').addEventListener('click', saveFullOriginalAudioManual);
-    document.getElementById('btnCancelRun').addEventListener('click', cancelActivePipeline);
-    document.getElementById('btnRotatePlayer').addEventListener('click', toggleRotatePlayer);
-    document.getElementById('btnFullViewPlayer').addEventListener('click', toggleFullViewPlayer);
-    document.getElementById('btnExportSrt').addEventListener('click', exportSubtitlesSrt);
     document.addEventListener('fullscreenchange', onFullscreenChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenChange);
     window.addEventListener('resize', function() {
       syncPlayerStageDimensions();
       refreshSubtitleAtCurrentTime();
-    });
-
-    ['subFontSizeInput', 'subDisplayMode', 'myFontFamilySelect', 'subBgColorSelect'].forEach(function(id) {
-      document.getElementById(id).addEventListener('change', function() { applyPlayerPrefs(); saveAllSettings(false); });
-    });
-    document.getElementById('subFontColorSelect').addEventListener('change', function() { syncFontColorFromPreset(); applyPlayerPrefs(); saveAllSettings(false); });
-    document.getElementById('subFontColorPicker').addEventListener('input', function() { syncFontColorFromPicker(); applyPlayerPrefs(); });
-    document.getElementById('subFontColorPicker').addEventListener('change', function() { saveAllSettings(false); });
-    document.getElementById('subBgOpacityRange').addEventListener('input', applyPlayerPrefs);
-    document.getElementById('subBgOpacityRange').addEventListener('change', function() { saveAllSettings(false); });
-    document.getElementById('subBottomOffsetRange').addEventListener('input', applyPlayerPrefs);
-    document.getElementById('subBottomOffsetRange').addEventListener('change', function() { saveAllSettings(false); });
-    document.getElementById('subTimingOffsetRange').addEventListener('input', applyPlayerPrefs);
-    document.getElementById('subTimingOffsetRange').addEventListener('change', function() { saveAllSettings(false); });
-    document.getElementById('chkSkipSilence').addEventListener('change', function() { saveAllSettings(false); });
-
-    document.getElementById('chunkDurationSec').addEventListener('change', function() {
-      userManualChunkOverride = true;
-      saveAllSettings(true);
-    });
-    document.getElementById('groqModelSelect').addEventListener('change', syncCustomModelVisibility);
-    document.getElementById('geminiModelSelect').addEventListener('change', syncCustomModelVisibility);
-    document.getElementById('btnSaveAiSettings').addEventListener('click', function() { saveAllSettings(false); });
-    document.getElementById('btnTestApis').addEventListener('click', testAllConfiguredApis);
-    document.getElementById('btnClearLog').addEventListener('click', function() { document.getElementById('consoleLogBox').textContent = ''; });
-
-    document.getElementById('btnSaveExtractor').addEventListener('click', function() {
-      saveAllSettings(false);
-      hideWorkerUrlField();
     });
 
     window.addEventListener('beforeunload', function() {
