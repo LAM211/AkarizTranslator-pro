@@ -373,11 +373,11 @@
       background: rgba(16, 185, 129, 0.08);
     }
     .q-chip.active {
-      background: linear-gradient(135deg, rgba(20, 184, 166, 0.34), rgba(59, 130, 246, 0.32));
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.36), rgba(59, 130, 246, 0.34));
       border-color: #22d3ee;
       color: #ffffff;
       font-weight: 700;
-      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.45);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.5);
     }
     .q-chip-dot {
       width: 6px;
@@ -484,7 +484,7 @@
       top: 9px;
       left: 9px;
       right: 9px;
-      z-index: 30;
+      z-index: 45;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -499,7 +499,7 @@
       pointer-events: auto;
     }
     .overlay-chip-btn {
-      background: rgba(15, 20, 29, 0.88);
+      background: rgba(15, 20, 29, 0.9);
       color: #f1f5f9;
       border: 1px solid rgba(255, 255, 255, 0.24);
       border-radius: 7px;
@@ -521,7 +521,7 @@
       text-align: center;
     }
     .player-ep-badge {
-      background: rgba(15, 20, 29, 0.88);
+      background: rgba(15, 20, 29, 0.9);
       color: #67e8f9;
       border: 1px solid rgba(34, 211, 238, 0.35);
       border-radius: 7px;
@@ -534,6 +534,37 @@
     .player-ep-badge.visible {
       display: inline-block;
     }
+
+    /* Fullscreen Status Toast so Full View users see translation/auto-chain progress */
+    .player-hud-toast {
+      position: absolute;
+      top: 44px;
+      left: 10px;
+      right: 10px;
+      z-index: 44;
+      pointer-events: none;
+      display: none;
+      justify-content: center;
+    }
+    .player-card:fullscreen .player-hud-toast.visible,
+    .player-card:-webkit-full-screen .player-hud-toast.visible,
+    .player-card.pseudo-fullscreen .player-hud-toast.visible {
+      display: flex;
+    }
+    .player-hud-pill {
+      background: rgba(11, 15, 23, 0.88);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     video#mainVideoPlayer {
       width: 100%;
       height: 100%;
@@ -764,6 +795,10 @@
           </div>
         </div>
 
+        <div id="playerHudToast" class="player-hud-toast">
+          <div id="playerHudPill" class="player-hud-pill">Ready</div>
+        </div>
+
         <div id="playerEmptyHint" class="player-empty-hint">
           <div>Select <strong>Local Video</strong> + <strong>Load .SRT</strong> or paste a Link to play</div>
         </div>
@@ -925,7 +960,7 @@
             </div>
           </div>
           <div class="field-group">
-            <label for="chunkDurationSec">Audio Chunk Length (Seconds)</label>
+            <label for="chunkDurationSec">Audio Chunk Length (Seconds · Auto by Duration)</label>
             <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="120" />
           </div>
         </div>
@@ -1035,6 +1070,9 @@
     let selectedQueueIndex = 0;
     let savedLinkTranslations = {};
     let sessionBlobByUrl = {};
+    let userManualChunkOverride = false;
+    let autoChainEnabled = false;
+    let advancingQueueLock = false;
 
     let currentMediaFile = null;
     let currentMediaUrl = null;
@@ -1082,6 +1120,13 @@
       document.getElementById('statusText').textContent = text;
       const dot = document.getElementById('statusDot');
       dot.className = 'dot' + (st === 'busy' ? ' busy' : st === 'err' ? ' err' : '');
+
+      const hudToast = document.getElementById('playerHudToast');
+      const hudPill = document.getElementById('playerHudPill');
+      if (hudToast && hudPill) {
+        hudPill.textContent = text;
+        hudToast.classList.toggle('visible', st === 'busy' || st === 'err');
+      }
     }
 
     function setProgressPct(pct) {
@@ -1118,6 +1163,25 @@
       const s = Math.floor((msTotal % 60000) / 1000);
       const ms = msTotal % 1000;
       return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ',' + String(ms).padStart(3, '0');
+    }
+
+    function computeAutoChunkSeconds(durationSec) {
+      const mins = Math.max(0, (Number(durationSec) || 0) / 60);
+      if (mins <= 3) return 60;
+      if (mins <= 10) return 90;
+      if (mins <= 25) return 120;
+      return 180;
+    }
+
+    function applyAutoChunkByDuration(durationSec, reasonLabel) {
+      if (userManualChunkOverride) return;
+      if (!durationSec || durationSec <= 0) return;
+      const recommended = computeAutoChunkSeconds(durationSec);
+      const inp = document.getElementById('chunkDurationSec');
+      if (inp && Number(inp.value) !== recommended) {
+        inp.value = String(recommended);
+        logLine('Auto chunk length set to ' + recommended + 's (' + (reasonLabel || formatClock(durationSec)) + ').');
+      }
     }
 
     function buildMediaCacheKey(fileOrBlob, fallbackLabel) {
@@ -1169,8 +1233,8 @@
       if (selectedQueueIndex < 0 || selectedQueueIndex >= total) {
         selectedQueueIndex = 0;
       }
-      prevBtn.disabled = selectedQueueIndex <= 0;
-      nextBtn.disabled = selectedQueueIndex >= total - 1;
+      prevBtn.disabled = isRunning || selectedQueueIndex <= 0;
+      nextBtn.disabled = isRunning || selectedQueueIndex >= total - 1;
       epBadge.textContent = '#' + (selectedQueueIndex + 1) + '/' + total;
       epBadge.classList.add('visible');
     }
@@ -1363,14 +1427,17 @@
       document.getElementById('btnTestApis').disabled = isRunning;
       document.getElementById('btnCancelRun').disabled = !isRunning;
       document.getElementById('btnSaveFullOrigAudio').disabled = isRunning || !currentMediaFile;
+      updatePlayerQueueNavState();
     }
 
     function cancelActivePipeline() {
+      autoChainEnabled = false;
+      advancingQueueLock = false;
       cancelToken += 1;
       stopTimer();
       setBusyState(false);
       setReadyStatus('Cancelled by user.', 'err');
-      logLine('Pipeline cancelled.');
+      logLine('Pipeline & auto-chain cancelled.');
     }
 
     function triggerAutoPlayVideo(token) {
@@ -1472,6 +1539,9 @@
         if (d.targetLang && TARGET_LANG_OPTIONS.some(function(o) { return o.value === d.targetLang; })) {
           selectedTargetLang = d.targetLang;
         }
+        if (typeof d.userManualChunkOverride === 'boolean') {
+          userManualChunkOverride = d.userManualChunkOverride;
+        }
         if (d.chunkSec) document.getElementById('chunkDurationSec').value = d.chunkSec;
         setSelectValueOrCustom('groqModelSelect', 'groqCustomModelInput', d.groqModel);
         setSelectValueOrCustom('geminiModelSelect', 'geminiCustomModelInput', d.geminiModel);
@@ -1509,8 +1579,6 @@
         }
         if (typeof d.linkInputVal === 'string') {
           document.getElementById('linkInputBox').value = d.linkInputVal;
-        } else if (linkQueue[selectedQueueIndex]) {
-          document.getElementById('linkInputBox').value = linkQueue[selectedQueueIndex];
         }
         if (typeof d.lastMediaLabel === 'string') {
           lastMediaLabel = d.lastMediaLabel;
@@ -1554,6 +1622,7 @@
         geminiKey2: document.getElementById('geminiKey2').value.trim(),
         sourceLang: selectedSourceLang,
         targetLang: selectedTargetLang,
+        userManualChunkOverride: userManualChunkOverride,
         chunkSec: Number(document.getElementById('chunkDurationSec').value) || 120,
         groqModel: getActiveGroqModel(),
         geminiModel: getActiveGeminiModel(),
@@ -1579,7 +1648,9 @@
       };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      } catch (e) {}
+      } catch (e) {
+        logLine('Storage warning: ' + (e && e.message ? e.message : 'localStorage full'));
+      }
       if (!silent) {
         setReadyStatus('Settings saved.', 'ok');
         logLine('Saved settings (Groq: ' + payload.groqModel + ', Gemini: ' + payload.geminiModel + ').');
@@ -1699,7 +1770,7 @@
       return hits.length > 0 ? 'Mandatory Terms (use exact mapping): ' + hits.join(' | ') + '\n' : '';
     }
 
-    /* ---------------- Sequential Queue Management, Active Highlight & Instant Restore ---------------- */
+    /* ---------------- Sequential Queue Management, Active Highlight, Nav & Auto-Chain ---------------- */
     function renderLinkChips() {
       const box = document.getElementById('linkQueueChips');
       if (linkQueue.length === 0) {
@@ -1723,7 +1794,7 @@
         chip.addEventListener('click', function(ev) {
           if (ev.target && ev.target.hasAttribute('data-rm-idx')) return;
           const idx = Number(chip.getAttribute('data-sel-idx'));
-          selectQueueItemByIndex(idx, true);
+          activateQueueIndex(idx, { translateIfNew: false, autoPlay: true, fromAutoChain: false });
         });
       });
 
@@ -1743,11 +1814,6 @@
           if (selectedQueueIndex >= linkQueue.length) {
             selectedQueueIndex = Math.max(0, linkQueue.length - 1);
           }
-          if (linkQueue[selectedQueueIndex]) {
-            document.getElementById('linkInputBox').value = linkQueue[selectedQueueIndex];
-          } else {
-            document.getElementById('linkInputBox').value = '';
-          }
           renderLinkChips();
           updateMediaBadgeText();
           saveAllSettings(true);
@@ -1759,9 +1825,13 @@
       updatePlayerQueueNavState();
     }
 
-    async function selectQueueItemByIndex(idx, shouldAutoLoadSaved) {
+    async function activateQueueIndex(idx, opts) {
       if (isRunning) return;
       if (idx < 0 || idx >= linkQueue.length) return;
+
+      const translateIfNew = Boolean(opts && opts.translateIfNew);
+      const autoPlay = opts && typeof opts.autoPlay === 'boolean' ? opts.autoPlay : true;
+      const fromAutoChain = Boolean(opts && opts.fromAutoChain);
 
       const url = linkQueue[idx];
       if (!url) return;
@@ -1772,20 +1842,27 @@
         currentMediaKey = '';
       }
 
-      document.getElementById('linkInputBox').value = url;
       renderLinkChips();
       updateMediaBadgeText();
       saveAllSettings(true);
 
       const saved = savedLinkTranslations[url];
-      if (shouldAutoLoadSaved && saved && Array.isArray(saved.rawSubs) && saved.rawSubs.length > 0) {
-        await restoreSavedLinkPlayback(url, idx, saved);
+      if (saved && Array.isArray(saved.rawSubs) && saved.rawSubs.length > 0) {
+        await restoreSavedLinkPlayback(url, idx, saved, autoPlay);
+        return;
+      }
+
+      if (translateIfNew) {
+        if (fromAutoChain) {
+          autoChainEnabled = true;
+        }
+        await runOnlineLinkPipeline(url, { autoPlay: autoPlay });
       } else {
         setReadyStatus('Selected #' + (idx + 1) + '. Tap AI Translate to translate.', 'ok');
       }
     }
 
-    async function restoreSavedLinkPlayback(url, idx, savedEntry) {
+    async function restoreSavedLinkPlayback(url, idx, savedEntry, autoPlay) {
       cancelToken += 1;
       const token = cancelToken;
       stopTimer();
@@ -1812,8 +1889,10 @@
         player.src = cachedObjectUrl;
         setPlayerHasMedia(true);
         refreshSubtitleAtCurrentTime();
-        player.currentTime = 0;
-        player.play().catch(function() {});
+        if (autoPlay) {
+          player.currentTime = 0;
+          player.play().catch(function() {});
+        }
         setReadyStatus('Loaded saved #' + (idx + 1) + ' (' + mergedSubtitles.length + ' lines).', 'ok');
         logLine('Restored saved translation & video for #' + (idx + 1) + ' without re-translating.');
         return;
@@ -1857,8 +1936,10 @@
 
         setProgressPct(100);
         refreshSubtitleAtCurrentTime();
-        player.currentTime = 0;
-        player.play().catch(function() {});
+        if (autoPlay) {
+          player.currentTime = 0;
+          player.play().catch(function() {});
+        }
         setReadyStatus('Loaded saved #' + (idx + 1) + ' (' + mergedSubtitles.length + ' lines).', 'ok');
       } catch (err) {
         if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
@@ -1873,30 +1954,64 @@
       if (isRunning || linkQueue.length === 0) return;
       const nextIdx = selectedQueueIndex + delta;
       if (nextIdx < 0 || nextIdx >= linkQueue.length) return;
-      selectQueueItemByIndex(nextIdx, true);
+      activateQueueIndex(nextIdx, { translateIfNew: true, autoPlay: true, fromAutoChain: false });
+    }
+
+    async function handleQueueVideoEnded() {
+      if (isRunning || advancingQueueLock) return;
+      if (currentMediaFile) return;
+      if (linkQueue.length === 0) return;
+
+      const nextIdx = selectedQueueIndex + 1;
+      if (nextIdx >= linkQueue.length) {
+        autoChainEnabled = false;
+        setReadyStatus('Finished all ' + linkQueue.length + ' queued item(s).', 'ok');
+        logLine('Reached end of link queue (' + linkQueue.length + '/' + linkQueue.length + ').');
+        return;
+      }
+
+      advancingQueueLock = true;
+      try {
+        logLine('Finished #' + (selectedQueueIndex + 1) + ' -> advancing to #' + (nextIdx + 1) + '...');
+        await activateQueueIndex(nextIdx, { translateIfNew: true, autoPlay: true, fromAutoChain: true });
+      } finally {
+        advancingQueueLock = false;
+      }
     }
 
     function addLinkToQueue() {
       const inp = document.getElementById('linkInputBox');
       const val = inp.value.trim();
-      if (!val) return;
+      if (!val) {
+        setReadyStatus('Enter a link first before tapping + Add Link.', 'err');
+        inp.focus();
+        return;
+      }
       if (linkQueue.length >= MAX_QUEUE_LINKS) {
         setReadyStatus('Queue limit reached (' + MAX_QUEUE_LINKS + ').', 'err');
         return;
       }
+      const isDuplicate = linkQueue.includes(val);
       const wasEmpty = linkQueue.length === 0;
       linkQueue.push(val);
       if (wasEmpty) {
         selectedQueueIndex = 0;
       }
-      inp.value = linkQueue[selectedQueueIndex] || '';
+      inp.value = '';
       renderLinkChips();
       updateMediaBadgeText();
       saveAllSettings(true);
-      setReadyStatus('Added link #' + linkQueue.length + ' (Queue 1 -> ' + linkQueue.length + ').', 'ok');
+      if (isDuplicate) {
+        setReadyStatus('Added duplicate link #' + linkQueue.length + ' (Queue 1 -> ' + linkQueue.length + ').', 'ok');
+        logLine('Added duplicate URL at #' + linkQueue.length + '.');
+      } else {
+        setReadyStatus('Added link #' + linkQueue.length + ' (Queue 1 -> ' + linkQueue.length + ').', 'ok');
+      }
+      inp.focus();
     }
 
     function clearLinksQueue() {
+      autoChainEnabled = false;
       Object.keys(sessionBlobByUrl).forEach(function(k) {
         try { URL.revokeObjectURL(sessionBlobByUrl[k]); } catch (e) {}
       });
@@ -1928,9 +2043,6 @@
       if (wasEmpty && linkQueue.length > 0) {
         selectedQueueIndex = 0;
       }
-      if (linkQueue[selectedQueueIndex]) {
-        document.getElementById('linkInputBox').value = linkQueue[selectedQueueIndex];
-      }
       renderLinkChips();
       updateMediaBadgeText();
       saveAllSettings(true);
@@ -1957,6 +2069,7 @@
     }
 
     function clearLocalMediaOnly() {
+      autoChainEnabled = false;
       cancelToken += 1;
       stopTimer();
       cleanupChunksAndSubtitles();
@@ -2110,6 +2223,7 @@
     }
 
     async function loadLocalMediaFile(file, kind) {
+      autoChainEnabled = false;
       const preservedRawSubs = rawTranslatedSubtitles.slice();
       const preservedSubs = mergedSubtitles.slice();
       const preservedSrtName = loadedSrtFileName;
@@ -2159,6 +2273,7 @@
       });
 
       currentMediaDuration = dur;
+      applyAutoChunkByDuration(dur, file.name);
       updateQueueMeta();
 
       const resumeFileKey = 'file::' + file.name + '::' + file.size;
@@ -2262,8 +2377,9 @@
     async function handleMainAiTranslate() {
       if (isRunning) return;
       if (currentMediaFile) {
+        autoChainEnabled = false;
         const mediaKey = currentMediaKey || buildMediaCacheKey(currentMediaFile, 'local');
-        await runMediaPipeline(currentMediaFile, 'local', mediaKey);
+        await runMediaPipeline(currentMediaFile, 'local', mediaKey, null, { autoPlay: true });
         return;
       }
       const directVal = document.getElementById('linkInputBox').value.trim();
@@ -2272,13 +2388,16 @@
         setReadyStatus('Select a Local Video/Audio file or enter a Link first.', 'err');
         return;
       }
+      if (linkQueue.length > 0) {
+        autoChainEnabled = true;
+      }
       const foundIdx = linkQueue.indexOf(targetUrl);
       if (foundIdx !== -1 && foundIdx !== selectedQueueIndex) {
         selectedQueueIndex = foundIdx;
         renderLinkChips();
         updateMediaBadgeText();
       }
-      await runOnlineLinkPipeline(targetUrl);
+      await runOnlineLinkPipeline(targetUrl, { autoPlay: true });
     }
 
     /* ---------------- Fast Chunked Mono 16kHz WAV Extraction ---------------- */
@@ -2363,14 +2482,21 @@
       }
       if (token !== cancelToken) throw new Error('Cancelled');
 
+      if (!currentMediaDuration || currentMediaDuration <= 0) {
+        currentMediaDuration = decoded.duration || 0;
+        updateQueueMeta();
+      }
+      applyAutoChunkByDuration(decoded.duration, fileOrBlob.name);
+      const effectiveChunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || chunkSec || 120));
+
       const srcRate = decoded.sampleRate;
       const totalSamples = decoded.length;
       const numCh = decoded.numberOfChannels || 1;
-      const samplesPerChunk = Math.max(1, Math.round(chunkSec * srcRate));
+      const samplesPerChunk = Math.max(1, Math.round(effectiveChunkSec * srcRate));
       const totalChunks = Math.ceil(totalSamples / samplesPerChunk);
       const baseName = (fileOrBlob.name || 'stream_media').replace(/\.[^/.]+$/, '');
 
-      logLine('Decoded ' + formatClock(decoded.duration) + ' (' + srcRate + 'Hz) -> ' + totalChunks + ' chunks.');
+      logLine('Decoded ' + formatClock(decoded.duration) + ' (' + srcRate + 'Hz, chunk ' + effectiveChunkSec + 's) -> ' + totalChunks + ' chunks.');
 
       for (let c = 0; c < totalChunks; c++) {
         if (token !== cancelToken) throw new Error('Cancelled');
@@ -2632,7 +2758,7 @@
         return /[\uAC00-\uD7AF\u1100-\u11FF]/.test(t);
       }
       if (/thai/i.test(String(targetLang || ''))) {
-        return /[\u0E00-\u0E7F]/.test(t);
+        return /[\u0E00-\uE7F]/.test(t);
       }
       return /[A-Za-z]/.test(t);
     }
@@ -2838,20 +2964,24 @@
       return recovered;
     }
 
-    /* ---------------- Batch Translation (Target Language Only + Single-Line Recovery + Anti-Merge) ---------------- */
-    async function translateBatchGemini(batchIndex, segments, glossaryMap, prevContextTail, geminiKeys, srcLangLabel, targetLang, modelName, token) {
+    /* ---------------- Batch Translation (SRC+DST Continuity + Target Language Only) ---------------- */
+    async function translateBatchGemini(batchIndex, segments, glossaryMap, prevContextPairs, geminiKeys, srcLangLabel, targetLang, modelName, token) {
       if (!segments || segments.length === 0) return [];
       const joined = segments.map(function(s, i) { return '[' + i + '] ' + s.origText; }).join('\n');
       const termLine = buildGlossaryPromptSlice(glossaryMap, joined);
-      const ctxLine = prevContextTail ? 'Prev line context: ' + prevContextTail + '\n' : '';
+      const ctxLine = Array.isArray(prevContextPairs) && prevContextPairs.length > 0
+        ? 'Previous lines context (keep pronouns, character names & story tone consistent):\n' +
+          prevContextPairs.map(function(p) { return '- SRC: ' + p.src + ' => DST: ' + p.dst; }).join('\n') + '\n'
+        : '';
 
       const prompt =
-        'Translate EACH numbered line separately into natural, concise ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
+        'Translate EACH numbered line separately into natural, smooth, conversational ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
         'Strict Rules:\n' +
         '1. Keep every [index] on its own line—do NOT merge multiple lines into one [index] or skip adjacent lines unnecessarily.\n' +
-        '2. Output ONLY natural ' + targetLang + ' translation without leftover source words, random English fragments, or garbled syllables.\n' +
-        '3. Convert numbers naturally into ' + targetLang + ' (e.g. ၁၈ instead of 十八 or တစ်ဆ+八).\n' +
-        '4. If a line is pure non-speech noise, output [index] [SKIP].\n' +
+        '2. Maintain seamless story continuity with the previous context lines (names, pronouns, and tone).\n' +
+        '3. Output ONLY natural ' + targetLang + ' translation without leftover source words, random English fragments, or garbled syllables.\n' +
+        '4. Convert numbers naturally into ' + targetLang + ' (e.g. ၁၈ instead of 十八 or တစ်ဆ+八).\n' +
+        '5. If a line is pure non-speech noise, output [index] [SKIP].\n' +
         termLine + ctxLine + '\n' + joined;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, batchIndex, modelName, token, 2400);
@@ -3070,12 +3200,14 @@
         while (cursor < batches.length && token === cancelToken) {
           const idx = cursor++;
           const bItem = batches[idx];
-          const prevSlice = idx > 0 && Array.isArray(batchResults[idx - 1]) ? batchResults[idx - 1].slice(-2) : [];
-          const prevTail = prevSlice.map(function(x) { return x.myText; }).join(' / ').slice(0, 180);
+          const prevSlice = idx > 0 && Array.isArray(batchResults[idx - 1]) ? batchResults[idx - 1].slice(-3) : [];
+          const prevPairs = prevSlice.map(function(x) {
+            return { src: String(x.origText || '').slice(0, 80), dst: String(x.myText || '').slice(0, 100) };
+          }).filter(function(p) { return p.dst; });
 
           setReadyStatus('Translating batch ' + Math.min(batches.length, doneCount + 1) + '/' + batches.length + '...', 'busy');
           const translated = await translateBatchGemini(
-            bItem.batchIndex, bItem.segs, activeGlossaryMap, prevTail, geminiKeys, srcLangLabel, targetLang, modelName, token
+            bItem.batchIndex, bItem.segs, activeGlossaryMap, prevPairs, geminiKeys, srcLangLabel, targetLang, modelName, token
           );
           batchResults[idx] = translated;
           doneCount++;
@@ -3105,9 +3237,10 @@
       return polishSubtitleTimings(combined);
     }
 
-    /* ---------------- Full Pipeline Orchestrator (Cached Transcript + Parallel Batch + Smart Consistency) ---------------- */
-    async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUrl) {
+    /* ---------------- Full Pipeline Orchestrator ---------------- */
+    async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUrl, opts) {
       if (!fileOrBlob || isRunning) return;
+      const autoPlay = opts && typeof opts.autoPlay === 'boolean' ? opts.autoPlay : true;
 
       const keys = getApiKeys();
       const groqKeys = keys.groqKeys;
@@ -3156,8 +3289,8 @@
           setReadyStatus('Re-translating from cached transcript (' + targetLang + ')...', 'busy');
           setProgressPct(55);
         } else {
-          const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 120));
-          await extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token);
+          const baseChunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 120));
+          await extractChunkedMonoWavInMemory(fileOrBlob, baseChunkSec, token);
           if (token !== cancelToken) return;
 
           setReadyStatus('Transcribing ' + audioChunks.length + ' chunk(s) via Groq (' + srcLangLabel + ')...', 'busy');
@@ -3240,7 +3373,7 @@
         logLine('Completed in ' + elapsed + 's (' + mergedSubtitles.length + ' lines).');
         refreshSubtitleAtCurrentTime();
 
-        if (sourceKind === 'local' || sourceKind === 'online') {
+        if ((sourceKind === 'local' || sourceKind === 'online') && autoPlay) {
           triggerAutoPlayVideo(token);
         }
       } catch (err) {
@@ -3253,7 +3386,7 @@
       }
     }
 
-    /* ---------------- Online Link Pipeline (TikTok Extractor + Worker Fallback + Per-Link Saved Cache) ---------------- */
+    /* ---------------- Online Link Pipeline ---------------- */
     function isTikTokLink(url) {
       return /(?:^https?:\/\/)?(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\//i.test(String(url || '').trim());
     }
@@ -3356,7 +3489,8 @@
       }
     }
 
-    async function runOnlineLinkPipeline(url) {
+    async function runOnlineLinkPipeline(url, opts) {
+      const autoPlay = opts && typeof opts.autoPlay === 'boolean' ? opts.autoPlay : true;
       const linkCacheKey = 'link::' + url;
       const keys = getApiKeys();
       const qIdx = linkQueue.indexOf(url);
@@ -3421,7 +3555,7 @@
           const elapsed = ((performance.now() - startTimeMs) / 1000).toFixed(1);
           setReadyStatus('Completed (online) in ' + elapsed + 's · ' + mergedSubtitles.length + ' lines.', 'ok');
           refreshSubtitleAtCurrentTime();
-          triggerAutoPlayVideo(token);
+          if (autoPlay) triggerAutoPlayVideo(token);
         } catch (err) {
           stopTimer();
           if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
@@ -3464,9 +3598,9 @@
           if (keys.groqKeys.length > 0 && keys.geminiKeys.length > 0) {
             logLine('TikTok media ready (' + formatBytes(tiktokBlob.size) + '). Starting AI pipeline...');
             setBusyState(false);
-            await runMediaPipeline(tiktokBlob, 'online', linkCacheKey, url);
+            await runMediaPipeline(tiktokBlob, 'online', linkCacheKey, url, { autoPlay: autoPlay });
           } else {
-            player.play().catch(function() {});
+            if (autoPlay) player.play().catch(function() {});
             stopTimer();
             setReadyStatus('TikTok video loaded. Add Groq & Gemini keys to auto-translate.', 'ok');
           }
@@ -3497,6 +3631,7 @@
         }
         if (dur > 0) {
           currentMediaDuration = dur;
+          applyAutoChunkByDuration(dur, url);
           updateQueueMeta();
         }
 
@@ -3511,9 +3646,9 @@
           blob.name = 'online_video.mp4';
           logLine('Stream buffered (' + formatBytes(blob.size) + '). Starting AI pipeline...');
           setBusyState(false);
-          await runMediaPipeline(blob, 'online', linkCacheKey, url);
+          await runMediaPipeline(blob, 'online', linkCacheKey, url, { autoPlay: autoPlay });
         } else {
-          player.play().catch(function() {});
+          if (autoPlay) player.play().catch(function() {});
           stopTimer();
           setReadyStatus('Stream loaded. Add Groq & Gemini keys to auto-translate.', 'ok');
         }
@@ -3571,6 +3706,10 @@
       persistPlaybackPosition(true);
     });
     mainVideoEl.addEventListener('play', refreshSubtitleAtCurrentTime);
+    mainVideoEl.addEventListener('ended', function() {
+      refreshSubtitleAtCurrentTime();
+      handleQueueVideoEnded();
+    });
 
     /* ---------------- Full Original Audio & Export .SRT ---------------- */
     function extFromMime(mime) {
@@ -3746,14 +3885,13 @@
       }
     });
 
-    document.getElementById('linkInputBox').addEventListener('input', function() {
-      const val = document.getElementById('linkInputBox').value.trim();
-      const idx = linkQueue.indexOf(val);
-      if (idx !== -1 && idx !== selectedQueueIndex) {
-        selectedQueueIndex = idx;
-        renderLinkChips();
-        updateMediaBadgeText();
+    document.getElementById('linkInputBox').addEventListener('keydown', function(ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        addLinkToQueue();
       }
+    });
+    document.getElementById('linkInputBox').addEventListener('input', function() {
       saveAllSettings(true);
     });
     document.getElementById('btnAddLink').addEventListener('click', addLinkToQueue);
@@ -3800,6 +3938,10 @@
     document.getElementById('subTimingOffsetRange').addEventListener('change', function() { saveAllSettings(false); });
     document.getElementById('chkSkipSilence').addEventListener('change', function() { saveAllSettings(false); });
 
+    document.getElementById('chunkDurationSec').addEventListener('change', function() {
+      userManualChunkOverride = true;
+      saveAllSettings(true);
+    });
     document.getElementById('groqModelSelect').addEventListener('change', syncCustomModelVisibility);
     document.getElementById('geminiModelSelect').addEventListener('change', syncCustomModelVisibility);
     document.getElementById('btnSaveAiSettings').addEventListener('click', function() { saveAllSettings(false); });
