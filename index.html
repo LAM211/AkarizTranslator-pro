@@ -19,12 +19,13 @@
       --green: #10b981;
       --amber: #f59e0b;
       --red: #ef4444;
+      --my-font: 'Noto Sans Myanmar', 'Padauk', 'Myanmar3', system-ui, -apple-system, sans-serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
       background: var(--bg);
       color: var(--text);
-      font-family: system-ui, -apple-system, 'Noto Sans Myanmar', sans-serif;
+      font-family: var(--my-font);
       font-size: 13px;
       line-height: 1.45;
       padding-bottom: 36px;
@@ -489,8 +490,10 @@
       color: #ffffff;
       padding: 4px 10px;
       border-radius: 6px;
+      font-family: var(--my-font);
       font-size: 14px;
       font-weight: 700;
+      line-height: 1.45;
       max-width: 94%;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
     }
@@ -499,7 +502,9 @@
       color: #cbd5e1;
       padding: 2px 8px;
       border-radius: 5px;
+      font-family: var(--my-font);
       font-size: 11px;
+      line-height: 1.35;
       max-width: 92%;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
     }
@@ -726,10 +731,10 @@
           <div class="field-group">
             <label for="myFontFamilySelect">Myanmar Font</label>
             <select id="myFontFamilySelect" class="dark-select">
-              <option value="system-ui, -apple-system, 'Noto Sans Myanmar', sans-serif" selected>System Default</option>
-              <option value="'Noto Sans Myanmar', sans-serif">Noto Sans Myanmar</option>
+              <option value="'Noto Sans Myanmar', 'Padauk', 'Myanmar3', sans-serif" selected>Noto Sans Myanmar (Recommended)</option>
               <option value="'Padauk', 'Noto Sans Myanmar', sans-serif">Padauk</option>
               <option value="'Myanmar3', 'Noto Sans Myanmar', sans-serif">Myanmar3</option>
+              <option value="system-ui, -apple-system, 'Noto Sans Myanmar', sans-serif">System Default</option>
             </select>
           </div>
           <div class="field-group">
@@ -875,6 +880,7 @@
     const WORKER_AUTO_HIDE_MS = 20000;
     const ROTATE_CYCLE = [0, 90, -90];
     const TIKTOK_EXTRACTOR_URL = 'https://tiktok-extractor.onrender.com/extract';
+    const DEFAULT_MY_FONT = "'Noto Sans Myanmar', 'Padauk', 'Myanmar3', sans-serif";
 
     const SOURCE_LANG_OPTIONS = [
       { code: 'auto', label: 'Auto Detect', chip: 'Src: Auto Detect', whisperPrompt: '国漫仙侠修真对白，人物对话，招式，宗门。' },
@@ -901,6 +907,7 @@
       /ရှင်းလင်းစွာ\s*ပြောဆိုထားသော/i,
       /ရှင်းလင်းပြတ်သားတဲ့\s*အပြောအဆို/i,
       /ပြောဆိုဆွေးနွေးသည့်\s*စကားသံ/i,
+      /မိန်းကေမရှိဘူး/i,
       /read\s+a\s+little\s+bit/i,
       /read\s+(?:the\s+)?text\s+(?:in|from)\s+(?:the\s+)?book/i,
       /clear\s+spoken\s+words/i,
@@ -1220,7 +1227,7 @@
       const sz = Math.max(11, Math.min(28, Number(document.getElementById('subFontSizeInput').value) || 14));
       const mode = document.getElementById('subDisplayMode').value;
       const fontColor = document.getElementById('subFontColorPicker').value || '#ffffff';
-      const fontFamily = document.getElementById('myFontFamilySelect').value || "system-ui, -apple-system, 'Noto Sans Myanmar', sans-serif";
+      const fontFamily = document.getElementById('myFontFamilySelect').value || DEFAULT_MY_FONT;
       const bgRgb = document.getElementById('subBgColorSelect').value || '0, 0, 0';
       const opacityPct = Math.max(0, Math.min(100, Number(document.getElementById('subBgOpacityRange').value) ?? 85));
       const bottomPx = Math.max(10, Math.min(150, Number(document.getElementById('subBottomOffsetRange').value) ?? 58));
@@ -1228,6 +1235,7 @@
       const alpha = (opacityPct / 100).toFixed(2);
       const bgCss = 'rgba(' + bgRgb + ', ' + alpha + ')';
 
+      document.documentElement.style.setProperty('--my-font', fontFamily);
       const overlay = document.getElementById('videoSubOverlay');
       const myEl = document.getElementById('overlayLineMy');
       const origEl = document.getElementById('overlayLineOrig');
@@ -1289,7 +1297,12 @@
           document.getElementById('subFontColorPicker').value = d.subFontColor;
           syncFontColorFromPicker();
         }
-        if (d.myFontFamily) document.getElementById('myFontFamilySelect').value = d.myFontFamily;
+        if (d.myFontFamily) {
+          const mfSel = document.getElementById('myFontFamilySelect');
+          if (Array.from(mfSel.options).some(function(o) { return o.value === d.myFontFamily; })) {
+            mfSel.value = d.myFontFamily;
+          }
+        }
         if (d.subBgColor) document.getElementById('subBgColorSelect').value = d.subBgColor;
         if (typeof d.subBgOpacity === 'number') document.getElementById('subBgOpacityRange').value = d.subBgOpacity;
         if (typeof d.subBottomOffset === 'number') document.getElementById('subBottomOffsetRange').value = d.subBottomOffset;
@@ -1319,7 +1332,7 @@
         subFontSize: Number(document.getElementById('subFontSizeInput').value) || 14,
         subDisplayMode: document.getElementById('subDisplayMode').value,
         subFontColor: document.getElementById('subFontColorPicker').value || '#ffffff',
-        myFontFamily: document.getElementById('myFontFamilySelect').value,
+        myFontFamily: document.getElementById('myFontFamilySelect').value || DEFAULT_MY_FONT,
         subBgColor: document.getElementById('subBgColorSelect').value,
         subBgOpacity: Number(document.getElementById('subBgOpacityRange').value) ?? 85,
         subBottomOffset: Number(document.getElementById('subBottomOffsetRange').value) ?? 58,
@@ -1964,7 +1977,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.1, maxOutputTokens: outTokens }
+              generationConfig: { temperature: 0.08, maxOutputTokens: outTokens }
             })
           });
           if (!res.ok) {
@@ -2048,7 +2061,7 @@
       throw lastErr || new Error('Groq transcription failed');
     }
 
-    /* ---------------- Clean Target Line Enforcement & Anti-Source-Echo ---------------- */
+    /* ---------------- Clean Target Line Enforcement, Number Cleanup & Anti-Source-Echo ---------------- */
     function hasTargetScript(text, targetLang) {
       const t = String(text || '').trim();
       if (!t) return false;
@@ -2068,6 +2081,27 @@
         return /[\u0E00-\u0E7F]/.test(t);
       }
       return /[A-Za-z]/.test(t);
+    }
+
+    function normalizeBurmeseNumberAndMix(text) {
+      let s = String(text || '');
+      s = s.replace(/တစ်ဆ\s*\+\s*十八/g, '၁၈');
+      s = s.replace(/တစ်ဆ\s*\+\s*([一二三四五六七八九十百千万]+)/g, function(_, numPart) {
+        return '၁' + numPart;
+      });
+      const cnNumMap = {
+        '一': '၁', '二': '၂', '三': '၃', '四': '၄', '五': '၅',
+        '六': '၆', '七': '၇', '八': '၈', '九': '၉', '十': '၁၀'
+      };
+      s = s.replace(/(?:အသက်|အသက်အရွယ်)?\s*十八\s*(?:နှစ်)?/g, function(full) {
+        return full.replace('十八', '၁၈');
+      });
+      s = s.replace(/(?<![\u1000-\u109F\w])[一二三四五六七八九十](?![\u1000-\u109F\w])/g, function(ch) {
+        return cnNumMap[ch] || ch;
+      });
+      s = s.replace(/([\u1000-\u109F])[A-Za-z]+([\u1000-\u109F])/g, '$1$2');
+      s = s.replace(/(?<![A-Za-z0-9])([က-အ])[A-Za-z]{1,3}([\u1000-\u109F])/g, '$1$2');
+      return s.replace(/\s+/g, ' ').trim();
     }
 
     function sanitizeTranslatedLine(rawLine, origText, targetLang) {
@@ -2091,11 +2125,15 @@
       line = line.replace(/^\[\d+\]\s*/, '').trim();
       if (!line) return '';
 
+      const isBurmese = /burmese|myanmar/i.test(String(targetLang || ''));
+      if (isBurmese) {
+        line = normalizeBurmeseNumberAndMix(line);
+      }
+
       if (isKnownHallucinationText(line)) {
         return '';
       }
 
-      const isBurmese = /burmese|myanmar/i.test(String(targetLang || ''));
       const hasMyanmar = /[\u1000-\u109F]/.test(line);
       const hasCjk = /[\u4E00-\u9FFF\u3400-\u4DBF]/.test(line);
       const origHasCjk = /[\u4E00-\u9FFF\u3400-\u4DBF]/.test(String(origText || ''));
@@ -2116,6 +2154,61 @@
       return line;
     }
 
+    /* ---------------- Split Merged Long Translation Across Consecutive Segments ---------------- */
+    function expandMergedTranslations(segments, parsedMap, targetLang) {
+      const out = [];
+      let i = 0;
+      while (i < segments.length) {
+        const curSeg = segments[i];
+        const curVal = parsedMap.get(i);
+
+        if (curVal && curVal !== '__SKIP__' && curVal.length > MAX_SEGMENT_CHARS) {
+          let spanEndIdx = i;
+          while (
+            spanEndIdx + 1 < segments.length &&
+            (!parsedMap.has(spanEndIdx + 1) || parsedMap.get(spanEndIdx + 1) === '__SKIP__')
+          ) {
+            spanEndIdx++;
+          }
+          const spanCount = spanEndIdx - i + 1;
+          if (spanCount > 1) {
+            const parts = curVal
+              .split(/(?<=[။!?؟。！？])\s+|(?<=၊|,)\s+/)
+              .map(function(p) { return p.trim(); })
+              .filter(Boolean);
+
+            if (parts.length > 1) {
+              for (let k = 0; k < spanCount; k++) {
+                const targetSeg = segments[i + k];
+                const piece = parts[Math.min(parts.length - 1, k)];
+                if (piece && !isKnownHallucinationText(piece)) {
+                  out.push({
+                    start: targetSeg.start,
+                    end: targetSeg.end,
+                    origText: targetSeg.origText,
+                    myText: piece
+                  });
+                }
+              }
+              i = spanEndIdx + 1;
+              continue;
+            }
+          }
+        }
+
+        if (curVal && curVal !== '__SKIP__') {
+          out.push({
+            start: curSeg.start,
+            end: curSeg.end,
+            origText: curSeg.origText,
+            myText: curVal
+          });
+        }
+        i++;
+      }
+      return out;
+    }
+
     /* ---------------- Single-Line Retry for Missing/Non-Target Lines ---------------- */
     async function retryMissingLinesGemini(missingItems, glossaryMap, geminiKeys, keyOffset, srcLangLabel, targetLang, modelName, token) {
       if (!missingItems || missingItems.length === 0) return new Map();
@@ -2125,7 +2218,7 @@
 
       const prompt =
         'Translate these lines strictly into natural ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
-        'Output ONLY [index] followed by ' + targetLang + ' text. Do NOT copy source text. If untranslatable, output [index] [SKIP].\n' +
+        'Output ONLY [index] followed by ' + targetLang + ' text. Do NOT mix source characters or copy source text. If untranslatable, output [index] [SKIP].\n' +
         termLine + '\n' + joined;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, keyOffset + 1, modelName, token, 1200);
@@ -2149,7 +2242,7 @@
       return recovered;
     }
 
-    /* ---------------- Batch Translation (Target Language Only + Single-Line Recovery) ---------------- */
+    /* ---------------- Batch Translation (Target Language Only + Single-Line Recovery + Anti-Merge) ---------------- */
     async function translateBatchGemini(batchIndex, segments, glossaryMap, prevContextTail, geminiKeys, srcLangLabel, targetLang, modelName, token) {
       if (!segments || segments.length === 0) return [];
       const joined = segments.map(function(s, i) { return '[' + i + '] ' + s.origText; }).join('\n');
@@ -2157,12 +2250,12 @@
       const ctxLine = prevContextTail ? 'Prev line context: ' + prevContextTail + '\n' : '';
 
       const prompt =
-        'Translate every line into natural ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
+        'Translate EACH numbered line separately into natural ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
         'Strict Rules:\n' +
-        '1. Keep [index] exact and output ONLY natural ' + targetLang + ' translation for each line.\n' +
-        '2. NEVER output untranslated source words or copy the source sentence.\n' +
-        '3. If a line is meta/filler/untranslatable noise, output [index] [SKIP].\n' +
-        '4. No extra labels, no SRC/DST tags, no -> arrows.\n' +
+        '1. Keep every [index] on its own line—do NOT merge multiple lines into one [index] or skip adjacent lines unnecessarily.\n' +
+        '2. Output ONLY natural ' + targetLang + ' translation without leftover source words or mixed random letters.\n' +
+        '3. Convert numbers naturally into ' + targetLang + ' (e.g. ၁၈ instead of 十八 or တစ်ဆ+八).\n' +
+        '4. If a line is pure non-speech noise, output [index] [SKIP].\n' +
         termLine + ctxLine + '\n' + joined;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, batchIndex, modelName, token, 2400);
@@ -2203,19 +2296,7 @@
         }
       }
 
-      const finalResults = [];
-      for (let i = 0; i < segments.length; i++) {
-        const val = parsed.get(i);
-        if (val === '__SKIP__' || !val) continue;
-        finalResults.push({
-          start: segments[i].start,
-          end: segments[i].end,
-          origText: segments[i].origText,
-          myText: val
-        });
-      }
-
-      return finalResults;
+      return expandMergedTranslations(segments, parsed, targetLang);
     }
 
     /* ---------------- Smart Consistency Check (Selective Polish for Suspect/Glossary Lines) ---------------- */
@@ -2237,7 +2318,10 @@
         if (!hasTargetScript(myTxt, targetLang)) {
           needsCheck = true;
         }
-        if (!needsCheck && myTxt.length > 95) {
+        if (!needsCheck && /burmese|myanmar/i.test(String(targetLang || '')) && /[一二三四五六七八九十]|[A-Za-z]{2,}/.test(myTxt)) {
+          needsCheck = true;
+        }
+        if (!needsCheck && myTxt.length > 85) {
           needsCheck = true;
         }
         if (!needsCheck && glossaryPairs.length > 0) {
@@ -2272,8 +2356,8 @@
       const termLine = buildGlossaryPromptSlice(glossaryMap, payloadLines);
 
       const prompt =
-        'Review and polish ONLY these lines into natural ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
-        'Keep [index] exact and output ONLY polished ' + targetLang + ' text (no SRC/DST labels). Output [index] [SKIP] if unusable.\n' +
+        'Review and polish ONLY these lines into clean, natural ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
+        'Remove any stray source characters/numbers/noise and output ONLY polished ' + targetLang + ' text. Output [index] [SKIP] if unusable.\n' +
         termLine + '\n' + payloadLines;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, 0, modelName, token, 1800);
