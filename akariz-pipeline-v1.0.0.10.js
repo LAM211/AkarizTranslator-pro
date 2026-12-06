@@ -1,6 +1,8 @@
 /**
  * AkarizTranslator-pro v1.0.0.10 Core Pipeline Module
- * Keep as ./akariz-pipeline-v1.0.0.10.js alongside index.html
+ * - Groq STT: Key #1 (Primary) + Key #2 (Backup STT)
+ * - Gemini Fallback STT + Primary Translate + Backup Translate (No Groq in translation)
+ * - Full Gemini 3.5 / 3.8 / 4 / 3 / 2.5 & Groq Whisper model sets
  */
 
 export const PROVIDER_MODELS = {
@@ -10,32 +12,29 @@ export const PROVIDER_MODELS = {
       { id: "whisper-large-v3-turbo", name: "whisper-large-v3-turbo (Fast / Quota Friendly STT)" },
       { id: "whisper-large-v3", name: "whisper-large-v3 (High Accuracy STT)" }
     ],
-    llm: [
-      { id: "openai/gpt-oss-120b", name: "openai/gpt-oss-120b (Strong Translate)" },
-      { id: "openai/gpt-oss-20b", name: "openai/gpt-oss-20b (Fast Backup Translate)" },
-      { id: "qwen/qwen3.8-27b", name: "qwen/qwen3.8-27b (Chinese / Context Translate)" },
-      { id: "llama-3.3-70b-versatile", name: "llama-3.3-70b-versatile (General Translate)" },
-      { id: "llama-3.1-8b-instant", name: "llama-3.1-8b-instant (Ultra-Fast Translate)" }
-    ]
+    llm: []
   },
   gemini: {
     label: "Gemini",
     stt: [
       { id: "gemini-3.5-transcribe", name: "gemini-3.5-transcribe (Dedicated STT)" },
+      { id: "gemini-3.5-flash", name: "gemini-3.5-flash (Gemini 3.5 Standard / Audio)" },
+      { id: "gemini-3.5-flash-lite", name: "gemini-3.5-flash-lite (Gemini 3.5 Lite / Audio)" },
       { id: "gemini-3.8-flash", name: "gemini-3.8-flash (Multimodal Audio Fallback)" },
       { id: "gemini-3.6-flash", name: "gemini-3.6-flash (Multimodal Audio)" }
     ],
     llm: [
-      { id: "gemini-3.8-flash", name: "gemini-3.8-flash (Gemini 3.8)" },
-      { id: "gemini-3.5-flash-lite", name: "gemini-3.5-flash-lite (Gemini 3.5)" },
-      { id: "gemini-3.1-flash-lite", name: "gemini-3.1-flash-lite (Gemini 3.1)" },
+      { id: "gemini-3.5-flash", name: "gemini-3.5-flash (Gemini 3.5 Standard)" },
+      { id: "gemini-3.5-flash-lite", name: "gemini-3.5-flash-lite (Gemini 3.5 Lite / Fast Batch)" },
+      { id: "gemini-3.8-flash", name: "gemini-3.8-flash (Gemini 3.8 / Complex Context)" },
+      { id: "gemini-3.1-flash-lite", name: "gemini-3.1-flash-lite (Gemini 3.1 / High Throughput)" },
       { id: "gemini-3.6-flash", name: "gemini-3.6-flash (Gemini 3.6)" },
-      { id: "gemini-4-hydrogen", name: "gemini-4-hydrogen (Gemini 4)" },
-      { id: "gemini-4-argon", name: "gemini-4-argon (High Reasoning)" },
-      { id: "gemini-4-carbon", name: "gemini-4-carbon (Max Reasoning)" },
-      { id: "gemini-3-flash-preview", name: "gemini-3-flash-preview (Gemini 3)" },
-      { id: "gemini-2.5-flash-lite", name: "gemini-2.5-flash-lite (Gemini 2.5)" },
-      { id: "gemini-2.5-flash", name: "gemini-2.5-flash (Gemini 2.5)" }
+      { id: "gemini-4-hydrogen", name: "gemini-4-hydrogen (Gemini 4 Fast / Multimodal)" },
+      { id: "gemini-4-argon", name: "gemini-4-argon (Gemini 4 High Reasoning)" },
+      { id: "gemini-4-carbon", name: "gemini-4-carbon (Gemini 4 Max Reasoning)" },
+      { id: "gemini-3-flash-preview", name: "gemini-3-flash-preview (Gemini 3 Preview)" },
+      { id: "gemini-2.5-flash-lite", name: "gemini-2.5-flash-lite (Gemini 2.5 Lite)" },
+      { id: "gemini-2.5-flash", name: "gemini-2.5-flash (Gemini 2.5 Standard)" }
     ]
   },
   openai: {
@@ -54,38 +53,46 @@ export const DEFAULT_FOUR_SLOTS = [
   {
     slot: 1,
     role: "primary_stt",
-    label: "Slot #1 (Primary STT)",
+    label: "Slot #1 (Primary STT · Groq #1 + Backup #2)",
     provider: "groq",
-    model: "whisper-large-v3-turbo",
-    apiKey: ""
+    model: "whisper-large-v3",
+    apiKey: "",
+    backupApiKey: ""
   },
   {
     slot: 2,
     role: "fallback_stt",
-    label: "Slot #2 (Fallback / Backup STT)",
+    label: "Slot #2 (Fallback STT · Gemini)",
     provider: "gemini",
     model: "gemini-3.5-transcribe",
-    apiKey: ""
+    apiKey: "",
+    backupApiKey: ""
   },
   {
     slot: 3,
     role: "primary_translate",
-    label: "Slot #3 (Primary Translate)",
+    label: "Slot #3 (Primary Translate · Gemini)",
     provider: "gemini",
-    model: "gemini-3.8-flash",
-    apiKey: ""
+    model: "gemini-3.5-flash",
+    apiKey: "",
+    backupApiKey: ""
   },
   {
     slot: 4,
     role: "backup_translate",
-    label: "Slot #4 (Backup Translate)",
-    provider: "groq",
-    model: "openai/gpt-oss-120b",
-    apiKey: ""
+    label: "Slot #4 (Backup Translate · Gemini)",
+    provider: "gemini",
+    model: "gemini-3.5-flash-lite",
+    apiKey: "",
+    backupApiKey: ""
   }
 ];
 
 export function getModelsForProvider(provider, role = "all") {
+  // Strictly forbid Groq from translation slots
+  if (role === "translate" && provider === "groq") {
+    return PROVIDER_MODELS.gemini.llm;
+  }
   const p = PROVIDER_MODELS[provider];
   if (!p) return [];
   if (role === "stt") return p.stt;
@@ -95,10 +102,6 @@ export function getModelsForProvider(provider, role = "all") {
   return Array.from(map.values());
 }
 
-/**
- * Fixes stray Latin/non-Burmese characters inside Burmese words (e.g. "ဘاကြောင့်" -> "ဘာကြောင့်")
- * and cleans duplicate virama/asat or broken spacing.
- */
 export function cleanBurmeseText(text) {
   if (!text || typeof text !== "string") return "";
   const MY = "\\u1000-\\u109F\\uAA60-\\uAA7F\\uA9E0-\\uA9FF";
@@ -114,9 +117,6 @@ export function cleanBurmeseText(text) {
     .trim();
 }
 
-/**
- * Prevents tiny trailing tails (< minTailSec) from getting cut off or skipped at the end.
- */
 export function planAudioChunks(totalDurationSec, requestedChunkSec = 120, minTailSec = 4) {
   const chunkLen = Math.max(20, Number(requestedChunkSec) || 120);
   if (!totalDurationSec || totalDurationSec <= chunkLen) {
@@ -145,13 +145,12 @@ export function buildWhisperDialoguePrompt(basePrompt = "", extraPrompt = "", gl
     .filter(Boolean)
     .slice(0, 20)
     .join(", ");
-  const parts = [
+  return [
     "Continuous spoken dialogue from the very beginning (0s) to the very end, do not skip opening or closing speech.",
     basePrompt || "",
     terms ? `Names/Terms: ${terms}` : "",
     extraPrompt || ""
-  ].filter(Boolean);
-  return parts.join(" ").trim();
+  ].filter(Boolean).join(" ").trim();
 }
 
 async function blobToBase64(blob) {
@@ -204,11 +203,7 @@ export async function transcribeWithGeminiAudio({
     .join("\n")
     .trim();
 
-  const lines = rawText
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-
+  const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   if (lines.length === 0) return [];
   const span = Math.max(1, dur || lines.length * 2.5);
   const stepSec = span / lines.length;
@@ -226,9 +221,7 @@ export function shouldFallbackStt(segments, chunkStartSec, chunkEndSec, mode = "
   if (!Array.isArray(segments) || segments.length === 0) return dur >= 8;
   const firstStart = Number(segments[0].start) || chunkStartSec;
   const lastEnd = Number(segments[segments.length - 1].end) || chunkStartSec;
-  // Missed opening speech (e.g. 0-30s skip)
   if (dur >= 15 && firstStart - chunkStartSec > 12) return true;
-  // Truncated tail near end of chunk
   if (dur >= 15 && chunkEndSec - lastEnd > 5) return true;
   return false;
 }
