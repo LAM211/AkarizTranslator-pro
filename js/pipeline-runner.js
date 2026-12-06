@@ -4,27 +4,36 @@ import {
   findSuspectLines,
   applyTargetedPolishResults
 } from "./subtitle-polish.js";
+import { transcribeChunkWithGroq, translateWithGemini } from "./ai-providers.js";
 
-export async function runAkarizPipeline(config, hooks, onLog = () => {}) {
+export async function runAkarizPipeline(config, hooks = {}, onLog = () => {}) {
   const {
     sourceType = "online",
     durationSec = 0,
     groqKeys = [],
     geminiKeys = [],
+    groqModel = "whisper-large-v3-turbo",
+    geminiModel = "gemini-2.5-flash",
     timingOffsetSec = 0,
     glossary = [],
     keepRawFallbackOnMissing = true
   } = config || {};
 
-  if (!hooks || typeof hooks.extractAudioChunks !== "function") {
-    throw new Error("Missing required hook: extractAudioChunks");
+  if (typeof hooks.extractAudioChunks !== "function") {
+    throw new Error("Missing required hook: extractAudioChunks({ sourceType, durationSec, useSinglePass, chunkDurationSec })");
   }
-  if (!hooks || typeof hooks.callGroqSttApi !== "function") {
-    throw new Error("Missing required hook: callGroqSttApi");
-  }
-  if (!hooks || typeof hooks.callGeminiTranslateApi !== "function") {
-    throw new Error("Missing required hook: callGeminiTranslateApi");
-  }
+
+  const callGroqSttApi =
+    typeof hooks.callGroqSttApi === "function"
+      ? hooks.callGroqSttApi
+      : ({ apiKey, chunk, prompt }) =>
+          transcribeChunkWithGroq({ apiKey, chunk, model: groqModel, prompt });
+
+  const callGeminiTranslateApi =
+    typeof hooks.callGeminiTranslateApi === "function"
+      ? hooks.callGeminiTranslateApi
+      : ({ apiKey, mode, items, glossary: g }) =>
+          translateWithGemini({ apiKey, mode, model: geminiModel, items, glossary: g });
 
   const plan = resolvePipelinePlan({
     sourceType,
@@ -50,15 +59,10 @@ export async function runAkarizPipeline(config, hooks, onLog = () => {}) {
   }
   onLog(`[STT] Prepared ${chunks.length} audio unit(s).`);
 
-  const rawSegments = await runSttStage(chunks, plan, hooks.callGroqSttApi, onLog);
+  const rawSegments = await runSttStage(chunks, plan, callGroqSttApi, onLog);
   onLog(`[STT] Collected ${rawSegments.length} raw segment(s).`);
 
-  const translatedLines = await runTranslateStage(
-    rawSegments,
-    plan,
-    hooks.callGeminiTranslateApi,
-    onLog
-  );
+  const translatedLines = await runTranslateStage(rawSegments, plan, callGeminiTranslateApi, onLog);
 
   const suspects = findSuspectLines(translatedLines, plan.glossary);
   let finalLines = translatedLines;
@@ -67,12 +71,7 @@ export async function runAkarizPipeline(config, hooks, onLog = () => {}) {
     onLog(
       `[Final Polish] Detected ${suspects.length} suspect line(s); running targeted polish...`
     );
-    const polishedMap = await runTargetedPolishPass(
-      suspects,
-      plan,
-      hooks.callGeminiTranslateApi,
-      onLog
-    );
+    const polishedMap = await runTargetedPolishPass(suspects, plan, callGeminiTranslateApi, onLog);
     finalLines = applyTargetedPolishResults(translatedLines, polishedMap, {
       keepRawFallback: keepRawFallbackOnMissing
     });
@@ -130,7 +129,7 @@ async function runSttStage(chunks, plan, callGroqSttApi, onLog) {
         continue;
       }
 
-      const chunkOffset = Number(chunk.startSec) || 0;
+      const chunkOffset = Number(chunk?.startSec) || 0;
       const rawSegs = Array.isArray(sttResult.segments) ? sttResult.segments : [];
 
       resultsByChunk[idx] = rawSegs
@@ -241,7 +240,9 @@ async function runTargetedPolishPass(suspects, plan, callGeminiTranslateApi, onL
         }
 
         if (entry.isFallback) {
-          onLog(`[Polish Fallback] Slice #${Math.floor(i / sliceSize) + 1} used Gemini Key #${entry.keySlot}.`);
+          onLog(
+            `[Polish Fallback] Slice #${Math.floor(i / sliceSize) + 1} used Gemini Key #${entry.keySlot}.`
+          );
         }
         break;
       } catch (err) {
