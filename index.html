@@ -448,7 +448,6 @@
       transition: transform 0.2s ease;
     }
 
-    /* Fullscreen Mode: 100% screen fit in both 0deg and rotated 90/-90deg */
     .player-card:fullscreen,
     .player-card:-webkit-full-screen,
     .player-card.pseudo-fullscreen {
@@ -581,7 +580,7 @@
       -webkit-appearance: none;
     }
 
-    /* Subtitle Overlay inside Player - Always above video & native controls */
+    /* Subtitle Overlay inside Player */
     .sub-overlay {
       position: absolute;
       left: 10px;
@@ -733,7 +732,7 @@
 
         <div class="btn-row">
           <button type="button" id="btnAddLink" class="pill-btn" onclick="addLinkToQueue()">+ Add Link</button>
-          <button type="button" id="btnImportTxt" class="pill-btn" onclick="document.getElementById('txtLinksInput').click()">+ TXT</button>
+          <button type="button" id="btnImportTxt" class="pill-btn" onclick="triggerFilePick('txtLinksInput')">+ TXT</button>
           <input id="txtLinksInput" class="hidden-input" type="file" accept=".txt,text/plain" onchange="importLinksFromTxt(event)" />
           <button type="button" id="btnClearLinks" class="pill-btn" onclick="clearLinksQueue()">Clear Links</button>
           <button type="button" id="btnClearPlayer" class="pill-btn" onclick="clearPlayerAll()">Clear Player</button>
@@ -748,13 +747,13 @@
 
         <div class="media-action-row">
           <div class="btn-row">
-            <button type="button" id="btnPickLocalVideo" class="pill-btn btn-local-active" onclick="document.getElementById('localVideoInput').click()">Local Video</button>
+            <button type="button" id="btnPickLocalVideo" class="pill-btn btn-local-active" onclick="triggerFilePick('localVideoInput')">Local Video</button>
             <input id="localVideoInput" class="hidden-input" type="file" accept="video/*" onchange="onLocalVideoPicked(event)" />
 
-            <button type="button" id="btnPickLocalAudio" class="pill-btn" onclick="document.getElementById('localAudioInput').click()">Audio File</button>
+            <button type="button" id="btnPickLocalAudio" class="pill-btn" onclick="triggerFilePick('localAudioInput')">Audio File</button>
             <input id="localAudioInput" class="hidden-input" type="file" accept="audio/*" onchange="onLocalAudioPicked(event)" />
 
-            <button type="button" id="btnLoadSrtFile" class="pill-btn btn-srt-load" onclick="document.getElementById('localSrtInput').click()">Load .SRT</button>
+            <button type="button" id="btnLoadSrtFile" class="pill-btn btn-srt-load" onclick="triggerFilePick('localSrtInput')">Load .SRT</button>
             <input id="localSrtInput" class="hidden-input" type="file" accept=".srt,text/plain" onchange="onLocalSrtPicked(event)" />
 
             <button type="button" id="btnClearLocalMedia" class="pill-btn btn-danger" title="Clear Media" onclick="clearLocalMediaOnly()">&#128465;</button>
@@ -976,7 +975,7 @@
       <div class="card">
         <div class="log-header">
           <strong class="card-title">Pipeline Console Log</strong>
-          <button type="button" id="btnClearLog" class="pill-btn btn-log-clear" onclick="document.getElementById('consoleLogBox').textContent=''">Clear</button>
+          <button type="button" id="btnClearLog" class="pill-btn btn-log-clear" onclick="clearConsoleLog()">Clear</button>
         </div>
         <div id="consoleLogBox" class="log-area"></div>
       </div>
@@ -1101,6 +1100,35 @@
     let proTapTimestamps = [];
     let workerHideTimer = null;
 
+    function byId(id) {
+      return document.getElementById(id);
+    }
+
+    function setElValue(id, val) {
+      const el = byId(id);
+      if (el && val !== undefined && val !== null) el.value = val;
+    }
+
+    function setElChecked(id, checked) {
+      const el = byId(id);
+      if (el) el.checked = Boolean(checked);
+    }
+
+    function getElValue(id, fallback) {
+      const el = byId(id);
+      return el && typeof el.value === 'string' ? el.value : (fallback || '');
+    }
+
+    function triggerFilePick(inputId) {
+      const inp = byId(inputId);
+      if (inp) inp.click();
+    }
+
+    function clearConsoleLog() {
+      const box = byId('consoleLogBox');
+      if (box) box.textContent = '';
+    }
+
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, function(m) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
@@ -1108,7 +1136,7 @@
     }
 
     function logLine(msg) {
-      const box = document.getElementById('consoleLogBox');
+      const box = byId('consoleLogBox');
       if (!box) return;
       const t = new Date().toLocaleTimeString();
       box.textContent += '[' + t + '] ' + msg + '\n';
@@ -1117,13 +1145,13 @@
 
     function setReadyStatus(text, state) {
       const st = state || 'ok';
-      const stEl = document.getElementById('statusText');
+      const stEl = byId('statusText');
       if (stEl) stEl.textContent = text;
-      const dot = document.getElementById('statusDot');
+      const dot = byId('statusDot');
       if (dot) dot.className = 'dot' + (st === 'busy' ? ' busy' : st === 'err' ? ' err' : '');
 
-      const hudToast = document.getElementById('playerHudToast');
-      const hudPill = document.getElementById('playerHudPill');
+      const hudToast = byId('playerHudToast');
+      const hudPill = byId('playerHudPill');
       if (hudToast && hudPill) {
         hudPill.textContent = text;
         hudToast.classList.toggle('visible', st === 'busy' || st === 'err');
@@ -1132,7 +1160,7 @@
 
     function setProgressPct(pct) {
       const val = Math.max(0, Math.min(100, pct));
-      const bar = document.getElementById('pipelineProgFill');
+      const bar = byId('pipelineProgFill');
       if (bar) bar.style.width = val.toFixed(1) + '%';
     }
 
@@ -1179,7 +1207,7 @@
       if (userManualChunkOverride) return;
       if (!durationSec || durationSec <= 0) return;
       const recommended = computeAutoChunkSeconds(durationSec);
-      const inp = document.getElementById('chunkDurationSec');
+      const inp = byId('chunkDurationSec');
       if (inp && Number(inp.value) !== recommended) {
         inp.value = String(recommended);
         logLine('Auto chunk length set to ' + recommended + 's (' + (reasonLabel || formatClock(durationSec)) + ').');
@@ -1211,19 +1239,19 @@
       if (loadedSrtFileName) {
         parts.push('SRT: ' + loadedSrtFileName);
       }
-      const badge = document.getElementById('localMediaBadge');
+      const badge = byId('localMediaBadge');
       if (badge) badge.textContent = parts.join(' · ');
     }
 
     function setPlayerHasMedia(hasMedia) {
-      const frame = document.getElementById('playerFrame');
+      const frame = byId('playerFrame');
       if (frame) frame.classList.toggle('has-media', Boolean(hasMedia));
     }
 
     function updatePlayerQueueNavState() {
-      const prevBtn = document.getElementById('btnPrevQueueItem');
-      const nextBtn = document.getElementById('btnNextQueueItem');
-      const epBadge = document.getElementById('playerQueueBadge');
+      const prevBtn = byId('btnPrevQueueItem');
+      const nextBtn = byId('btnNextQueueItem');
+      const epBadge = byId('playerQueueBadge');
       const total = linkQueue.length;
 
       if (!prevBtn || !nextBtn || !epBadge) return;
@@ -1245,8 +1273,8 @@
 
     /* ---------------- Inline Scroll-With-Page Language Popovers ---------------- */
     function renderLangPopovers() {
-      const srcMenu = document.getElementById('sourceLangMenu');
-      const tgtMenu = document.getElementById('targetLangMenu');
+      const srcMenu = byId('sourceLangMenu');
+      const tgtMenu = byId('targetLangMenu');
       if (!srcMenu || !tgtMenu) return;
 
       srcMenu.innerHTML = SOURCE_LANG_OPTIONS.map(function(opt) {
@@ -1262,8 +1290,8 @@
 
       const srcObj = SOURCE_LANG_OPTIONS.find(function(o) { return o.code === selectedSourceLang; }) || SOURCE_LANG_OPTIONS[0];
       const tgtObj = TARGET_LANG_OPTIONS.find(function(o) { return o.value === selectedTargetLang; }) || TARGET_LANG_OPTIONS[0];
-      const srcBtn = document.getElementById('sourceLangBtn');
-      const tgtBtn = document.getElementById('targetLangBtn');
+      const srcBtn = byId('sourceLangBtn');
+      const tgtBtn = byId('targetLangBtn');
       if (srcBtn) srcBtn.textContent = srcObj.chip;
       if (tgtBtn) tgtBtn.textContent = tgtObj.label;
     }
@@ -1287,8 +1315,8 @@
 
     function closeAllLangPopovers() {
       openLangKind = null;
-      const sMenu = document.getElementById('sourceLangMenu');
-      const tMenu = document.getElementById('targetLangMenu');
+      const sMenu = byId('sourceLangMenu');
+      const tMenu = byId('targetLangMenu');
       if (sMenu) sMenu.classList.remove('open');
       if (tMenu) tMenu.classList.remove('open');
     }
@@ -1299,7 +1327,7 @@
         return;
       }
       closeAllLangPopovers();
-      const menu = document.getElementById(kind === 'source' ? 'sourceLangMenu' : 'targetLangMenu');
+      const menu = byId(kind === 'source' ? 'sourceLangMenu' : 'targetLangMenu');
       if (!menu) return;
       menu.classList.add('open');
       openLangKind = kind;
@@ -1308,8 +1336,8 @@
     /* ---------------- Navigation & Drawer ---------------- */
     function toggleDrawer(open) {
       closeAllLangPopovers();
-      const drawer = document.getElementById('navDrawer');
-      const backdrop = document.getElementById('drawerBackdrop');
+      const drawer = byId('navDrawer');
+      const backdrop = byId('drawerBackdrop');
       if (drawer) drawer.classList.toggle('open', Boolean(open));
       if (backdrop) backdrop.classList.toggle('open', Boolean(open));
     }
@@ -1323,7 +1351,7 @@
       document.querySelectorAll('.tab-view').forEach(function(el) { el.classList.remove('active'); });
       document.querySelectorAll('.nav-item').forEach(function(el) { el.classList.remove('active'); });
 
-      const target = document.getElementById('tab-' + chosenTab);
+      const target = byId('tab-' + chosenTab);
       if (target) target.classList.add('active');
 
       const activeBtn = btnEl || document.querySelector('#navDrawer .nav-item[data-tab="' + chosenTab + '"]');
@@ -1344,12 +1372,12 @@
         clearTimeout(workerHideTimer);
         workerHideTimer = null;
       }
-      const grp = document.getElementById('workerSecretGroup');
+      const grp = byId('workerSecretGroup');
       if (grp) grp.classList.remove('revealed');
     }
 
     function revealWorkerUrlField() {
-      const grp = document.getElementById('workerSecretGroup');
+      const grp = byId('workerSecretGroup');
       if (!grp) return;
       grp.classList.add('revealed');
       if (workerHideTimer) clearTimeout(workerHideTimer);
@@ -1378,29 +1406,29 @@
     }
 
     function syncCustomModelVisibility() {
-      const gSel = document.getElementById('groqModelSelect');
-      const mSel = document.getElementById('geminiModelSelect');
-      const gWrap = document.getElementById('groqCustomModelWrap');
-      const mWrap = document.getElementById('geminiCustomModelWrap');
+      const gSel = byId('groqModelSelect');
+      const mSel = byId('geminiModelSelect');
+      const gWrap = byId('groqCustomModelWrap');
+      const mWrap = byId('geminiCustomModelWrap');
       if (gSel && gWrap) gWrap.classList.toggle('visible', gSel.value === 'custom');
       if (mSel && mWrap) mWrap.classList.toggle('visible', mSel.value === 'custom');
     }
 
     function getActiveGroqModel() {
-      const sel = document.getElementById('groqModelSelect');
+      const sel = byId('groqModelSelect');
       if (!sel) return 'whisper-large-v3-turbo';
       if (sel.value === 'custom') {
-        const inp = document.getElementById('groqCustomModelInput');
+        const inp = byId('groqCustomModelInput');
         return (inp && inp.value.trim()) || 'whisper-large-v3-turbo';
       }
       return sel.value || 'whisper-large-v3-turbo';
     }
 
     function getActiveGeminiModel() {
-      const sel = document.getElementById('geminiModelSelect');
+      const sel = byId('geminiModelSelect');
       if (!sel) return 'gemini-3.8-flash';
       if (sel.value === 'custom') {
-        const inp = document.getElementById('geminiCustomModelInput');
+        const inp = byId('geminiCustomModelInput');
         return (inp && inp.value.trim()) || 'gemini-3.8-flash';
       }
       return sel.value || 'gemini-3.8-flash';
@@ -1410,7 +1438,7 @@
       stopTimer();
       startTimeMs = performance.now();
       timerHandle = setInterval(function() {
-        const lbl = document.getElementById('elapsedLabel');
+        const lbl = byId('elapsedLabel');
         if (lbl) lbl.textContent = ((performance.now() - startTimeMs) / 1000).toFixed(1) + 's';
       }, 200);
     }
@@ -1421,26 +1449,26 @@
         timerHandle = null;
       }
       if (startTimeMs > 0) {
-        const lbl = document.getElementById('elapsedLabel');
+        const lbl = byId('elapsedLabel');
         if (lbl) lbl.textContent = ((performance.now() - startTimeMs) / 1000).toFixed(1) + 's';
       }
     }
 
     function updateQueueMeta() {
       const durStr = formatClock(currentMediaDuration);
-      const meta = document.getElementById('queueMetaText');
+      const meta = byId('queueMetaText');
       if (meta) {
         meta.textContent =
-          'Queue: ' + linkQueue.length + '/' + MAX_QUEUE_LINKS + ' · Total ' + durStr + '/25:00 · Stream ≤250MB · Local ≤450MB';
+          'Queue: ' + linkQueue.length + '/' + MAX_QUEUE_LINKS + ' · Total ' + durStr + '/25:00 · Stream <= 250MB · Local <= 450MB';
       }
     }
 
     function setBusyState(busy) {
       isRunning = Boolean(busy);
-      const b1 = document.getElementById('btnAiTranslate');
-      const b2 = document.getElementById('btnTestApis');
-      const b3 = document.getElementById('btnCancelRun');
-      const b4 = document.getElementById('btnSaveFullOrigAudio');
+      const b1 = byId('btnAiTranslate');
+      const b2 = byId('btnTestApis');
+      const b3 = byId('btnCancelRun');
+      const b4 = byId('btnSaveFullOrigAudio');
       if (b1) b1.disabled = isRunning;
       if (b2) b2.disabled = isRunning;
       if (b3) b3.disabled = !isRunning;
@@ -1460,7 +1488,7 @@
 
     function triggerAutoPlayVideo(token) {
       if (token !== cancelToken) return;
-      const player = document.getElementById('mainVideoPlayer');
+      const player = byId('mainVideoPlayer');
       if (player && player.src) {
         player.currentTime = 0;
         player.play().catch(function() {});
@@ -1470,16 +1498,16 @@
 
     /* ---------------- Player Appearance & Settings / Session Persistence ---------------- */
     function syncFontColorFromPreset() {
-      const sel = document.getElementById('subFontColorSelect');
-      const picker = document.getElementById('subFontColorPicker');
+      const sel = byId('subFontColorSelect');
+      const picker = byId('subFontColorPicker');
       if (sel && picker && sel.value !== 'custom') {
         picker.value = sel.value;
       }
     }
 
     function syncFontColorFromPicker() {
-      const sel = document.getElementById('subFontColorSelect');
-      const picker = document.getElementById('subFontColorPicker');
+      const sel = byId('subFontColorSelect');
+      const picker = byId('subFontColorPicker');
       if (!sel || !picker) return;
       const val = picker.value.toLowerCase();
       const matchOpt = Array.from(sel.options).find(function(o) { return o.value.toLowerCase() === val; });
@@ -1487,22 +1515,22 @@
     }
 
     function applyPlayerPrefs() {
-      const szInput = document.getElementById('subFontSizeInput');
-      const modeSel = document.getElementById('subDisplayMode');
-      const colorPicker = document.getElementById('subFontColorPicker');
-      const fontSel = document.getElementById('myFontFamilySelect');
-      const bgSel = document.getElementById('subBgColorSelect');
-      const opRange = document.getElementById('subBgOpacityRange');
-      const botRange = document.getElementById('subBottomOffsetRange');
-      const timRange = document.getElementById('subTimingOffsetRange');
+      const szInput = byId('subFontSizeInput');
+      const modeSel = byId('subDisplayMode');
+      const colorPicker = byId('subFontColorPicker');
+      const fontSel = byId('myFontFamilySelect');
+      const bgSel = byId('subBgColorSelect');
+      const opRange = byId('subBgOpacityRange');
+      const botRange = byId('subBottomOffsetRange');
+      const timRange = byId('subTimingOffsetRange');
 
       const sz = Math.max(11, Math.min(28, Number(szInput && szInput.value) || 14));
       const mode = (modeSel && modeSel.value) || 'dual';
       const fontColor = (colorPicker && colorPicker.value) || '#ffffff';
       const fontFamily = (fontSel && fontSel.value) || DEFAULT_MY_FONT;
       const bgRgb = (bgSel && bgSel.value) || '0, 0, 0';
-      const opacityPct = Math.max(0, Math.min(100, Number(opRange && opRange.value) ?? 85));
-      const bottomPx = Math.max(10, Math.min(150, Number(botRange && botRange.value) ?? 58));
+      const opacityPct = Math.max(0, Math.min(100, Number(opRange && opRange.value) || 85));
+      const bottomPx = Math.max(10, Math.min(150, Number(botRange && botRange.value) || 58));
       const rawOffset = Number(timRange && timRange.value);
       subtitleTimingOffsetSec = Number.isFinite(rawOffset) ? Math.max(-5, Math.min(15, Number(rawOffset.toFixed(1)))) : 0;
 
@@ -1510,9 +1538,9 @@
       const bgCss = 'rgba(' + bgRgb + ', ' + alpha + ')';
 
       document.documentElement.style.setProperty('--my-font', fontFamily);
-      const overlay = document.getElementById('videoSubOverlay');
-      const myEl = document.getElementById('overlayLineMy');
-      const origEl = document.getElementById('overlayLineOrig');
+      const overlay = byId('videoSubOverlay');
+      const myEl = byId('overlayLineMy');
+      const origEl = byId('overlayLineOrig');
 
       if (overlay) overlay.style.bottom = bottomPx + 'px';
       if (myEl) {
@@ -1527,16 +1555,16 @@
         origEl.classList.toggle('hidden', mode !== 'dual');
       }
 
-      const opLbl = document.getElementById('subBgOpacityLabel');
-      const botLbl = document.getElementById('subBottomOffsetLabel');
-      const timLbl = document.getElementById('subTimingOffsetLabel');
+      const opLbl = byId('subBgOpacityLabel');
+      const botLbl = byId('subBottomOffsetLabel');
+      const timLbl = byId('subTimingOffsetLabel');
       if (opLbl) opLbl.textContent = opacityPct + '%';
       if (botLbl) botLbl.textContent = bottomPx + 'px';
       if (timLbl) timLbl.textContent = formatSignedSec(subtitleTimingOffsetSec);
 
       if (rawTranslatedSubtitles.length > 0) {
         mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
-        const expBtn = document.getElementById('btnExportSrt');
+        const expBtn = byId('btnExportSrt');
         if (expBtn) expBtn.disabled = mergedSubtitles.length === 0;
       }
       refreshSubtitleAtCurrentTime();
@@ -1544,15 +1572,14 @@
 
     function setSelectValueOrCustom(selectId, customInputId, savedVal) {
       if (!savedVal) return;
-      const sel = document.getElementById(selectId);
+      const sel = byId(selectId);
       if (!sel) return;
       const exists = Array.from(sel.options).some(function(o) { return o.value === savedVal; });
       if (exists) {
         sel.value = savedVal;
       } else {
         sel.value = 'custom';
-        const cInp = document.getElementById(customInputId);
-        if (cInp) cInp.value = savedVal;
+        setElValue(customInputId, savedVal);
       }
     }
 
@@ -1566,10 +1593,10 @@
           localStorage.getItem('akariz_v1008_settings') ||
           '{}'
         );
-        if (d.groqKey1) document.getElementById('groqKey1').value = d.groqKey1;
-        if (d.groqKey2) document.getElementById('groqKey2').value = d.groqKey2;
-        if (d.geminiKey1) document.getElementById('geminiKey1').value = d.geminiKey1;
-        if (d.geminiKey2) document.getElementById('geminiKey2').value = d.geminiKey2;
+        setElValue('groqKey1', d.groqKey1);
+        setElValue('groqKey2', d.groqKey2);
+        setElValue('geminiKey1', d.geminiKey1);
+        setElValue('geminiKey2', d.geminiKey2);
         if (d.sourceLang && SOURCE_LANG_OPTIONS.some(function(o) { return o.code === d.sourceLang; })) {
           selectedSourceLang = d.sourceLang;
         }
@@ -1579,31 +1606,31 @@
         if (typeof d.userManualChunkOverride === 'boolean') {
           userManualChunkOverride = d.userManualChunkOverride;
         }
-        if (d.chunkSec) document.getElementById('chunkDurationSec').value = d.chunkSec;
+        if (d.chunkSec) setElValue('chunkDurationSec', d.chunkSec);
         setSelectValueOrCustom('groqModelSelect', 'groqCustomModelInput', d.groqModel);
         setSelectValueOrCustom('geminiModelSelect', 'geminiCustomModelInput', d.geminiModel);
-        if (d.glossaryText) document.getElementById('glossaryInput').value = d.glossaryText;
-        if (d.subFontSize) document.getElementById('subFontSizeInput').value = d.subFontSize;
-        if (d.subDisplayMode) document.getElementById('subDisplayMode').value = d.subDisplayMode;
+        setElValue('glossaryInput', d.glossaryText);
+        if (d.subFontSize) setElValue('subFontSizeInput', d.subFontSize);
+        if (d.subDisplayMode) setElValue('subDisplayMode', d.subDisplayMode);
         if (d.subFontColor) {
-          document.getElementById('subFontColorPicker').value = d.subFontColor;
+          setElValue('subFontColorPicker', d.subFontColor);
           syncFontColorFromPicker();
         }
         if (d.myFontFamily) {
-          const mfSel = document.getElementById('myFontFamilySelect');
-          if (Array.from(mfSel.options).some(function(o) { return o.value === d.myFontFamily; })) {
+          const mfSel = byId('myFontFamilySelect');
+          if (mfSel && Array.from(mfSel.options).some(function(o) { return o.value === d.myFontFamily; })) {
             mfSel.value = d.myFontFamily;
           }
         }
-        if (d.subBgColor) document.getElementById('subBgColorSelect').value = d.subBgColor;
-        if (typeof d.subBgOpacity === 'number') document.getElementById('subBgOpacityRange').value = d.subBgOpacity;
-        if (typeof d.subBottomOffset === 'number') document.getElementById('subBottomOffsetRange').value = d.subBottomOffset;
+        if (d.subBgColor) setElValue('subBgColorSelect', d.subBgColor);
+        if (typeof d.subBgOpacity === 'number') setElValue('subBgOpacityRange', d.subBgOpacity);
+        if (typeof d.subBottomOffset === 'number') setElValue('subBottomOffsetRange', d.subBottomOffset);
         if (typeof d.timingOffsetSec === 'number' && Number.isFinite(d.timingOffsetSec)) {
-          document.getElementById('subTimingOffsetRange').value = d.timingOffsetSec;
+          setElValue('subTimingOffsetRange', d.timingOffsetSec);
         }
-        if (typeof d.skipSilence === 'boolean') document.getElementById('chkSkipSilence').checked = d.skipSilence;
-        if (d.workerUrl) document.getElementById('workerEndpointInput').value = d.workerUrl;
-        if (d.cookiesText) document.getElementById('cookiesTextInput').value = d.cookiesText;
+        if (typeof d.skipSilence === 'boolean') setElChecked('chkSkipSilence', d.skipSilence);
+        if (d.workerUrl) setElValue('workerEndpointInput', d.workerUrl);
+        setElValue('cookiesTextInput', d.cookiesText);
 
         if (Array.isArray(d.linkQueue)) {
           linkQueue = d.linkQueue.filter(function(u) { return typeof u === 'string' && u.trim(); }).slice(0, MAX_QUEUE_LINKS);
@@ -1615,7 +1642,7 @@
           savedLinkTranslations = d.savedLinkTranslations;
         }
         if (typeof d.linkInputVal === 'string') {
-          document.getElementById('linkInputBox').value = d.linkInputVal;
+          setElValue('linkInputBox', d.linkInputVal);
         }
         if (typeof d.lastMediaLabel === 'string') {
           lastMediaLabel = d.lastMediaLabel;
@@ -1653,32 +1680,32 @@
 
       const payload = {
         activeTab: activeTabKey || 'player',
-        groqKey1: document.getElementById('groqKey1').value.trim(),
-        groqKey2: document.getElementById('groqKey2').value.trim(),
-        geminiKey1: document.getElementById('geminiKey1').value.trim(),
-        geminiKey2: document.getElementById('geminiKey2').value.trim(),
+        groqKey1: getElValue('groqKey1').trim(),
+        groqKey2: getElValue('groqKey2').trim(),
+        geminiKey1: getElValue('geminiKey1').trim(),
+        geminiKey2: getElValue('geminiKey2').trim(),
         sourceLang: selectedSourceLang,
         targetLang: selectedTargetLang,
         userManualChunkOverride: userManualChunkOverride,
-        chunkSec: Number(document.getElementById('chunkDurationSec').value) || 120,
+        chunkSec: Number(getElValue('chunkDurationSec', '120')) || 120,
         groqModel: getActiveGroqModel(),
         geminiModel: getActiveGeminiModel(),
-        glossaryText: document.getElementById('glossaryInput').value,
-        subFontSize: Number(document.getElementById('subFontSizeInput').value) || 14,
-        subDisplayMode: document.getElementById('subDisplayMode').value,
-        subFontColor: document.getElementById('subFontColorPicker').value || '#ffffff',
-        myFontFamily: document.getElementById('myFontFamilySelect').value || DEFAULT_MY_FONT,
-        subBgColor: document.getElementById('subBgColorSelect').value,
-        subBgOpacity: Number(document.getElementById('subBgOpacityRange').value) ?? 85,
-        subBottomOffset: Number(document.getElementById('subBottomOffsetRange').value) ?? 58,
+        glossaryText: getElValue('glossaryInput'),
+        subFontSize: Number(getElValue('subFontSizeInput', '14')) || 14,
+        subDisplayMode: getElValue('subDisplayMode', 'dual'),
+        subFontColor: getElValue('subFontColorPicker', '#ffffff') || '#ffffff',
+        myFontFamily: getElValue('myFontFamilySelect', DEFAULT_MY_FONT) || DEFAULT_MY_FONT,
+        subBgColor: getElValue('subBgColorSelect', '0, 0, 0'),
+        subBgOpacity: Number(getElValue('subBgOpacityRange', '85')) || 85,
+        subBottomOffset: Number(getElValue('subBottomOffsetRange', '58')) || 58,
         timingOffsetSec: subtitleTimingOffsetSec,
-        skipSilence: document.getElementById('chkSkipSilence').checked,
-        workerUrl: document.getElementById('workerEndpointInput').value.trim(),
-        cookiesText: document.getElementById('cookiesTextInput').value,
+        skipSilence: Boolean(byId('chkSkipSilence') && byId('chkSkipSilence').checked),
+        workerUrl: getElValue('workerEndpointInput').trim(),
+        cookiesText: getElValue('cookiesTextInput'),
         linkQueue: linkQueue.slice(0, MAX_QUEUE_LINKS),
         selectedQueueIndex: selectedQueueIndex,
         savedLinkTranslations: savedLinkTranslations,
-        linkInputVal: document.getElementById('linkInputBox').value,
+        linkInputVal: getElValue('linkInputBox'),
         lastMediaLabel: lastMediaLabel,
         lastPlaybackKey: lastPlaybackKey,
         lastPlaybackTime: lastPlaybackTime
@@ -1696,12 +1723,12 @@
 
     function getApiKeys() {
       const groqKeys = [
-        document.getElementById('groqKey1').value.trim(),
-        document.getElementById('groqKey2').value.trim()
+        getElValue('groqKey1').trim(),
+        getElValue('groqKey2').trim()
       ].filter(Boolean);
       const geminiKeys = [
-        document.getElementById('geminiKey1').value.trim(),
-        document.getElementById('geminiKey2').value.trim()
+        getElValue('geminiKey1').trim(),
+        getElValue('geminiKey2').trim()
       ].filter(Boolean);
       return { groqKeys: groqKeys, geminiKeys: geminiKeys };
     }
@@ -1713,10 +1740,10 @@
       const groqModel = getActiveGroqModel();
       const geminiModel = getActiveGeminiModel();
       const slots = [
-        { label: 'Groq #1', type: 'groq', key: document.getElementById('groqKey1').value.trim() },
-        { label: 'Groq #2', type: 'groq', key: document.getElementById('groqKey2').value.trim() },
-        { label: 'Gemini #3', type: 'gemini', key: document.getElementById('geminiKey1').value.trim() },
-        { label: 'Gemini #4', type: 'gemini', key: document.getElementById('geminiKey2').value.trim() }
+        { label: 'Groq #1', type: 'groq', key: getElValue('groqKey1').trim() },
+        { label: 'Groq #2', type: 'groq', key: getElValue('groqKey2').trim() },
+        { label: 'Gemini #3', type: 'gemini', key: getElValue('geminiKey1').trim() },
+        { label: 'Gemini #4', type: 'gemini', key: getElValue('geminiKey2').trim() }
       ].filter(function(s) { return Boolean(s.key); });
 
       if (slots.length === 0) {
@@ -1773,7 +1800,7 @@
     /* ---------------- Glossary Management ---------------- */
     function parseManualGlossary() {
       const map = new Map();
-      const raw = document.getElementById('glossaryInput').value || '';
+      const raw = getElValue('glossaryInput');
       const lines = raw.split(/\r?\n/);
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
@@ -1809,7 +1836,7 @@
 
     /* ---------------- Sequential Queue Management, Active Highlight, Nav & Auto-Chain ---------------- */
     function renderLinkChips() {
-      const box = document.getElementById('linkQueueChips');
+      const box = byId('linkQueueChips');
       if (!box) return;
       if (linkQueue.length === 0) {
         selectedQueueIndex = 0;
@@ -1832,7 +1859,7 @@
           '</div>';
       }).join('');
 
-      const inp = document.getElementById('linkInputBox');
+      const inp = byId('linkInputBox');
       if (inp) inp.placeholder = '#' + (linkQueue.length + 1) + ' Link (TikTok / FB / URL / Direct MP4)';
       updateQueueMeta();
       updatePlayerQueueNavState();
@@ -1901,7 +1928,8 @@
       rawTranslatedSubtitles = savedEntry.rawSubs.slice();
       mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
       loadedSrtFileName = '';
-      document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+      const expBtn = byId('btnExportSrt');
+      if (expBtn) expBtn.disabled = mergedSubtitles.length === 0;
 
       if (Array.isArray(savedEntry.transcript) && savedEntry.transcript.length > 0) {
         cachedTranscriptSegments = savedEntry.transcript.slice();
@@ -1909,14 +1937,14 @@
         cachedSourceLangCode = savedEntry.sourceLang || selectedSourceLang;
       }
 
-      const player = document.getElementById('mainVideoPlayer');
+      const player = byId('mainVideoPlayer');
       const linkPlaybackKey = 'link::' + url;
       lastMediaLabel = '#' + (idx + 1) + ' ' + url.slice(0, 42);
       lastPlaybackKey = linkPlaybackKey;
       updateMediaBadgeText();
 
       const cachedObjectUrl = sessionBlobByUrl[url];
-      if (cachedObjectUrl) {
+      if (cachedObjectUrl && player) {
         player.src = cachedObjectUrl;
         setPlayerHasMedia(true);
         refreshSubtitleAtCurrentTime();
@@ -1935,15 +1963,15 @@
       logLine('Restoring saved translation for #' + (idx + 1) + '...');
 
       try {
-        const cookiesVal = document.getElementById('cookiesTextInput').value.trim();
-        const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
+        const cookiesVal = getElValue('cookiesTextInput').trim();
+        const workerBase = getElValue('workerEndpointInput').trim().replace(/\/+$/, '');
 
         if (isTikTokLink(url)) {
           const blob = await fetchTikTokMediaBlob(url, cookiesVal, token);
           if (token !== cancelToken) return;
           const objUrl = URL.createObjectURL(blob);
           sessionBlobByUrl[url] = objUrl;
-          player.src = objUrl;
+          if (player) player.src = objUrl;
           setPlayerHasMedia(true);
         } else if (workerBase) {
           const res = cookiesVal
@@ -1958,16 +1986,16 @@
           const data = await res.json();
           const streamUrl = data.url || data.videoUrl || data.streamUrl || data.downloadUrl || data.mediaUrl;
           if (!streamUrl) throw new Error('No playable stream URL returned.');
-          player.src = streamUrl;
+          if (player) player.src = streamUrl;
           setPlayerHasMedia(true);
         } else {
-          player.src = url;
+          if (player) player.src = url;
           setPlayerHasMedia(true);
         }
 
         setProgressPct(100);
         refreshSubtitleAtCurrentTime();
-        if (autoPlay) {
+        if (autoPlay && player) {
           player.currentTime = 0;
           player.play().catch(function() {});
         }
@@ -2011,7 +2039,7 @@
     }
 
     function addLinkToQueue() {
-      const inp = document.getElementById('linkInputBox');
+      const inp = byId('linkInputBox');
       if (!inp) return;
       const val = inp.value.trim();
       if (!val) {
@@ -2051,8 +2079,7 @@
       savedLinkTranslations = {};
       linkQueue = [];
       selectedQueueIndex = 0;
-      const inp = document.getElementById('linkInputBox');
-      if (inp) inp.value = '';
+      setElValue('linkInputBox', '');
       renderLinkChips();
       updateMediaBadgeText();
       saveAllSettings(true);
@@ -2097,9 +2124,9 @@
       mergedSubtitles = [];
       loadedSrtFileName = '';
       activeGlossaryMap = parseManualGlossary();
-      const expBtn = document.getElementById('btnExportSrt');
+      const expBtn = byId('btnExportSrt');
       if (expBtn) expBtn.disabled = true;
-      const subOv = document.getElementById('videoSubOverlay');
+      const subOv = byId('videoSubOverlay');
       if (subOv) subOv.classList.remove('visible');
     }
 
@@ -2122,7 +2149,7 @@
       lastPlaybackKey = '';
       lastPlaybackTime = 0;
 
-      const player = document.getElementById('mainVideoPlayer');
+      const player = byId('mainVideoPlayer');
       if (player) {
         player.pause();
         player.removeAttribute('src');
@@ -2144,14 +2171,14 @@
 
     /* ---------------- Player Clean Rotate & True Screen-Fit Full View ---------------- */
     function applyRotateClasses() {
-      const frame = document.getElementById('playerFrame');
+      const frame = byId('playerFrame');
       if (!frame) return;
       const deg = ROTATE_CYCLE[rotateCycleIdx % ROTATE_CYCLE.length];
       frame.classList.remove('rot-90', 'rot-neg90');
       if (deg === 90) frame.classList.add('rot-90');
       if (deg === -90) frame.classList.add('rot-neg90');
 
-      const rotBtn = document.getElementById('btnRotatePlayer');
+      const rotBtn = byId('btnRotatePlayer');
       if (rotBtn) {
         rotBtn.textContent = deg === 0 ? 'Rotate' : 'Rotate (' + deg + '°)';
       }
@@ -2160,8 +2187,8 @@
     }
 
     function syncPlayerStageDimensions() {
-      const frame = document.getElementById('playerFrame');
-      const stage = document.getElementById('playerStage');
+      const frame = byId('playerFrame');
+      const stage = byId('playerStage');
       if (!frame || !stage) return;
       const deg = ROTATE_CYCLE[rotateCycleIdx % ROTATE_CYCLE.length];
       const isRotated = (deg === 90 || deg === -90);
@@ -2198,7 +2225,7 @@
     }
 
     function toggleFullViewPlayer() {
-      const frame = document.getElementById('playerFrame');
+      const frame = byId('playerFrame');
       if (!frame) return;
       const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
       const isPseudoFs = frame.classList.contains('pseudo-fullscreen');
@@ -2241,7 +2268,7 @@
 
     function onFullscreenChange() {
       const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-      const frame = document.getElementById('playerFrame');
+      const frame = byId('playerFrame');
       if (!isFs && frame) {
         frame.classList.remove('pseudo-fullscreen');
       }
@@ -2279,7 +2306,7 @@
         rawTranslatedSubtitles = preservedRawSubs;
         mergedSubtitles = preservedSubs;
         loadedSrtFileName = preservedSrtName;
-        const expBtn = document.getElementById('btnExportSrt');
+        const expBtn = byId('btnExportSrt');
         if (expBtn) expBtn.disabled = mergedSubtitles.length === 0;
       }
 
@@ -2293,15 +2320,17 @@
       lastMediaLabel = file.name + ' (' + formatBytes(file.size) + ')';
       currentMediaUrl = URL.createObjectURL(file);
 
-      const player = document.getElementById('mainVideoPlayer');
-      player.pause();
-      player.src = currentMediaUrl;
+      const player = byId('mainVideoPlayer');
+      if (player) {
+        player.pause();
+        player.src = currentMediaUrl;
+      }
       setPlayerHasMedia(true);
 
       updateMediaBadgeText();
       setBusyState(false);
 
-      const dur = await new Promise(function(resolve) {
+      const dur = player ? await new Promise(function(resolve) {
         const onMeta = function() {
           player.removeEventListener('error', onErr);
           resolve(Number.isFinite(player.duration) ? player.duration : 0);
@@ -2312,7 +2341,7 @@
         };
         player.addEventListener('loadedmetadata', onMeta, { once: true });
         player.addEventListener('error', onErr, { once: true });
-      });
+      }) : 0;
 
       currentMediaDuration = dur;
       applyAutoChunkByDuration(dur, file.name);
@@ -2320,7 +2349,7 @@
 
       const resumeFileKey = 'file::' + file.name + '::' + file.size;
       if (lastPlaybackKey === resumeFileKey && lastPlaybackTime > 1 && (dur <= 0 || lastPlaybackTime < dur - 1)) {
-        try { player.currentTime = lastPlaybackTime; } catch (e) {}
+        try { if (player) player.currentTime = lastPlaybackTime; } catch (e) {}
         logLine('Resumed ' + file.name + ' at ' + formatClock(lastPlaybackTime));
       } else {
         lastPlaybackKey = resumeFileKey;
@@ -2400,7 +2429,8 @@
         rawTranslatedSubtitles = items.slice();
         mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
         loadedSrtFileName = file.name;
-        document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+        const expBtn = byId('btnExportSrt');
+        if (expBtn) expBtn.disabled = mergedSubtitles.length === 0;
         updateMediaBadgeText();
         refreshSubtitleAtCurrentTime();
         logLine('Loaded SRT file: ' + file.name + ' (' + mergedSubtitles.length + ' lines).');
@@ -2424,8 +2454,7 @@
         await runMediaPipeline(currentMediaFile, 'local', mediaKey, null, { autoPlay: true });
         return;
       }
-      const inp = document.getElementById('linkInputBox');
-      const directVal = inp ? inp.value.trim() : '';
+      const directVal = getElValue('linkInputBox').trim();
       const targetUrl = directVal || linkQueue[selectedQueueIndex] || linkQueue[0] || '';
       if (!targetUrl) {
         setReadyStatus('Select a Local Video/Audio file or enter a Link first.', 'err');
@@ -2530,7 +2559,7 @@
         updateQueueMeta();
       }
       applyAutoChunkByDuration(decoded.duration, fileOrBlob.name);
-      const effectiveChunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || chunkSec || 120));
+      const effectiveChunkSec = Math.max(30, Math.min(300, Number(getElValue('chunkDurationSec', String(chunkSec || 120))) || chunkSec || 120));
 
       const srcRate = decoded.sampleRate;
       const totalSamples = decoded.length;
@@ -2580,12 +2609,26 @@
       }
     }
 
-    /* ---------------- STT Hallucination / Repetition & Safe Sub-Segment Splitter ---------------- */
+    /* ---------------- Safe Character & STT Filtering ---------------- */
+    function isKeepableKeyChar(ch) {
+      const code = ch.charCodeAt(0);
+      if ((code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122)) return true;
+      if (code >= 0x1000 && code <= 0x109F) return true;
+      if (code >= 0x4E00 && code <= 0x9FFF) return true;
+      if (code >= 0x3040 && code <= 0x30FF) return true;
+      if (code >= 0xAC00 && code <= 0xD7AF) return true;
+      if (code >= 0x0E00 && code <= 0x0E7F) return true;
+      return false;
+    }
+
     function normalizeDedupKey(text) {
-      return String(text || '')
-        .toLowerCase()
-        .replace(/[^a-z0-9\u1000-\u109F\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF\u0E00-\u0E7F]+/g, '')
-        .trim();
+      const raw = String(text || '').toLowerCase();
+      let out = '';
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw.charAt(i);
+        if (isKeepableKeyChar(ch)) out += ch;
+      }
+      return out.trim();
     }
 
     function isKnownHallucinationText(text) {
@@ -2597,6 +2640,24 @@
       return false;
     }
 
+    function splitByPunctuationChars(text, punctChars) {
+      const src = String(text || '');
+      const parts = [];
+      let buf = '';
+      for (let i = 0; i < src.length; i++) {
+        const ch = src.charAt(i);
+        buf += ch;
+        if (punctChars.indexOf(ch) !== -1) {
+          const trimmed = buf.trim();
+          if (trimmed) parts.push(trimmed);
+          buf = '';
+        }
+      }
+      const tail = buf.trim();
+      if (tail) parts.push(tail);
+      return parts;
+    }
+
     function splitLongRawSegment(seg) {
       const txt = String(seg.origText || '').trim();
       const startVal = Math.max(0, Number(seg.start) || 0);
@@ -2606,11 +2667,7 @@
       if (txt.length <= MAX_SEGMENT_CHARS) {
         return [{ start: startVal, end: endVal, origText: txt }];
       }
-      const parts = txt
-        .split(/(?<=[.!?。！？；;،,、])\s+/)
-        .map(function(p) { return p.trim(); })
-        .filter(Boolean);
-
+      const parts = splitByPunctuationChars(txt, '.!?;:।၊,、');
       if (parts.length <= 1) {
         return [{ start: startVal, end: endVal, origText: txt }];
       }
@@ -2731,7 +2788,7 @@
       }
       const promptParts = [srcLangCfg.whisperPrompt || ''];
       if (glossaryTerms.length > 0) {
-        promptParts.push(glossaryTerms.join('，'));
+        promptParts.push(glossaryTerms.join(', '));
       }
       const whisperPrompt = promptParts.filter(Boolean).join(' ');
 
@@ -2784,37 +2841,75 @@
       throw lastErr || new Error('Groq transcription failed');
     }
 
-    /* ---------------- Clean Target Line Enforcement & Garbled/English Fragment Cleanup ---------------- */
+    /* ---------------- Clean Target Line Enforcement & Cleanup ---------------- */
+    function containsRangeChar(text, startCode, endCode) {
+      const s = String(text || '');
+      for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        if (c >= startCode && c <= endCode) return true;
+      }
+      return false;
+    }
+
+    function hasMyanmarScript(text) {
+      return containsRangeChar(text, 0x1000, 0x109F);
+    }
+
+    function hasCjkScript(text) {
+      return containsRangeChar(text, 0x4E00, 0x9FFF) || containsRangeChar(text, 0x3400, 0x4DBF);
+    }
+
     function hasTargetScript(text, targetLang) {
       const t = String(text || '').trim();
       if (!t) return false;
       if (/burmese|myanmar/i.test(String(targetLang || ''))) {
-        return /[\u1000-\u109F]/.test(t);
+        return hasMyanmarScript(t);
       }
       if (/chinese/i.test(String(targetLang || ''))) {
-        return /[\u4E00-\u9FFF\u3400-\u4DBF]/.test(t);
+        return hasCjkScript(t);
       }
       if (/japanese/i.test(String(targetLang || ''))) {
-        return /[\u3040-\u30FF\u4E00-\u9FFF]/.test(t);
+        return containsRangeChar(t, 0x3040, 0x30FF) || hasCjkScript(t);
       }
       if (/korean/i.test(String(targetLang || ''))) {
-        return /[\uAC00-\uD7AF\u1100-\u11FF]/.test(t);
+        return containsRangeChar(t, 0xAC00, 0xD7AF) || containsRangeChar(t, 0x1100, 0x11FF);
       }
       if (/thai/i.test(String(targetLang || ''))) {
-        return /[\u0E00-\uE7F]/.test(t);
+        return containsRangeChar(t, 0x0E00, 0x0E7F);
       }
       return /[A-Za-z]/.test(t);
+    }
+
+    function stripStrayLatinNearMyanmar(text) {
+      const s = String(text || '');
+      let out = '';
+      let wordBuf = '';
+      for (let i = 0; i <= s.length; i++) {
+        const ch = i < s.length ? s.charAt(i) : '';
+        if (/[A-Za-z]/.test(ch)) {
+          wordBuf += ch;
+        } else {
+          if (wordBuf) {
+            const prevIsMy = out.length > 0 && hasMyanmarScript(out.slice(-1));
+            const nextIsMy = ch && hasMyanmarScript(ch);
+            if (!(prevIsMy || nextIsMy)) {
+              out += wordBuf;
+            }
+            wordBuf = '';
+          }
+          if (ch) out += ch;
+        }
+      }
+      return out.replace(/\s+/g, ' ').trim();
     }
 
     function normalizeBurmeseNumberAndMix(text) {
       let s = String(text || '');
       s = s.replace(/တစ်ဆ\s*\+\s*十八/g, '၁၈');
-      s = s.replace(/十八/g, '၁၈');
+      s = s.split('十八').join('၁၈');
       s = s.replace(/စီဗရုဝေ|စီဗရုဝ|ဗရုဝေ/g, 'အချိန်-နေရာ');
-      s = s.replace(/([\u1000-\u109F])[A-Za-z]{1,6}(?=[\u1000-\u109F\s။၊,।!?]|$)/g, '$1');
-      s = s.replace(/(^|[\s။၊,।!?])[A-Za-z]{1,4}(?=[\u1000-\u109F])/g, '$1');
-      s = s.replace(/\s+/g, ' ').trim();
-      return s;
+      s = stripStrayLatinNearMyanmar(s);
+      return s.replace(/\s+/g, ' ').trim();
     }
 
     function sanitizeTranslatedLine(rawLine, origText, targetLang) {
@@ -2847,9 +2942,9 @@
         return '';
       }
 
-      const hasMyanmar = /[\u1000-\u109F]/.test(line);
-      const hasCjk = /[\u4E00-\u9FFF\u3400-\u4DBF]/.test(line);
-      const origHasCjk = /[\u4E00-\u9FFF\u3400-\u4DBF]/.test(String(origText || ''));
+      const hasMyanmar = hasMyanmarScript(line);
+      const hasCjk = hasCjkScript(line);
+      const origHasCjk = hasCjkScript(String(origText || ''));
 
       if (isBurmese && origHasCjk && hasCjk && !hasMyanmar) {
         return '';
@@ -2877,10 +2972,7 @@
       if (myTxt.length <= MAX_DISPLAY_LINE_CHARS) {
         return [{ start: startVal, end: endVal, origText: item.origText, myText: myTxt }];
       }
-      const chunks = myTxt
-        .split(/(?<=[။!?؟。！？])\s+|(?<=၊|,)\s+/)
-        .map(function(p) { return p.trim(); })
-        .filter(Boolean);
+      const chunks = splitByPunctuationChars(myTxt, '။!?؟،,');
 
       if (chunks.length <= 1) {
         return [{ start: startVal, end: endVal, origText: item.origText, myText: myTxt }];
@@ -2935,10 +3027,7 @@
           }
           const spanCount = spanEndIdx - i + 1;
           if (spanCount > 1) {
-            const parts = curVal
-              .split(/(?<=[။!?؟。！？])\s+|(?<=၊|,)\s+/)
-              .map(function(p) { return p.trim(); })
-              .filter(Boolean);
+            const parts = splitByPunctuationChars(curVal, '။!?؟،,');
 
             if (parts.length > 1) {
               for (let k = 0; k < spanCount; k++) {
@@ -3087,7 +3176,7 @@
         if (!hasTargetScript(myTxt, targetLang)) {
           needsCheck = true;
         }
-        if (!needsCheck && /burmese|myanmar/i.test(String(targetLang || '')) && /十八|ဗရု|[A-Za-z]+/.test(myTxt)) {
+        if (!needsCheck && /burmese|myanmar/i.test(String(targetLang || '')) && (myTxt.includes('十八') || myTxt.includes('ဗရု') || /[A-Za-z]+/.test(myTxt))) {
           needsCheck = true;
         }
         if (!needsCheck && myTxt.length > 80) {
@@ -3303,7 +3392,7 @@
       const targetLang = selectedTargetLang;
       const groqModel = getActiveGroqModel();
       const modelName = getActiveGeminiModel();
-      const skipSilence = document.getElementById('chkSkipSilence').checked;
+      const skipSilence = Boolean(byId('chkSkipSilence') && byId('chkSkipSilence').checked);
 
       const savedEntryForLink = originalLinkUrl ? savedLinkTranslations[originalLinkUrl] : null;
       const hasCachedTranscript =
@@ -3332,7 +3421,7 @@
           setReadyStatus('Re-translating from cached transcript (' + targetLang + ')...', 'busy');
           setProgressPct(55);
         } else {
-          const baseChunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 120));
+          const baseChunkSec = Math.max(30, Math.min(300, Number(getElValue('chunkDurationSec', '120')) || 120));
           await extractChunkedMonoWavInMemory(fileOrBlob, baseChunkSec, token);
           if (token !== cancelToken) return;
 
@@ -3402,7 +3491,8 @@
           saveAllSettings(true);
         }
 
-        document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+        const expBtn = byId('btnExportSrt');
+        if (expBtn) expBtn.disabled = mergedSubtitles.length === 0;
         setProgressPct(100);
         stopTimer();
         const elapsed = ((performance.now() - startTimeMs) / 1000).toFixed(1);
@@ -3592,7 +3682,8 @@
           renderLinkChips();
           saveAllSettings(true);
 
-          document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+          const expBtn = byId('btnExportSrt');
+          if (expBtn) expBtn.disabled = mergedSubtitles.length === 0;
           setProgressPct(100);
           stopTimer();
           const elapsed = ((performance.now() - startTimeMs) / 1000).toFixed(1);
@@ -3609,8 +3700,8 @@
         return;
       }
 
-      const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
-      const cookiesVal = document.getElementById('cookiesTextInput').value.trim();
+      const workerBase = getElValue('workerEndpointInput').trim().replace(/\/+$/, '');
+      const cookiesVal = getElValue('cookiesTextInput').trim();
 
       cancelToken += 1;
       const token = cancelToken;
@@ -3634,8 +3725,8 @@
           const objUrl = URL.createObjectURL(tiktokBlob);
           sessionBlobByUrl[url] = objUrl;
           currentMediaUrl = objUrl;
-          const player = document.getElementById('mainVideoPlayer');
-          player.src = objUrl;
+          const player = byId('mainVideoPlayer');
+          if (player) player.src = objUrl;
           setPlayerHasMedia(true);
 
           if (keys.groqKeys.length > 0 && keys.geminiKeys.length > 0) {
@@ -3643,7 +3734,7 @@
             setBusyState(false);
             await runMediaPipeline(tiktokBlob, 'online', linkCacheKey, url, { autoPlay: autoPlay });
           } else {
-            if (autoPlay) player.play().catch(function() {});
+            if (autoPlay && player) player.play().catch(function() {});
             stopTimer();
             setReadyStatus('TikTok video loaded. Add Groq & Gemini keys to auto-translate.', 'ok');
           }
@@ -3678,8 +3769,8 @@
           updateQueueMeta();
         }
 
-        const player = document.getElementById('mainVideoPlayer');
-        player.src = streamUrl;
+        const player = byId('mainVideoPlayer');
+        if (player) player.src = streamUrl;
         setPlayerHasMedia(true);
 
         if (keys.groqKeys.length > 0 && keys.geminiKeys.length > 0) {
@@ -3691,7 +3782,7 @@
           setBusyState(false);
           await runMediaPipeline(blob, 'online', linkCacheKey, url, { autoPlay: autoPlay });
         } else {
-          if (autoPlay) player.play().catch(function() {});
+          if (autoPlay && player) player.play().catch(function() {});
           stopTimer();
           setReadyStatus('Stream loaded. Add Groq & Gemini keys to auto-translate.', 'ok');
         }
@@ -3707,7 +3798,7 @@
 
     /* ---------------- Subtitles State, Playback Resume & Player Overlay Sync ---------------- */
     function persistPlaybackPosition(forceNow) {
-      const player = document.getElementById('mainVideoPlayer');
+      const player = byId('mainVideoPlayer');
       if (!player || !player.src) return;
       const cur = Number(player.currentTime) || 0;
       const now = performance.now();
@@ -3718,9 +3809,9 @@
     }
 
     function refreshSubtitleAtCurrentTime() {
-      const player = document.getElementById('mainVideoPlayer');
+      const player = byId('mainVideoPlayer');
       const t = player ? (player.currentTime || 0) : 0;
-      const overlay = document.getElementById('videoSubOverlay');
+      const overlay = byId('videoSubOverlay');
       if (!overlay) return;
       if (!Array.isArray(mergedSubtitles) || mergedSubtitles.length === 0) {
         overlay.classList.remove('visible');
@@ -3728,8 +3819,10 @@
       }
       const seg = mergedSubtitles.find(function(s) { return t >= s.start && t <= s.end; });
       if (seg) {
-        document.getElementById('overlayLineMy').textContent = seg.myText;
-        document.getElementById('overlayLineOrig').textContent = seg.origText || '';
+        const myEl = byId('overlayLineMy');
+        const origEl = byId('overlayLineOrig');
+        if (myEl) myEl.textContent = seg.myText;
+        if (origEl) origEl.textContent = seg.origText || '';
         overlay.classList.add('visible');
       } else {
         overlay.classList.remove('visible');
@@ -3882,35 +3975,58 @@
       setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
     }
 
-    /* ---------------- Global & Lifecycle Listeners ---------------- */
-    document.addEventListener('click', function(ev) {
-      if (!ev.target.closest('.lang-pop-wrap')) {
-        closeAllLangPopovers();
+    /* ---------------- Safe Binding & Global Listeners ---------------- */
+    function bindAllControls() {
+      try {
+        document.addEventListener('click', function(ev) {
+          if (!ev || !ev.target) return;
+          if (!ev.target.closest || !ev.target.closest('.lang-pop-wrap')) {
+            closeAllLangPopovers();
+          }
+        });
+
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+        window.addEventListener('resize', function() {
+          syncPlayerStageDimensions();
+          refreshSubtitleAtCurrentTime();
+        });
+
+        window.addEventListener('beforeunload', function() {
+          persistPlaybackPosition(true);
+          hideWorkerUrlField();
+          cleanupChunksAndSubtitles();
+          Object.keys(sessionBlobByUrl).forEach(function(k) {
+            try { URL.revokeObjectURL(sessionBlobByUrl[k]); } catch (e) {}
+          });
+          if (currentMediaUrl) {
+            try { URL.revokeObjectURL(currentMediaUrl); } catch (e) {}
+          }
+        });
+      } catch (e) {}
+    }
+
+    let appInitialized = false;
+    function initAkarizApp() {
+      if (appInitialized) return;
+      appInitialized = true;
+      bindAllControls();
+      try {
+        loadAllSettings();
+      } catch (e) {
+        setReadyStatus('Loaded with default settings.', 'ok');
       }
-    });
+      try {
+        applyRotateClasses();
+        updateQueueMeta();
+      } catch (e) {}
+    }
 
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
-    window.addEventListener('resize', function() {
-      syncPlayerStageDimensions();
-      refreshSubtitleAtCurrentTime();
-    });
-
-    window.addEventListener('beforeunload', function() {
-      persistPlaybackPosition(true);
-      hideWorkerUrlField();
-      cleanupChunksAndSubtitles();
-      Object.keys(sessionBlobByUrl).forEach(function(k) {
-        try { URL.revokeObjectURL(sessionBlobByUrl[k]); } catch (e) {}
-      });
-      if (currentMediaUrl) {
-        try { URL.revokeObjectURL(currentMediaUrl); } catch (e) {}
-      }
-    });
-
-    loadAllSettings();
-    applyRotateClasses();
-    updateQueueMeta();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initAkarizApp);
+    } else {
+      initAkarizApp();
+    }
   </script>
 </body>
 </html>
