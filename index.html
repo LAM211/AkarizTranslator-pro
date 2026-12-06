@@ -254,7 +254,7 @@
       font-size: 11px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       color: var(--muted);
-      min-width: 42px;
+      min-width: 48px;
       text-align: right;
     }
     .color-row {
@@ -784,6 +784,14 @@
           </div>
         </div>
 
+        <div class="field-group">
+          <label for="subTimingOffsetRange">Subtitle Timing Offset (sec)</label>
+          <div class="range-wrap">
+            <input id="subTimingOffsetRange" type="range" min="-5" max="15" step="0.1" value="0" />
+            <span id="subTimingOffsetLabel" class="range-val">0.0s</span>
+          </div>
+        </div>
+
         <div class="btn-row btn-row-top">
           <label class="chk-pill">
             <input type="checkbox" id="chkSkipSilence" checked />
@@ -895,7 +903,7 @@
     const MAX_STREAM_BYTES = 250 * 1024 * 1024;
     const TRANSLATE_BATCH_SIZE = 18;
     const MAX_TRANSLATE_CONCURRENCY = 2;
-    const MIN_SUB_DURATION_SEC = 1.15;
+    const MIN_SUB_DURATION_SEC = 1.1;
     const MAX_SEGMENT_CHARS = 64;
     const MAX_DISPLAY_LINE_CHARS = 68;
     const PRO_TAP_WINDOW_MS = 2500;
@@ -947,6 +955,7 @@
     let selectedSourceLang = 'auto';
     let selectedTargetLang = 'Burmese (Myanmar)';
     let openLangKind = null;
+    let subtitleTimingOffsetSec = 0;
 
     let linkQueue = [];
     let currentMediaFile = null;
@@ -970,6 +979,7 @@
     let startTimeMs = 0;
 
     let audioChunks = [];
+    let rawTranslatedSubtitles = [];
     let mergedSubtitles = [];
     let activeGlossaryMap = new Map();
 
@@ -1015,6 +1025,12 @@
       const r = s % 60;
       if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
       return m + ':' + String(r).padStart(2, '0');
+    }
+
+    function formatSignedSec(val) {
+      const n = Number(val) || 0;
+      const sign = n > 0 ? '+' : '';
+      return sign + n.toFixed(1) + 's';
     }
 
     function formatSrtTime(sec) {
@@ -1290,6 +1306,8 @@
       const bgRgb = document.getElementById('subBgColorSelect').value || '0, 0, 0';
       const opacityPct = Math.max(0, Math.min(100, Number(document.getElementById('subBgOpacityRange').value) ?? 85));
       const bottomPx = Math.max(10, Math.min(150, Number(document.getElementById('subBottomOffsetRange').value) ?? 58));
+      const rawOffset = Number(document.getElementById('subTimingOffsetRange').value);
+      subtitleTimingOffsetSec = Number.isFinite(rawOffset) ? Math.max(-5, Math.min(15, Number(rawOffset.toFixed(1)))) : 0;
 
       const alpha = (opacityPct / 100).toFixed(2);
       const bgCss = 'rgba(' + bgRgb + ', ' + alpha + ')';
@@ -1311,6 +1329,12 @@
 
       document.getElementById('subBgOpacityLabel').textContent = opacityPct + '%';
       document.getElementById('subBottomOffsetLabel').textContent = bottomPx + 'px';
+      document.getElementById('subTimingOffsetLabel').textContent = formatSignedSec(subtitleTimingOffsetSec);
+
+      if (rawTranslatedSubtitles.length > 0) {
+        mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
+        document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+      }
       refreshSubtitleAtCurrentTime();
     }
 
@@ -1365,6 +1389,9 @@
         if (d.subBgColor) document.getElementById('subBgColorSelect').value = d.subBgColor;
         if (typeof d.subBgOpacity === 'number') document.getElementById('subBgOpacityRange').value = d.subBgOpacity;
         if (typeof d.subBottomOffset === 'number') document.getElementById('subBottomOffsetRange').value = d.subBottomOffset;
+        if (typeof d.timingOffsetSec === 'number' && Number.isFinite(d.timingOffsetSec)) {
+          document.getElementById('subTimingOffsetRange').value = d.timingOffsetSec;
+        }
         if (typeof d.skipSilence === 'boolean') document.getElementById('chkSkipSilence').checked = d.skipSilence;
         if (d.workerUrl) document.getElementById('workerEndpointInput').value = d.workerUrl;
         if (d.cookiesText) document.getElementById('cookiesTextInput').value = d.cookiesText;
@@ -1419,6 +1446,7 @@
         subBgColor: document.getElementById('subBgColorSelect').value,
         subBgOpacity: Number(document.getElementById('subBgOpacityRange').value) ?? 85,
         subBottomOffset: Number(document.getElementById('subBottomOffsetRange').value) ?? 58,
+        timingOffsetSec: subtitleTimingOffsetSec,
         skipSilence: document.getElementById('chkSkipSilence').checked,
         workerUrl: document.getElementById('workerEndpointInput').value.trim(),
         cookiesText: document.getElementById('cookiesTextInput').value,
@@ -1431,7 +1459,6 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {}
-      applyPlayerPrefs();
       if (!silent) {
         setReadyStatus('Settings saved.', 'ok');
         logLine('Saved settings (Groq: ' + payload.groqModel + ', Gemini: ' + payload.geminiModel + ').');
@@ -1629,6 +1656,7 @@
         ch.blob = null;
       }
       audioChunks = [];
+      rawTranslatedSubtitles = [];
       mergedSubtitles = [];
       loadedSrtFileName = '';
       activeGlossaryMap = parseManualGlossary();
@@ -1790,6 +1818,7 @@
     }
 
     async function loadLocalMediaFile(file, kind) {
+      const preservedRawSubs = rawTranslatedSubtitles.slice();
       const preservedSubs = mergedSubtitles.slice();
       const preservedSrtName = loadedSrtFileName;
 
@@ -1799,10 +1828,11 @@
       invalidateTranscriptCache();
       setProgressPct(0);
 
-      if (preservedSubs.length > 0) {
+      if (preservedRawSubs.length > 0 || preservedSubs.length > 0) {
+        rawTranslatedSubtitles = preservedRawSubs;
         mergedSubtitles = preservedSubs;
         loadedSrtFileName = preservedSrtName;
-        document.getElementById('btnExportSrt').disabled = false;
+        document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
       }
 
       if (currentMediaUrl) {
@@ -1918,17 +1948,18 @@
           setReadyStatus('Invalid or empty .SRT file.', 'err');
           return;
         }
-        mergedSubtitles = items;
+        rawTranslatedSubtitles = items.slice();
+        mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
         loadedSrtFileName = file.name;
-        document.getElementById('btnExportSrt').disabled = false;
+        document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
         updateMediaBadgeText();
         refreshSubtitleAtCurrentTime();
-        logLine('Loaded SRT file: ' + file.name + ' (' + items.length + ' lines).');
+        logLine('Loaded SRT file: ' + file.name + ' (' + mergedSubtitles.length + ' lines).');
 
         if (currentMediaFile) {
-          setReadyStatus('Loaded SRT (' + items.length + ' lines) with video. Ready to play.', 'ok');
+          setReadyStatus('Loaded SRT (' + mergedSubtitles.length + ' lines) with video. Ready to play.', 'ok');
         } else {
-          setReadyStatus('Loaded SRT (' + items.length + ' lines). Select Local Video to watch.', 'ok');
+          setReadyStatus('Loaded SRT (' + mergedSubtitles.length + ' lines). Select Local Video to watch.', 'ok');
         }
       } catch (err) {
         setReadyStatus('SRT read error: ' + (err.message || err), 'err');
@@ -2082,7 +2113,7 @@
       }
     }
 
-    /* ---------------- STT Hallucination / Repetition & Long Segment Splitter ---------------- */
+    /* ---------------- STT Hallucination / Repetition & Safe Sub-Segment Splitter ---------------- */
     function normalizeDedupKey(text) {
       return String(text || '')
         .toLowerCase()
@@ -2101,9 +2132,12 @@
 
     function splitLongRawSegment(seg) {
       const txt = String(seg.origText || '').trim();
-      const dur = Math.max(0.4, (Number(seg.end) || 0) - (Number(seg.start) || 0));
+      const startVal = Math.max(0, Number(seg.start) || 0);
+      const endVal = Math.max(startVal + 0.35, Number(seg.end) || startVal + 0.5);
+      const dur = endVal - startVal;
+
       if (txt.length <= MAX_SEGMENT_CHARS) {
-        return [{ start: seg.start, end: seg.end, origText: txt }];
+        return [{ start: startVal, end: endVal, origText: txt }];
       }
       const parts = txt
         .split(/(?<=[.!?。！？；;،,、])\s+/)
@@ -2111,7 +2145,7 @@
         .filter(Boolean);
 
       if (parts.length <= 1) {
-        return [{ start: seg.start, end: seg.end, origText: txt }];
+        return [{ start: startVal, end: endVal, origText: txt }];
       }
 
       const grouped = [];
@@ -2127,15 +2161,19 @@
       }
       if (buf) grouped.push(buf);
       if (grouped.length <= 1) {
-        return [{ start: seg.start, end: seg.end, origText: txt }];
+        return [{ start: startVal, end: endVal, origText: txt }];
       }
 
       const totalChars = grouped.reduce(function(acc, s) { return acc + s.length; }, 0) || 1;
-      let cursor = Number(seg.start) || 0;
+      let cursor = startVal;
       return grouped.map(function(piece, idx) {
         const share = (piece.length / totalChars) * dur;
-        const nextEnd = idx === grouped.length - 1 ? Number(seg.end) : Number((cursor + share).toFixed(3));
-        const item = { start: Number(cursor.toFixed(3)), end: Math.max(cursor + 0.35, nextEnd), origText: piece };
+        const nextEnd = idx === grouped.length - 1 ? endVal : Math.min(endVal, Number((cursor + share).toFixed(3)));
+        const item = {
+          start: Number(Math.max(startVal, cursor).toFixed(3)),
+          end: Math.max(Number(cursor.toFixed(3)) + 0.3, Number(nextEnd.toFixed(3))),
+          origText: piece
+        };
         cursor = item.end;
         return item;
       });
@@ -2279,7 +2317,7 @@
       throw lastErr || new Error('Groq transcription failed');
     }
 
-    /* ---------------- Clean Target Line Enforcement & Garbled/Hallucinated Token Cleanup ---------------- */
+    /* ---------------- Clean Target Line Enforcement & Garbled/English Fragment Cleanup ---------------- */
     function hasTargetScript(text, targetLang) {
       const t = String(text || '').trim();
       if (!t) return false;
@@ -2306,6 +2344,8 @@
       s = s.replace(/တစ်ဆ\s*\+\s*十八/g, '၁၈');
       s = s.replace(/十八/g, '၁၈');
       s = s.replace(/စီဗရုဝေ|စီဗရုဝ|ဗရုဝေ/g, 'အချိန်-နေရာ');
+      s = s.replace(/([\u1000-\u109F])[A-Za-z]{1,6}(?=[\u1000-\u109F\s။၊,।!?]|$)/g, '$1');
+      s = s.replace(/(^|[\s။၊,।!?])[A-Za-z]{1,4}(?=[\u1000-\u109F])/g, '$1');
       s = s.replace(/\s+/g, ' ').trim();
       return s;
     }
@@ -2360,12 +2400,15 @@
       return line;
     }
 
-    /* ---------------- Split Long / Merged Translations for Readability ---------------- */
+    /* ---------------- Split Long / Merged Translations Within Existing Segment Span ---------------- */
     function splitReadableDisplayLines(item) {
       const myTxt = String(item.myText || '').trim();
-      const dur = Math.max(0.4, (Number(item.end) || 0) - (Number(item.start) || 0));
+      const startVal = Math.max(0, Number(item.start) || 0);
+      const endVal = Math.max(startVal + 0.3, Number(item.end) || startVal + 0.5);
+      const dur = endVal - startVal;
+
       if (myTxt.length <= MAX_DISPLAY_LINE_CHARS) {
-        return [item];
+        return [{ start: startVal, end: endVal, origText: item.origText, myText: myTxt }];
       }
       const chunks = myTxt
         .split(/(?<=[။!?؟。！？])\s+|(?<=၊|,)\s+/)
@@ -2373,7 +2416,7 @@
         .filter(Boolean);
 
       if (chunks.length <= 1) {
-        return [item];
+        return [{ start: startVal, end: endVal, origText: item.origText, myText: myTxt }];
       }
 
       const grouped = [];
@@ -2389,17 +2432,17 @@
       }
       if (buf) grouped.push(buf);
       if (grouped.length <= 1) {
-        return [item];
+        return [{ start: startVal, end: endVal, origText: item.origText, myText: myTxt }];
       }
 
       const totalChars = grouped.reduce(function(acc, s) { return acc + s.length; }, 0) || 1;
-      let cursor = Number(item.start) || 0;
+      let cursor = startVal;
       return grouped.map(function(piece, idx) {
         const share = (piece.length / totalChars) * dur;
-        const nextEnd = idx === grouped.length - 1 ? Number(item.end) : Number((cursor + share).toFixed(3));
+        const nextEnd = idx === grouped.length - 1 ? endVal : Math.min(endVal, Number((cursor + share).toFixed(3)));
         const res = {
-          start: Number(cursor.toFixed(3)),
-          end: Math.max(cursor + 0.35, nextEnd),
+          start: Number(Math.max(startVal, cursor).toFixed(3)),
+          end: Math.max(Number(cursor.toFixed(3)) + 0.25, Number(nextEnd.toFixed(3))),
           origText: idx === 0 ? item.origText : '',
           myText: piece
         };
@@ -2508,7 +2551,7 @@
         'Translate EACH numbered line separately into natural, concise ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
         'Strict Rules:\n' +
         '1. Keep every [index] on its own line—do NOT merge multiple lines into one [index] or skip adjacent lines unnecessarily.\n' +
-        '2. Output ONLY natural ' + targetLang + ' translation without leftover source words or garbled/nonsense syllables.\n' +
+        '2. Output ONLY natural ' + targetLang + ' translation without leftover source words, random English fragments, or garbled syllables.\n' +
         '3. Convert numbers naturally into ' + targetLang + ' (e.g. ၁၈ instead of 十八 or တစ်ဆ+八).\n' +
         '4. If a line is pure non-speech noise, output [index] [SKIP].\n' +
         termLine + ctxLine + '\n' + joined;
@@ -2573,7 +2616,7 @@
         if (!hasTargetScript(myTxt, targetLang)) {
           needsCheck = true;
         }
-        if (!needsCheck && /burmese|myanmar/i.test(String(targetLang || '')) && /十八|ဗရု|[A-Za-z]{2,}/.test(myTxt)) {
+        if (!needsCheck && /burmese|myanmar/i.test(String(targetLang || '')) && /十八|ဗရု|[A-Za-z]+/.test(myTxt)) {
           needsCheck = true;
         }
         if (!needsCheck && myTxt.length > 80) {
@@ -2612,7 +2655,7 @@
 
       const prompt =
         'Review and polish ONLY these lines into clean, natural ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
-        'Remove any stray source characters/numbers/garbled words and output ONLY polished ' + targetLang + ' text. Output [index] [SKIP] if unusable.\n' +
+        'Remove any stray source characters, English fragments, numbers, or garbled words and output ONLY polished ' + targetLang + ' text. Output [index] [SKIP] if unusable.\n' +
         termLine + '\n' + payloadLines;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, 0, modelName, token, 1800);
@@ -2654,14 +2697,16 @@
       return out;
     }
 
-    /* ---------------- Subtitle Timing & Anti-Overlap Polish ---------------- */
+    /* ---------------- Subtitle Timing (No Early Pull + Offset Support + Anti-Overlap) ---------------- */
     function polishSubtitleTimings(list) {
       if (!Array.isArray(list) || list.length === 0) return [];
       const sorted = list
         .map(function(s) {
+          const rawStart = Math.max(0, Number(s.start) || 0);
+          const rawEnd = Math.max(rawStart + 0.25, Number(s.end) || rawStart + MIN_SUB_DURATION_SEC);
           return {
-            start: Math.max(0, Number(s.start) || 0),
-            end: Math.max(0, Number(s.end) || 0),
+            start: rawStart,
+            end: rawEnd,
             origText: String(s.origText || '').trim(),
             myText: String(s.myText || '').trim()
           };
@@ -2676,7 +2721,7 @@
         let desiredEnd = Math.max(cur.end, minEnd);
 
         if (next && next.start > cur.start) {
-          const maxAllowedEnd = Math.max(cur.start + 0.4, next.start - 0.06);
+          const maxAllowedEnd = Math.max(cur.start + 0.35, next.start - 0.05);
           if (desiredEnd > maxAllowedEnd) {
             desiredEnd = maxAllowedEnd;
           }
@@ -2687,6 +2732,24 @@
         cur.end = Math.max(cur.start + 0.25, Number(desiredEnd.toFixed(3)));
       }
       return sorted;
+    }
+
+    function applyTimingOffsetAndSanitize(baseList, offsetSec) {
+      const shift = Number(offsetSec) || 0;
+      const isBurmese = /burmese|myanmar/i.test(String(selectedTargetLang || ''));
+      const shifted = baseList.map(function(item) {
+        const cleanedMy = isBurmese ? normalizeBurmeseNumberAndMix(item.myText) : String(item.myText || '').trim();
+        const nextStart = Math.max(0, Number(((Number(item.start) || 0) + shift).toFixed(3)));
+        const origDur = Math.max(0.35, (Number(item.end) || (nextStart + MIN_SUB_DURATION_SEC)) - (Number(item.start) || 0));
+        const nextEnd = Math.max(nextStart + 0.35, Number((nextStart + origDur).toFixed(3)));
+        return {
+          start: nextStart,
+          end: nextEnd,
+          origText: String(item.origText || '').trim(),
+          myText: cleanedMy
+        };
+      });
+      return polishSubtitleTimings(shifted);
     }
 
     /* ---------------- Translation Stage Over Cached/Fresh Transcript ---------------- */
@@ -2840,10 +2903,11 @@
           cachedSourceLangCode = srcCfg.code;
         }
 
-        mergedSubtitles = await runTranslationStage(
+        rawTranslatedSubtitles = await runTranslationStage(
           flatRawSegments, geminiKeys, srcLangLabel, targetLang, modelName, token
         );
         if (token !== cancelToken) return;
+        mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
 
         document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
         setProgressPct(100);
@@ -2999,7 +3063,7 @@
         setReadyStatus('Re-translating cached link transcript (' + selectedTargetLang + ')...', 'busy');
         logLine('Using cached transcript for link; skipping download & STT.');
         try {
-          mergedSubtitles = await runTranslationStage(
+          rawTranslatedSubtitles = await runTranslationStage(
             cachedTranscriptSegments.slice(),
             keys.geminiKeys,
             getSourceLanguageConfig().label,
@@ -3008,6 +3072,7 @@
             token
           );
           if (token !== cancelToken) return;
+          mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
           document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
           setProgressPct(100);
           stopTimer();
@@ -3377,6 +3442,8 @@
     document.getElementById('subBgOpacityRange').addEventListener('change', function() { saveAllSettings(false); });
     document.getElementById('subBottomOffsetRange').addEventListener('input', applyPlayerPrefs);
     document.getElementById('subBottomOffsetRange').addEventListener('change', function() { saveAllSettings(false); });
+    document.getElementById('subTimingOffsetRange').addEventListener('input', applyPlayerPrefs);
+    document.getElementById('subTimingOffsetRange').addEventListener('change', function() { saveAllSettings(false); });
     document.getElementById('chkSkipSilence').addEventListener('change', function() { saveAllSettings(false); });
 
     document.getElementById('groqModelSelect').addEventListener('change', syncCustomModelVisibility);
