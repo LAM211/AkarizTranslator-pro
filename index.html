@@ -22,6 +22,10 @@
       --my-font: 'Noto Sans Myanmar', 'Padauk', 'Myanmar3', system-ui, -apple-system, sans-serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       background: var(--bg);
       color: var(--text);
@@ -35,8 +39,8 @@
     .app-header {
       position: sticky;
       top: 0;
-      z-index: 40;
-      background: rgba(8, 11, 16, 0.94);
+      z-index: 60;
+      background: rgba(8, 11, 16, 0.96);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--line);
       padding: 10px 14px;
@@ -74,14 +78,14 @@
 
     /* Navigation Drawer */
     .drawer-backdrop {
-      position: fixed; inset: 0; z-index: 90;
-      background: rgba(0, 0, 0, 0.65);
+      position: fixed; inset: 0; z-index: 180;
+      background: rgba(0, 0, 0, 0.72);
       display: none;
     }
     .drawer-backdrop.open { display: block; }
     .nav-drawer {
-      position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
-      width: 270px; max-width: 80vw;
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 190;
+      width: 270px; max-width: 82vw;
       background: #0d1118;
       border-right: 1px solid var(--line);
       padding: 14px;
@@ -121,7 +125,7 @@
     .main-wrap {
       max-width: 680px;
       margin: 0 auto;
-      padding: 10px 12px;
+      padding: 12px 12px 10px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -138,10 +142,10 @@
       background: rgba(20, 184, 166, 0.09);
       border: 1px solid rgba(34, 211, 238, 0.28);
       border-radius: 11px;
-      padding: 9px 12px;
+      padding: 10px 12px;
       font-size: 11.5px;
       color: #cffafe;
-      line-height: 1.45;
+      line-height: 1.5;
     }
     .advice-banner strong { color: #67e8f9; }
 
@@ -194,6 +198,11 @@
       background: rgba(59, 130, 246, 0.2);
       border-color: rgba(96, 165, 250, 0.45);
       color: #dbeafe;
+    }
+    button.btn-srt-load {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.42);
+      color: #d1fae5;
     }
     button.btn-danger {
       background: rgba(239, 68, 68, 0.16);
@@ -299,7 +308,7 @@
       position: absolute;
       top: calc(100% + 3px);
       left: 0;
-      z-index: 35;
+      z-index: 45;
       min-width: 98px;
       max-height: 132px;
       overflow-y: auto;
@@ -334,7 +343,7 @@
       color: #67e8f9;
     }
 
-    .media-badge { font-size: 11px; color: var(--muted); }
+    .media-badge { font-size: 11px; color: var(--muted); word-break: break-all; }
     .hidden-input { display: none; }
     #workerSecretGroup { display: none; }
     #workerSecretGroup.revealed { display: flex; }
@@ -348,6 +357,7 @@
       display: inline-flex; align-items: center; gap: 5px;
       background: #0b0f17; border: 1px solid var(--line);
       border-radius: 7px; padding: 3px 8px; font-size: 11px; color: #cbd5e1;
+      cursor: pointer;
     }
     .q-chip.active { border-color: var(--cyan); color: #fff; }
     .q-chip button {
@@ -355,38 +365,57 @@
       font-size: 11px; cursor: pointer; padding: 0 2px;
     }
 
-    /* Video Player Frame & Portrait/Landscape Rotate (Left/Right) + True Screen-Fit Full View */
+    /* Video Player Frame & Clean Rotate + True Screen-Fit Full View */
     .player-card {
       --rot-deg: 0deg;
       position: relative;
-      background: linear-gradient(180deg, #52525b 0%, #27272a 55%, #09090b 100%);
+      z-index: 10;
+      width: 100%;
+      background: #05070b;
       border: 1px solid var(--line);
       border-radius: 14px;
       overflow: hidden;
-      min-height: 220px;
+      height: 250px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .player-card.rot-90 { --rot-deg: 90deg; }
     .player-card.rot-neg90 { --rot-deg: -90deg; }
+    .player-card.rot-90,
+    .player-card.rot-neg90 {
+      height: 320px;
+    }
+
+    .player-empty-hint {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      pointer-events: none;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      padding: 16px;
+    }
+    .player-card.has-media .player-empty-hint {
+      display: none;
+    }
 
     .player-stage {
       position: relative;
       width: 100%;
-      height: 250px;
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
       transform: rotate(var(--rot-deg));
       transform-origin: center center;
-      transition: transform 0.2s ease, width 0.2s ease, height 0.2s ease;
-    }
-    .player-card.rot-90 .player-stage,
-    .player-card.rot-neg90 .player-stage {
-      width: 250px;
-      height: 100%;
-      min-height: 310px;
+      transition: transform 0.2s ease;
     }
 
     /* Fullscreen Mode: 100% screen fit in both 0deg and rotated 90/-90deg */
@@ -395,10 +424,11 @@
     .player-card.pseudo-fullscreen {
       position: fixed;
       inset: 0;
-      z-index: 120;
+      z-index: 150;
       width: 100vw;
       height: 100vh;
-      min-height: 100vh;
+      max-width: none;
+      max-height: none;
       border-radius: 0;
       border: none;
       background: #000000;
@@ -418,21 +448,12 @@
       max-height: none;
       transform: translate(-50%, -50%) rotate(var(--rot-deg));
     }
-    .player-card:fullscreen.rot-90 .player-stage,
-    .player-card:fullscreen.rot-neg90 .player-stage,
-    .player-card:-webkit-full-screen.rot-90 .player-stage,
-    .player-card:-webkit-full-screen.rot-neg90 .player-stage,
-    .player-card.pseudo-fullscreen.rot-90 .player-stage,
-    .player-card.pseudo-fullscreen.rot-neg90 .player-stage {
-      width: 100vh;
-      height: 100vw;
-    }
 
     .player-top-controls {
       position: absolute;
       top: 9px;
       right: 9px;
-      z-index: 160;
+      z-index: 30;
       display: flex;
       gap: 6px;
     }
@@ -449,25 +470,18 @@
     video#mainVideoPlayer {
       width: 100%;
       height: 100%;
-      max-height: 250px;
       object-fit: contain;
-      display: block;
-      background: transparent;
+      display: none;
+      background: #000000;
       position: relative;
       z-index: 1;
+    }
+    .player-card.has-media video#mainVideoPlayer {
+      display: block;
     }
     video#mainVideoPlayer::-webkit-media-controls-fullscreen-button {
       display: none !important;
       -webkit-appearance: none;
-    }
-    .player-card:fullscreen video#mainVideoPlayer,
-    .player-card:-webkit-full-screen video#mainVideoPlayer,
-    .player-card.pseudo-fullscreen video#mainVideoPlayer {
-      width: 100%;
-      height: 100%;
-      max-width: none;
-      max-height: none;
-      object-fit: contain;
     }
 
     /* Subtitle Overlay inside Player - Always above video & native controls */
@@ -476,7 +490,7 @@
       left: 10px;
       right: 10px;
       bottom: 58px;
-      z-index: 2147483647;
+      z-index: 40;
       pointer-events: none;
       display: none;
       flex-direction: column;
@@ -521,7 +535,7 @@
       color: var(--muted);
     }
     .ready-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
-    .ready-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .ready-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .elapsed-text { font-size: 11px; }
     .dot {
       width: 7px; height: 7px; border-radius: 50%;
@@ -643,6 +657,9 @@
             <button type="button" id="btnPickLocalAudio" class="pill-btn">Audio File</button>
             <input id="localAudioInput" class="hidden-input" type="file" accept="audio/*" />
 
+            <button type="button" id="btnLoadSrtFile" class="pill-btn btn-srt-load">Load .SRT</button>
+            <input id="localSrtInput" class="hidden-input" type="file" accept=".srt,text/plain" />
+
             <button type="button" id="btnClearLocalMedia" class="pill-btn btn-danger" title="Clear Media">&#128465;</button>
           </div>
 
@@ -671,6 +688,10 @@
         <div class="player-top-controls">
           <button type="button" id="btnRotatePlayer" class="overlay-chip-btn">Rotate</button>
           <button type="button" id="btnFullViewPlayer" class="overlay-chip-btn">Full View</button>
+        </div>
+
+        <div id="playerEmptyHint" class="player-empty-hint">
+          <div>Select <strong>Local Video</strong> + <strong>Load .SRT</strong> or paste a Link to play</div>
         </div>
 
         <div id="playerStage" class="player-stage">
@@ -828,7 +849,7 @@
         </div>
         <div class="field-group">
           <label for="glossaryInput">Character / Sect / Term Glossary (One mapping per line, e.g. စီမာရူ = Sima Ru)</label>
-          <textarea id="glossaryInput" class="dark-input" rows="3" placeholder="စီမာရူ = Sima Ru"></textarea>
+          <textarea id="glossaryInput" class="dark-input" rows="3" placeholder="时空管理局 = အချိန်-နေရာ စီမံခန့်ခွဲရေးဌာန"></textarea>
         </div>
         <div class="btn-row">
           <button type="button" id="btnSaveAiSettings" class="pill-btn btn-translate">Save AI Keys &amp; Settings</button>
@@ -865,6 +886,7 @@
   </main>
 
   <script>
+    const STORAGE_KEY = 'akariz_v1009lite_settings';
     const TARGET_SAMPLE_RATE = 16000;
     const SILENCE_RMS_THRESHOLD = 0.0042;
     const MAX_RETRIES = 1;
@@ -874,7 +896,8 @@
     const TRANSLATE_BATCH_SIZE = 18;
     const MAX_TRANSLATE_CONCURRENCY = 2;
     const MIN_SUB_DURATION_SEC = 1.15;
-    const MAX_SEGMENT_CHARS = 78;
+    const MAX_SEGMENT_CHARS = 64;
+    const MAX_DISPLAY_LINE_CHARS = 68;
     const PRO_TAP_WINDOW_MS = 2500;
     const PRO_TAP_REQUIRED = 5;
     const WORKER_AUTO_HIDE_MS = 20000;
@@ -920,6 +943,7 @@
       /清晰的口语/i
     ];
 
+    let activeTabKey = 'player';
     let selectedSourceLang = 'auto';
     let selectedTargetLang = 'Burmese (Myanmar)';
     let openLangKind = null;
@@ -929,6 +953,12 @@
     let currentMediaUrl = null;
     let currentMediaDuration = 0;
     let currentMediaKey = '';
+    let loadedSrtFileName = '';
+    let lastMediaLabel = '';
+    let lastPlaybackKey = '';
+    let lastPlaybackTime = 0;
+    let lastResumeSaveMs = 0;
+
     let cachedTranscriptSegments = [];
     let cachedTranscriptKey = '';
     let cachedSourceLangCode = '';
@@ -1009,6 +1039,24 @@
       cachedSourceLangCode = '';
     }
 
+    function updateMediaBadgeText() {
+      const parts = [];
+      if (currentMediaFile) {
+        parts.push(currentMediaFile.name + ' (' + formatBytes(currentMediaFile.size) + ')');
+      } else if (lastMediaLabel) {
+        parts.push('Last: ' + lastMediaLabel);
+      }
+      if (loadedSrtFileName) {
+        parts.push('SRT: ' + loadedSrtFileName);
+      }
+      document.getElementById('localMediaBadge').textContent = parts.join(' · ');
+    }
+
+    function setPlayerHasMedia(hasMedia) {
+      const frame = document.getElementById('playerFrame');
+      if (frame) frame.classList.toggle('has-media', Boolean(hasMedia));
+    }
+
     /* ---------------- Inline Scroll-With-Page Language Popovers ---------------- */
     function renderLangPopovers() {
       const srcMenu = document.getElementById('sourceLangMenu');
@@ -1034,7 +1082,7 @@
           }
           closeAllLangPopovers();
           renderLangPopovers();
-          saveAllSettings();
+          saveAllSettings(true);
         });
       });
 
@@ -1044,7 +1092,7 @@
           selectedTargetLang = btn.getAttribute('data-tgt-val');
           closeAllLangPopovers();
           renderLangPopovers();
-          saveAllSettings();
+          saveAllSettings(true);
         });
       });
 
@@ -1079,17 +1127,28 @@
       document.getElementById('drawerBackdrop').classList.toggle('open', Boolean(open));
     }
 
-    function switchTab(tabKey, btnEl) {
+    function switchTab(tabKey, btnEl, skipSave) {
       closeAllLangPopovers();
+      const validTabs = ['player', 'playerSetting', 'aiPipeline', 'extractorCookies'];
+      const chosenTab = validTabs.includes(tabKey) ? tabKey : 'player';
+      activeTabKey = chosenTab;
+
       document.querySelectorAll('.tab-view').forEach(function(el) { el.classList.remove('active'); });
       document.querySelectorAll('.nav-item').forEach(function(el) { el.classList.remove('active'); });
-      const target = document.getElementById('tab-' + tabKey);
+
+      const target = document.getElementById('tab-' + chosenTab);
       if (target) target.classList.add('active');
-      if (btnEl) btnEl.classList.add('active');
-      if (tabKey !== 'extractorCookies') {
+
+      const activeBtn = btnEl || document.querySelector('#navDrawer .nav-item[data-tab="' + chosenTab + '"]');
+      if (activeBtn) activeBtn.classList.add('active');
+
+      if (chosenTab !== 'extractorCookies') {
         hideWorkerUrlField();
       }
       toggleDrawer(false);
+      if (!skipSave) {
+        saveAllSettings(true);
+      }
     }
 
     /* ---------------- Secret "pro" Tap Trigger (5 taps in 2.5s + 20s Auto-Hide) ---------------- */
@@ -1206,7 +1265,7 @@
       }
     }
 
-    /* ---------------- Player Appearance & Settings Persistence ---------------- */
+    /* ---------------- Player Appearance & Settings / Session Persistence ---------------- */
     function syncFontColorFromPreset() {
       const sel = document.getElementById('subFontColorSelect');
       const picker = document.getElementById('subFontColorPicker');
@@ -1271,7 +1330,7 @@
       hideWorkerUrlField();
       try {
         const d = JSON.parse(
-          localStorage.getItem('akariz_v1009lite_settings') ||
+          localStorage.getItem(STORAGE_KEY) ||
           localStorage.getItem('akariz_v10010_settings') ||
           localStorage.getItem('akariz_v1009_settings') ||
           localStorage.getItem('akariz_v1008_settings') ||
@@ -1309,16 +1368,40 @@
         if (typeof d.skipSilence === 'boolean') document.getElementById('chkSkipSilence').checked = d.skipSilence;
         if (d.workerUrl) document.getElementById('workerEndpointInput').value = d.workerUrl;
         if (d.cookiesText) document.getElementById('cookiesTextInput').value = d.cookiesText;
+
+        if (Array.isArray(d.linkQueue)) {
+          linkQueue = d.linkQueue.filter(function(u) { return typeof u === 'string' && u.trim(); }).slice(0, MAX_QUEUE_LINKS);
+        }
+        if (typeof d.linkInputVal === 'string') {
+          document.getElementById('linkInputBox').value = d.linkInputVal;
+        }
+        if (typeof d.lastMediaLabel === 'string') {
+          lastMediaLabel = d.lastMediaLabel;
+        }
+        if (typeof d.lastPlaybackKey === 'string') {
+          lastPlaybackKey = d.lastPlaybackKey;
+        }
+        if (typeof d.lastPlaybackTime === 'number' && Number.isFinite(d.lastPlaybackTime)) {
+          lastPlaybackTime = d.lastPlaybackTime;
+        }
+        if (typeof d.activeTab === 'string') {
+          activeTabKey = d.activeTab;
+        }
       } catch (e) {}
+
       hideWorkerUrlField();
       renderLangPopovers();
+      renderLinkChips();
+      updateMediaBadgeText();
       syncCustomModelVisibility();
       applyPlayerPrefs();
+      switchTab(activeTabKey, null, true);
     }
 
-    function saveAllSettings() {
+    function saveAllSettings(silent) {
       syncCustomModelVisibility();
       const payload = {
+        activeTab: activeTabKey || 'player',
         groqKey1: document.getElementById('groqKey1').value.trim(),
         groqKey2: document.getElementById('groqKey2').value.trim(),
         geminiKey1: document.getElementById('geminiKey1').value.trim(),
@@ -1338,12 +1421,21 @@
         subBottomOffset: Number(document.getElementById('subBottomOffsetRange').value) ?? 58,
         skipSilence: document.getElementById('chkSkipSilence').checked,
         workerUrl: document.getElementById('workerEndpointInput').value.trim(),
-        cookiesText: document.getElementById('cookiesTextInput').value
+        cookiesText: document.getElementById('cookiesTextInput').value,
+        linkQueue: linkQueue.slice(0, MAX_QUEUE_LINKS),
+        linkInputVal: document.getElementById('linkInputBox').value,
+        lastMediaLabel: lastMediaLabel,
+        lastPlaybackKey: lastPlaybackKey,
+        lastPlaybackTime: lastPlaybackTime
       };
-      localStorage.setItem('akariz_v1009lite_settings', JSON.stringify(payload));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {}
       applyPlayerPrefs();
-      setReadyStatus('Settings saved.', 'ok');
-      logLine('Saved settings (Groq: ' + payload.groqModel + ', Gemini: ' + payload.geminiModel + ').');
+      if (!silent) {
+        setReadyStatus('Settings saved.', 'ok');
+        logLine('Saved settings (Groq: ' + payload.groqModel + ', Gemini: ' + payload.geminiModel + ').');
+      }
     }
 
     function getApiKeys() {
@@ -1361,7 +1453,7 @@
     /* ---------------- API Key Connectivity Tester ---------------- */
     async function testAllConfiguredApis() {
       if (isRunning) return;
-      saveAllSettings();
+      saveAllSettings(false);
       const groqModel = getActiveGroqModel();
       const geminiModel = getActiveGeminiModel();
       const slots = [
@@ -1465,12 +1557,24 @@
       box.innerHTML = linkQueue.map(function(url, idx) {
         const activeCls = idx === 0 ? 'q-chip active' : 'q-chip';
         const shortUrl = url.slice(0, 26) + (url.length > 26 ? '...' : '');
-        return '<div class="' + activeCls + '"><span>#' + (idx + 1) + ' ' + escapeHtml(shortUrl) + '</span><button type="button" data-rm-idx="' + idx + '">&#10005;</button></div>';
+        return '<div class="' + activeCls + '" data-sel-idx="' + idx + '"><span>#' + (idx + 1) + ' ' + escapeHtml(shortUrl) + '</span><button type="button" data-rm-idx="' + idx + '">&#10005;</button></div>';
       }).join('');
+      box.querySelectorAll('[data-sel-idx]').forEach(function(chip) {
+        chip.addEventListener('click', function(ev) {
+          if (ev.target && ev.target.hasAttribute('data-rm-idx')) return;
+          const idx = Number(chip.getAttribute('data-sel-idx'));
+          if (linkQueue[idx]) {
+            document.getElementById('linkInputBox').value = linkQueue[idx];
+            saveAllSettings(true);
+          }
+        });
+      });
       box.querySelectorAll('[data-rm-idx]').forEach(function(btn) {
-        btn.addEventListener('click', function() {
+        btn.addEventListener('click', function(ev) {
+          ev.stopPropagation();
           linkQueue.splice(Number(btn.getAttribute('data-rm-idx')), 1);
           renderLinkChips();
+          saveAllSettings(true);
         });
       });
       document.getElementById('linkInputBox').placeholder = '#' + (linkQueue.length + 1) + ' Link (TikTok / FB / URL / Direct MP4)';
@@ -1488,6 +1592,7 @@
       linkQueue.push(val);
       inp.value = '';
       renderLinkChips();
+      saveAllSettings(true);
       setReadyStatus('Added link #' + linkQueue.length + '.', 'ok');
     }
 
@@ -1495,6 +1600,7 @@
       linkQueue = [];
       document.getElementById('linkInputBox').value = '';
       renderLinkChips();
+      saveAllSettings(true);
       setReadyStatus('Links cleared.', 'ok');
     }
 
@@ -1508,6 +1614,7 @@
         if (linkQueue.length < MAX_QUEUE_LINKS) linkQueue.push(lines[i]);
       }
       renderLinkChips();
+      saveAllSettings(true);
       setReadyStatus('Loaded ' + lines.length + ' link(s) from TXT.', 'ok');
     }
 
@@ -1523,6 +1630,7 @@
       }
       audioChunks = [];
       mergedSubtitles = [];
+      loadedSrtFileName = '';
       activeGlossaryMap = parseManualGlossary();
       document.getElementById('btnExportSrt').disabled = true;
       document.getElementById('videoSubOverlay').classList.remove('visible');
@@ -1542,14 +1650,19 @@
       currentMediaFile = null;
       currentMediaDuration = 0;
       currentMediaKey = '';
+      lastMediaLabel = '';
+      lastPlaybackKey = '';
+      lastPlaybackTime = 0;
 
       const player = document.getElementById('mainVideoPlayer');
       player.pause();
       player.removeAttribute('src');
       player.load();
+      setPlayerHasMedia(false);
 
-      document.getElementById('localMediaBadge').textContent = '';
+      updateMediaBadgeText();
       updateQueueMeta();
+      saveAllSettings(true);
       setBusyState(false);
       setReadyStatus('Ready', 'ok');
     }
@@ -1559,7 +1672,7 @@
       clearLocalMediaOnly();
     }
 
-    /* ---------------- Player Portrait/Landscape Rotate (Left & Right) + True Screen-Fit Full View ---------------- */
+    /* ---------------- Player Clean Rotate & True Screen-Fit Full View ---------------- */
     function applyRotateClasses() {
       const frame = document.getElementById('playerFrame');
       const deg = ROTATE_CYCLE[rotateCycleIdx % ROTATE_CYCLE.length];
@@ -1598,11 +1711,12 @@
         }
       } else if (isRotated) {
         const fw = frame.clientWidth || 340;
-        stage.style.width = '310px';
+        const fh = frame.clientHeight || 320;
+        stage.style.width = fh + 'px';
         stage.style.height = fw + 'px';
       } else {
-        stage.style.width = '';
-        stage.style.height = '';
+        stage.style.width = '100%';
+        stage.style.height = '100%';
       }
     }
 
@@ -1660,7 +1774,7 @@
       applyRotateClasses();
     }
 
-    /* ---------------- Local Video / Audio Selection (No Auto AI Process) ---------------- */
+    /* ---------------- Local Video / Audio Selection & Resume Position ---------------- */
     async function onLocalVideoPicked(e) {
       const file = e.target.files && e.target.files[0];
       e.target.value = '';
@@ -1676,11 +1790,20 @@
     }
 
     async function loadLocalMediaFile(file, kind) {
+      const preservedSubs = mergedSubtitles.slice();
+      const preservedSrtName = loadedSrtFileName;
+
       cancelToken += 1;
       stopTimer();
       cleanupChunksAndSubtitles();
       invalidateTranscriptCache();
       setProgressPct(0);
+
+      if (preservedSubs.length > 0) {
+        mergedSubtitles = preservedSubs;
+        loadedSrtFileName = preservedSrtName;
+        document.getElementById('btnExportSrt').disabled = false;
+      }
 
       if (currentMediaUrl) {
         try { URL.revokeObjectURL(currentMediaUrl); } catch (err) {}
@@ -1689,13 +1812,15 @@
 
       currentMediaFile = file;
       currentMediaKey = buildMediaCacheKey(file, kind);
+      lastMediaLabel = file.name + ' (' + formatBytes(file.size) + ')';
       currentMediaUrl = URL.createObjectURL(file);
 
       const player = document.getElementById('mainVideoPlayer');
       player.pause();
       player.src = currentMediaUrl;
+      setPlayerHasMedia(true);
 
-      document.getElementById('localMediaBadge').textContent = file.name + ' (' + formatBytes(file.size) + ')';
+      updateMediaBadgeText();
       setBusyState(false);
 
       const dur = await new Promise(function(resolve) {
@@ -1713,8 +1838,101 @@
 
       currentMediaDuration = dur;
       updateQueueMeta();
+
+      const resumeFileKey = 'file::' + file.name + '::' + file.size;
+      if (lastPlaybackKey === resumeFileKey && lastPlaybackTime > 1 && (dur <= 0 || lastPlaybackTime < dur - 1)) {
+        try { player.currentTime = lastPlaybackTime; } catch (e) {}
+        logLine('Resumed ' + file.name + ' at ' + formatClock(lastPlaybackTime));
+      } else {
+        lastPlaybackKey = resumeFileKey;
+        lastPlaybackTime = 0;
+      }
+      saveAllSettings(true);
+      refreshSubtitleAtCurrentTime();
+
       logLine('Loaded ' + kind + ': ' + file.name + ' (' + formatBytes(file.size) + ', ' + formatClock(dur) + ')');
-      setReadyStatus('Loaded. Tap AI Translate to start.', 'ok');
+      if (mergedSubtitles.length > 0) {
+        setReadyStatus('Loaded video + SRT (' + mergedSubtitles.length + ' lines). Ready to play.', 'ok');
+      } else {
+        setReadyStatus('Loaded. Tap AI Translate or Load .SRT.', 'ok');
+      }
+    }
+
+    /* ---------------- Load External .SRT File (Offline Playback Without AI) ---------------- */
+    function parseSrtTimestampToSec(tsStr) {
+      const m = String(tsStr || '').trim().match(/^(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})$/);
+      if (!m) return null;
+      const h = Number(m[1]) || 0;
+      const min = Number(m[2]) || 0;
+      const s = Number(m[3]) || 0;
+      const msRaw = m[4].padEnd(3, '0').slice(0, 3);
+      const ms = Number(msRaw) || 0;
+      return h * 3600 + min * 60 + s + ms / 1000;
+    }
+
+    function parseSrtContent(rawText) {
+      const normalized = String(rawText || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const blocks = normalized.split(/\n{2,}/);
+      const parsedList = [];
+
+      for (let i = 0; i < blocks.length; i++) {
+        const lines = blocks[i].split('\n').map(function(l) { return l.trim(); }).filter(Boolean);
+        if (lines.length < 2) continue;
+
+        let timeLineIdx = 0;
+        if (!lines[0].includes('-->') && lines[1] && lines[1].includes('-->')) {
+          timeLineIdx = 1;
+        }
+        const timeLine = lines[timeLineIdx];
+        if (!timeLine || !timeLine.includes('-->')) continue;
+
+        const parts = timeLine.split('-->');
+        const startSec = parseSrtTimestampToSec(parts[0]);
+        const endSec = parseSrtTimestampToSec((parts[1] || '').split(/\s+/)[0]);
+        if (startSec === null || endSec === null) continue;
+
+        const textLines = lines.slice(timeLineIdx + 1);
+        if (textLines.length === 0) continue;
+
+        const myText = textLines[0];
+        const origText = textLines.length > 1 ? textLines.slice(1).join(' ') : '';
+        parsedList.push({
+          start: startSec,
+          end: Math.max(startSec + 0.3, endSec),
+          myText: myText,
+          origText: origText
+        });
+      }
+      return parsedList;
+    }
+
+    async function onLocalSrtPicked(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+
+      try {
+        const content = await file.text();
+        const items = parseSrtContent(content);
+        if (items.length === 0) {
+          setReadyStatus('Invalid or empty .SRT file.', 'err');
+          return;
+        }
+        mergedSubtitles = items;
+        loadedSrtFileName = file.name;
+        document.getElementById('btnExportSrt').disabled = false;
+        updateMediaBadgeText();
+        refreshSubtitleAtCurrentTime();
+        logLine('Loaded SRT file: ' + file.name + ' (' + items.length + ' lines).');
+
+        if (currentMediaFile) {
+          setReadyStatus('Loaded SRT (' + items.length + ' lines) with video. Ready to play.', 'ok');
+        } else {
+          setReadyStatus('Loaded SRT (' + items.length + ' lines). Select Local Video to watch.', 'ok');
+        }
+      } catch (err) {
+        setReadyStatus('SRT read error: ' + (err.message || err), 'err');
+      }
     }
 
     /* ---------------- Main AI Translate Dispatcher ---------------- */
@@ -2061,7 +2279,7 @@
       throw lastErr || new Error('Groq transcription failed');
     }
 
-    /* ---------------- Clean Target Line Enforcement & Safe Number Cleanup ---------------- */
+    /* ---------------- Clean Target Line Enforcement & Garbled/Hallucinated Token Cleanup ---------------- */
     function hasTargetScript(text, targetLang) {
       const t = String(text || '').trim();
       if (!t) return false;
@@ -2087,6 +2305,7 @@
       let s = String(text || '');
       s = s.replace(/တစ်ဆ\s*\+\s*十八/g, '၁၈');
       s = s.replace(/十八/g, '၁၈');
+      s = s.replace(/စီဗရုဝေ|စီဗရုဝ|ဗရုဝေ/g, 'အချိန်-နေရာ');
       s = s.replace(/\s+/g, ' ').trim();
       return s;
     }
@@ -2141,7 +2360,54 @@
       return line;
     }
 
-    /* ---------------- Split Merged Long Translation Across Consecutive Segments ---------------- */
+    /* ---------------- Split Long / Merged Translations for Readability ---------------- */
+    function splitReadableDisplayLines(item) {
+      const myTxt = String(item.myText || '').trim();
+      const dur = Math.max(0.4, (Number(item.end) || 0) - (Number(item.start) || 0));
+      if (myTxt.length <= MAX_DISPLAY_LINE_CHARS) {
+        return [item];
+      }
+      const chunks = myTxt
+        .split(/(?<=[။!?؟。！？])\s+|(?<=၊|,)\s+/)
+        .map(function(p) { return p.trim(); })
+        .filter(Boolean);
+
+      if (chunks.length <= 1) {
+        return [item];
+      }
+
+      const grouped = [];
+      let buf = '';
+      for (let i = 0; i < chunks.length; i++) {
+        const cand = buf ? (buf + ' ' + chunks[i]) : chunks[i];
+        if (cand.length > MAX_DISPLAY_LINE_CHARS && buf) {
+          grouped.push(buf);
+          buf = chunks[i];
+        } else {
+          buf = cand;
+        }
+      }
+      if (buf) grouped.push(buf);
+      if (grouped.length <= 1) {
+        return [item];
+      }
+
+      const totalChars = grouped.reduce(function(acc, s) { return acc + s.length; }, 0) || 1;
+      let cursor = Number(item.start) || 0;
+      return grouped.map(function(piece, idx) {
+        const share = (piece.length / totalChars) * dur;
+        const nextEnd = idx === grouped.length - 1 ? Number(item.end) : Number((cursor + share).toFixed(3));
+        const res = {
+          start: Number(cursor.toFixed(3)),
+          end: Math.max(cursor + 0.35, nextEnd),
+          origText: idx === 0 ? item.origText : '',
+          myText: piece
+        };
+        cursor = res.end;
+        return res;
+      });
+    }
+
     function expandMergedTranslations(segments, parsedMap, targetLang) {
       const out = [];
       let i = 0;
@@ -2169,12 +2435,13 @@
                 const targetSeg = segments[i + k];
                 const piece = parts[Math.min(parts.length - 1, k)];
                 if (piece && !isKnownHallucinationText(piece)) {
-                  out.push({
+                  const expanded = splitReadableDisplayLines({
                     start: targetSeg.start,
                     end: targetSeg.end,
                     origText: targetSeg.origText,
                     myText: piece
                   });
+                  out.push.apply(out, expanded);
                 }
               }
               i = spanEndIdx + 1;
@@ -2184,12 +2451,13 @@
         }
 
         if (curVal && curVal !== '__SKIP__') {
-          out.push({
+          const expandedSingle = splitReadableDisplayLines({
             start: curSeg.start,
             end: curSeg.end,
             origText: curSeg.origText,
             myText: curVal
           });
+          out.push.apply(out, expandedSingle);
         }
         i++;
       }
@@ -2205,7 +2473,7 @@
 
       const prompt =
         'Translate these lines strictly into natural ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
-        'Output ONLY [index] followed by ' + targetLang + ' text. Do NOT mix source characters or copy source text. If untranslatable, output [index] [SKIP].\n' +
+        'Output ONLY [index] followed by ' + targetLang + ' text. Fix any STT phonetic typos cleanly; do NOT invent garbled syllables or copy source text. If untranslatable, output [index] [SKIP].\n' +
         termLine + '\n' + joined;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, keyOffset + 1, modelName, token, 1200);
@@ -2237,10 +2505,10 @@
       const ctxLine = prevContextTail ? 'Prev line context: ' + prevContextTail + '\n' : '';
 
       const prompt =
-        'Translate EACH numbered line separately into natural ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
+        'Translate EACH numbered line separately into natural, concise ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
         'Strict Rules:\n' +
         '1. Keep every [index] on its own line—do NOT merge multiple lines into one [index] or skip adjacent lines unnecessarily.\n' +
-        '2. Output ONLY natural ' + targetLang + ' translation without leftover source words or mixed random letters.\n' +
+        '2. Output ONLY natural ' + targetLang + ' translation without leftover source words or garbled/nonsense syllables.\n' +
         '3. Convert numbers naturally into ' + targetLang + ' (e.g. ၁၈ instead of 十八 or တစ်ဆ+八).\n' +
         '4. If a line is pure non-speech noise, output [index] [SKIP].\n' +
         termLine + ctxLine + '\n' + joined;
@@ -2305,10 +2573,10 @@
         if (!hasTargetScript(myTxt, targetLang)) {
           needsCheck = true;
         }
-        if (!needsCheck && /burmese|myanmar/i.test(String(targetLang || '')) && /十八|[A-Za-z]{2,}/.test(myTxt)) {
+        if (!needsCheck && /burmese|myanmar/i.test(String(targetLang || '')) && /十八|ဗရု|[A-Za-z]{2,}/.test(myTxt)) {
           needsCheck = true;
         }
-        if (!needsCheck && myTxt.length > 85) {
+        if (!needsCheck && myTxt.length > 80) {
           needsCheck = true;
         }
         if (!needsCheck && glossaryPairs.length > 0) {
@@ -2344,7 +2612,7 @@
 
       const prompt =
         'Review and polish ONLY these lines into clean, natural ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
-        'Remove any stray source characters/numbers/noise and output ONLY polished ' + targetLang + ' text. Output [index] [SKIP] if unusable.\n' +
+        'Remove any stray source characters/numbers/garbled words and output ONLY polished ' + targetLang + ' text. Output [index] [SKIP] if unusable.\n' +
         termLine + '\n' + payloadLines;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, 0, modelName, token, 1800);
@@ -2372,12 +2640,13 @@
       for (let i = 0; i < items.length; i++) {
         if (dropSet.has(i)) continue;
         if (updatedMap.has(i)) {
-          out.push({
+          const splitItems = splitReadableDisplayLines({
             start: items[i].start,
             end: items[i].end,
             origText: items[i].origText,
             myText: updatedMap.get(i)
           });
+          out.push.apply(out, splitItems);
         } else {
           out.push(items[i]);
         }
@@ -2487,7 +2756,7 @@
         return;
       }
 
-      saveAllSettings();
+      saveAllSettings(true);
       cancelToken += 1;
       const token = cancelToken;
 
@@ -2709,6 +2978,10 @@
     async function runOnlineLinkPipeline(url) {
       const linkCacheKey = 'link::' + url;
       const keys = getApiKeys();
+      lastMediaLabel = url.slice(0, 48);
+      lastPlaybackKey = linkCacheKey;
+      updateMediaBadgeText();
+      saveAllSettings(true);
 
       if (
         cachedTranscriptKey === linkCacheKey &&
@@ -2717,7 +2990,7 @@
         cachedTranscriptSegments.length > 0 &&
         keys.geminiKeys.length > 0
       ) {
-        saveAllSettings();
+        saveAllSettings(true);
         cancelToken += 1;
         const token = cancelToken;
         setBusyState(true);
@@ -2777,6 +3050,7 @@
           currentMediaUrl = URL.createObjectURL(tiktokBlob);
           const player = document.getElementById('mainVideoPlayer');
           player.src = currentMediaUrl;
+          setPlayerHasMedia(true);
 
           if (keys.groqKeys.length > 0 && keys.geminiKeys.length > 0) {
             logLine('TikTok media ready (' + formatBytes(tiktokBlob.size) + '). Starting AI pipeline...');
@@ -2819,6 +3093,7 @@
 
         const player = document.getElementById('mainVideoPlayer');
         player.src = streamUrl;
+        setPlayerHasMedia(true);
 
         if (keys.groqKeys.length > 0 && keys.geminiKeys.length > 0) {
           setReadyStatus('Buffering stream media for AI pipeline...', 'busy');
@@ -2843,7 +3118,18 @@
       }
     }
 
-    /* ---------------- Subtitles State & Player Overlay Sync ---------------- */
+    /* ---------------- Subtitles State, Playback Resume & Player Overlay Sync ---------------- */
+    function persistPlaybackPosition(forceNow) {
+      const player = document.getElementById('mainVideoPlayer');
+      if (!player || !player.src) return;
+      const cur = Number(player.currentTime) || 0;
+      const now = performance.now();
+      if (!forceNow && (now - lastResumeSaveMs) < 3500) return;
+      lastResumeSaveMs = now;
+      lastPlaybackTime = Number(cur.toFixed(2));
+      saveAllSettings(true);
+    }
+
     function refreshSubtitleAtCurrentTime() {
       const player = document.getElementById('mainVideoPlayer');
       const t = player ? (player.currentTime || 0) : 0;
@@ -2856,7 +3142,7 @@
       const seg = mergedSubtitles.find(function(s) { return t >= s.start && t <= s.end; });
       if (seg) {
         document.getElementById('overlayLineMy').textContent = seg.myText;
-        document.getElementById('overlayLineOrig').textContent = seg.origText;
+        document.getElementById('overlayLineOrig').textContent = seg.origText || '';
         overlay.classList.add('visible');
       } else {
         overlay.classList.remove('visible');
@@ -2864,8 +3150,17 @@
     }
 
     const mainVideoEl = document.getElementById('mainVideoPlayer');
-    mainVideoEl.addEventListener('timeupdate', refreshSubtitleAtCurrentTime);
-    mainVideoEl.addEventListener('seeked', refreshSubtitleAtCurrentTime);
+    mainVideoEl.addEventListener('timeupdate', function() {
+      refreshSubtitleAtCurrentTime();
+      persistPlaybackPosition(false);
+    });
+    mainVideoEl.addEventListener('pause', function() {
+      persistPlaybackPosition(true);
+    });
+    mainVideoEl.addEventListener('seeked', function() {
+      refreshSubtitleAtCurrentTime();
+      persistPlaybackPosition(true);
+    });
     mainVideoEl.addEventListener('play', refreshSubtitleAtCurrentTime);
 
     /* ---------------- Full Original Audio & Export .SRT ---------------- */
@@ -3042,6 +3337,9 @@
       }
     });
 
+    document.getElementById('linkInputBox').addEventListener('input', function() {
+      saveAllSettings(true);
+    });
     document.getElementById('btnAddLink').addEventListener('click', addLinkToQueue);
     document.getElementById('btnImportTxt').addEventListener('click', function() { document.getElementById('txtLinksInput').click(); });
     document.getElementById('txtLinksInput').addEventListener('change', importLinksFromTxt);
@@ -3053,6 +3351,8 @@
     document.getElementById('localVideoInput').addEventListener('change', onLocalVideoPicked);
     document.getElementById('btnPickLocalAudio').addEventListener('click', function() { document.getElementById('localAudioInput').click(); });
     document.getElementById('localAudioInput').addEventListener('change', onLocalAudioPicked);
+    document.getElementById('btnLoadSrtFile').addEventListener('click', function() { document.getElementById('localSrtInput').click(); });
+    document.getElementById('localSrtInput').addEventListener('change', onLocalSrtPicked);
     document.getElementById('btnClearLocalMedia').addEventListener('click', clearLocalMediaOnly);
 
     document.getElementById('btnSaveFullOrigAudio').addEventListener('click', saveFullOriginalAudioManual);
@@ -3068,29 +3368,30 @@
     });
 
     ['subFontSizeInput', 'subDisplayMode', 'myFontFamilySelect', 'subBgColorSelect'].forEach(function(id) {
-      document.getElementById(id).addEventListener('change', function() { applyPlayerPrefs(); saveAllSettings(); });
+      document.getElementById(id).addEventListener('change', function() { applyPlayerPrefs(); saveAllSettings(false); });
     });
-    document.getElementById('subFontColorSelect').addEventListener('change', function() { syncFontColorFromPreset(); applyPlayerPrefs(); saveAllSettings(); });
+    document.getElementById('subFontColorSelect').addEventListener('change', function() { syncFontColorFromPreset(); applyPlayerPrefs(); saveAllSettings(false); });
     document.getElementById('subFontColorPicker').addEventListener('input', function() { syncFontColorFromPicker(); applyPlayerPrefs(); });
-    document.getElementById('subFontColorPicker').addEventListener('change', saveAllSettings);
+    document.getElementById('subFontColorPicker').addEventListener('change', function() { saveAllSettings(false); });
     document.getElementById('subBgOpacityRange').addEventListener('input', applyPlayerPrefs);
-    document.getElementById('subBgOpacityRange').addEventListener('change', saveAllSettings);
+    document.getElementById('subBgOpacityRange').addEventListener('change', function() { saveAllSettings(false); });
     document.getElementById('subBottomOffsetRange').addEventListener('input', applyPlayerPrefs);
-    document.getElementById('subBottomOffsetRange').addEventListener('change', saveAllSettings);
-    document.getElementById('chkSkipSilence').addEventListener('change', saveAllSettings);
+    document.getElementById('subBottomOffsetRange').addEventListener('change', function() { saveAllSettings(false); });
+    document.getElementById('chkSkipSilence').addEventListener('change', function() { saveAllSettings(false); });
 
     document.getElementById('groqModelSelect').addEventListener('change', syncCustomModelVisibility);
     document.getElementById('geminiModelSelect').addEventListener('change', syncCustomModelVisibility);
-    document.getElementById('btnSaveAiSettings').addEventListener('click', saveAllSettings);
+    document.getElementById('btnSaveAiSettings').addEventListener('click', function() { saveAllSettings(false); });
     document.getElementById('btnTestApis').addEventListener('click', testAllConfiguredApis);
     document.getElementById('btnClearLog').addEventListener('click', function() { document.getElementById('consoleLogBox').textContent = ''; });
 
     document.getElementById('btnSaveExtractor').addEventListener('click', function() {
-      saveAllSettings();
+      saveAllSettings(false);
       hideWorkerUrlField();
     });
 
     window.addEventListener('beforeunload', function() {
+      persistPlaybackPosition(true);
       hideWorkerUrlField();
       cleanupChunksAndSubtitles();
       if (currentMediaUrl) {
