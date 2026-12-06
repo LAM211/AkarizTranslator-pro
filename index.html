@@ -348,21 +348,51 @@
     #workerSecretGroup { display: none; }
     #workerSecretGroup.revealed { display: flex; }
 
-    /* Queue Chips */
+    /* Queue Chips with Distinct Active & Translated States */
     .queue-chips {
-      display: flex; flex-wrap: wrap; gap: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
       margin-top: 8px;
     }
     .q-chip {
-      display: inline-flex; align-items: center; gap: 5px;
-      background: #0b0f17; border: 1px solid var(--line);
-      border-radius: 7px; padding: 3px 8px; font-size: 11px; color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0b0f17;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11px;
+      color: #cbd5e1;
       cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
     }
-    .q-chip.active { border-color: var(--cyan); color: #fff; }
+    .q-chip.translated {
+      border-color: rgba(16, 185, 129, 0.42);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .q-chip.active {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.34), rgba(59, 130, 246, 0.32));
+      border-color: #22d3ee;
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.45);
+    }
+    .q-chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+    }
     .q-chip button {
-      background: none; border: none; color: var(--red);
-      font-size: 11px; cursor: pointer; padding: 0 2px;
+      background: none;
+      border: none;
+      color: var(--red);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 0 2px;
     }
 
     /* Video Player Frame & Clean Rotate + True Screen-Fit Full View */
@@ -452,10 +482,21 @@
     .player-top-controls {
       position: absolute;
       top: 9px;
+      left: 9px;
       right: 9px;
       z-index: 30;
       display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 6px;
+      pointer-events: none;
+    }
+    .player-nav-group,
+    .player-view-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      pointer-events: auto;
     }
     .overlay-chip-btn {
       background: rgba(15, 20, 29, 0.88);
@@ -466,6 +507,32 @@
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
+    }
+    .overlay-chip-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+    .nav-sign-btn {
+      min-width: 28px;
+      padding: 4px 8px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.1;
+      text-align: center;
+    }
+    .player-ep-badge {
+      background: rgba(15, 20, 29, 0.88);
+      color: #67e8f9;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 10.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      display: none;
+    }
+    .player-ep-badge.visible {
+      display: inline-block;
     }
     video#mainVideoPlayer {
       width: 100%;
@@ -686,8 +753,15 @@
       <!-- Video Player Box -->
       <div id="playerFrame" class="player-card">
         <div class="player-top-controls">
-          <button type="button" id="btnRotatePlayer" class="overlay-chip-btn">Rotate</button>
-          <button type="button" id="btnFullViewPlayer" class="overlay-chip-btn">Full View</button>
+          <div class="player-nav-group">
+            <button type="button" id="btnPrevQueueItem" class="overlay-chip-btn nav-sign-btn" aria-label="Previous" disabled>&#8249;</button>
+            <span id="playerQueueBadge" class="player-ep-badge">#1/1</span>
+            <button type="button" id="btnNextQueueItem" class="overlay-chip-btn nav-sign-btn" aria-label="Next" disabled>&#8250;</button>
+          </div>
+          <div class="player-view-group">
+            <button type="button" id="btnRotatePlayer" class="overlay-chip-btn">Rotate</button>
+            <button type="button" id="btnFullViewPlayer" class="overlay-chip-btn">Full View</button>
+          </div>
         </div>
 
         <div id="playerEmptyHint" class="player-empty-hint">
@@ -958,6 +1032,10 @@
     let subtitleTimingOffsetSec = 0;
 
     let linkQueue = [];
+    let selectedQueueIndex = 0;
+    let savedLinkTranslations = {};
+    let sessionBlobByUrl = {};
+
     let currentMediaFile = null;
     let currentMediaUrl = null;
     let currentMediaDuration = 0;
@@ -1059,6 +1137,8 @@
       const parts = [];
       if (currentMediaFile) {
         parts.push(currentMediaFile.name + ' (' + formatBytes(currentMediaFile.size) + ')');
+      } else if (linkQueue.length > 0 && linkQueue[selectedQueueIndex]) {
+        parts.push('#' + (selectedQueueIndex + 1) + ': ' + linkQueue[selectedQueueIndex]);
       } else if (lastMediaLabel) {
         parts.push('Last: ' + lastMediaLabel);
       }
@@ -1071,6 +1151,28 @@
     function setPlayerHasMedia(hasMedia) {
       const frame = document.getElementById('playerFrame');
       if (frame) frame.classList.toggle('has-media', Boolean(hasMedia));
+    }
+
+    function updatePlayerQueueNavState() {
+      const prevBtn = document.getElementById('btnPrevQueueItem');
+      const nextBtn = document.getElementById('btnNextQueueItem');
+      const epBadge = document.getElementById('playerQueueBadge');
+      const total = linkQueue.length;
+
+      if (total === 0) {
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        epBadge.classList.remove('visible');
+        return;
+      }
+
+      if (selectedQueueIndex < 0 || selectedQueueIndex >= total) {
+        selectedQueueIndex = 0;
+      }
+      prevBtn.disabled = selectedQueueIndex <= 0;
+      nextBtn.disabled = selectedQueueIndex >= total - 1;
+      epBadge.textContent = '#' + (selectedQueueIndex + 1) + '/' + total;
+      epBadge.classList.add('visible');
     }
 
     /* ---------------- Inline Scroll-With-Page Language Popovers ---------------- */
@@ -1399,8 +1501,16 @@
         if (Array.isArray(d.linkQueue)) {
           linkQueue = d.linkQueue.filter(function(u) { return typeof u === 'string' && u.trim(); }).slice(0, MAX_QUEUE_LINKS);
         }
+        if (typeof d.selectedQueueIndex === 'number' && Number.isFinite(d.selectedQueueIndex)) {
+          selectedQueueIndex = Math.max(0, Math.min(Math.max(0, linkQueue.length - 1), d.selectedQueueIndex));
+        }
+        if (d.savedLinkTranslations && typeof d.savedLinkTranslations === 'object') {
+          savedLinkTranslations = d.savedLinkTranslations;
+        }
         if (typeof d.linkInputVal === 'string') {
           document.getElementById('linkInputBox').value = d.linkInputVal;
+        } else if (linkQueue[selectedQueueIndex]) {
+          document.getElementById('linkInputBox').value = linkQueue[selectedQueueIndex];
         }
         if (typeof d.lastMediaLabel === 'string') {
           lastMediaLabel = d.lastMediaLabel;
@@ -1427,6 +1537,15 @@
 
     function saveAllSettings(silent) {
       syncCustomModelVisibility();
+      const prunedTranslations = {};
+      for (let i = 0; i < linkQueue.length; i++) {
+        const u = linkQueue[i];
+        if (savedLinkTranslations[u]) {
+          prunedTranslations[u] = savedLinkTranslations[u];
+        }
+      }
+      savedLinkTranslations = prunedTranslations;
+
       const payload = {
         activeTab: activeTabKey || 'player',
         groqKey1: document.getElementById('groqKey1').value.trim(),
@@ -1451,6 +1570,8 @@
         workerUrl: document.getElementById('workerEndpointInput').value.trim(),
         cookiesText: document.getElementById('cookiesTextInput').value,
         linkQueue: linkQueue.slice(0, MAX_QUEUE_LINKS),
+        selectedQueueIndex: selectedQueueIndex,
+        savedLinkTranslations: savedLinkTranslations,
         linkInputVal: document.getElementById('linkInputBox').value,
         lastMediaLabel: lastMediaLabel,
         lastPlaybackKey: lastPlaybackKey,
@@ -1578,34 +1699,181 @@
       return hits.length > 0 ? 'Mandatory Terms (use exact mapping): ' + hits.join(' | ') + '\n' : '';
     }
 
-    /* ---------------- Link Queue Controls ---------------- */
+    /* ---------------- Sequential Queue Management, Active Highlight & Instant Restore ---------------- */
     function renderLinkChips() {
       const box = document.getElementById('linkQueueChips');
+      if (linkQueue.length === 0) {
+        selectedQueueIndex = 0;
+      } else if (selectedQueueIndex < 0 || selectedQueueIndex >= linkQueue.length) {
+        selectedQueueIndex = Math.max(0, Math.min(linkQueue.length - 1, selectedQueueIndex));
+      }
+
       box.innerHTML = linkQueue.map(function(url, idx) {
-        const activeCls = idx === 0 ? 'q-chip active' : 'q-chip';
+        const isActive = idx === selectedQueueIndex;
+        const hasSaved = Boolean(savedLinkTranslations[url] && Array.isArray(savedLinkTranslations[url].rawSubs) && savedLinkTranslations[url].rawSubs.length > 0);
+        const clsList = ['q-chip'];
+        if (hasSaved) clsList.push('translated');
+        if (isActive) clsList.push('active');
         const shortUrl = url.slice(0, 26) + (url.length > 26 ? '...' : '');
-        return '<div class="' + activeCls + '" data-sel-idx="' + idx + '"><span>#' + (idx + 1) + ' ' + escapeHtml(shortUrl) + '</span><button type="button" data-rm-idx="' + idx + '">&#10005;</button></div>';
+        const dotHtml = hasSaved ? '<span class="q-chip-dot" title="Translated"></span>' : '';
+        return '<div class="' + clsList.join(' ') + '" data-sel-idx="' + idx + '">' + dotHtml + '<span>#' + (idx + 1) + ' ' + escapeHtml(shortUrl) + '</span><button type="button" data-rm-idx="' + idx + '">&#10005;</button></div>';
       }).join('');
+
       box.querySelectorAll('[data-sel-idx]').forEach(function(chip) {
         chip.addEventListener('click', function(ev) {
           if (ev.target && ev.target.hasAttribute('data-rm-idx')) return;
           const idx = Number(chip.getAttribute('data-sel-idx'));
-          if (linkQueue[idx]) {
-            document.getElementById('linkInputBox').value = linkQueue[idx];
-            saveAllSettings(true);
-          }
+          selectQueueItemByIndex(idx, true);
         });
       });
+
       box.querySelectorAll('[data-rm-idx]').forEach(function(btn) {
         btn.addEventListener('click', function(ev) {
           ev.stopPropagation();
-          linkQueue.splice(Number(btn.getAttribute('data-rm-idx')), 1);
+          const rmIdx = Number(btn.getAttribute('data-rm-idx'));
+          const removedUrl = linkQueue[rmIdx];
+          if (removedUrl) {
+            delete savedLinkTranslations[removedUrl];
+            if (sessionBlobByUrl[removedUrl]) {
+              try { URL.revokeObjectURL(sessionBlobByUrl[removedUrl]); } catch (e) {}
+              delete sessionBlobByUrl[removedUrl];
+            }
+          }
+          linkQueue.splice(rmIdx, 1);
+          if (selectedQueueIndex >= linkQueue.length) {
+            selectedQueueIndex = Math.max(0, linkQueue.length - 1);
+          }
+          if (linkQueue[selectedQueueIndex]) {
+            document.getElementById('linkInputBox').value = linkQueue[selectedQueueIndex];
+          } else {
+            document.getElementById('linkInputBox').value = '';
+          }
           renderLinkChips();
+          updateMediaBadgeText();
           saveAllSettings(true);
         });
       });
+
       document.getElementById('linkInputBox').placeholder = '#' + (linkQueue.length + 1) + ' Link (TikTok / FB / URL / Direct MP4)';
       updateQueueMeta();
+      updatePlayerQueueNavState();
+    }
+
+    async function selectQueueItemByIndex(idx, shouldAutoLoadSaved) {
+      if (isRunning) return;
+      if (idx < 0 || idx >= linkQueue.length) return;
+
+      const url = linkQueue[idx];
+      if (!url) return;
+
+      selectedQueueIndex = idx;
+      if (currentMediaFile) {
+        currentMediaFile = null;
+        currentMediaKey = '';
+      }
+
+      document.getElementById('linkInputBox').value = url;
+      renderLinkChips();
+      updateMediaBadgeText();
+      saveAllSettings(true);
+
+      const saved = savedLinkTranslations[url];
+      if (shouldAutoLoadSaved && saved && Array.isArray(saved.rawSubs) && saved.rawSubs.length > 0) {
+        await restoreSavedLinkPlayback(url, idx, saved);
+      } else {
+        setReadyStatus('Selected #' + (idx + 1) + '. Tap AI Translate to translate.', 'ok');
+      }
+    }
+
+    async function restoreSavedLinkPlayback(url, idx, savedEntry) {
+      cancelToken += 1;
+      const token = cancelToken;
+      stopTimer();
+
+      rawTranslatedSubtitles = savedEntry.rawSubs.slice();
+      mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
+      loadedSrtFileName = '';
+      document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+
+      if (Array.isArray(savedEntry.transcript) && savedEntry.transcript.length > 0) {
+        cachedTranscriptSegments = savedEntry.transcript.slice();
+        cachedTranscriptKey = 'link::' + url;
+        cachedSourceLangCode = savedEntry.sourceLang || selectedSourceLang;
+      }
+
+      const player = document.getElementById('mainVideoPlayer');
+      const linkPlaybackKey = 'link::' + url;
+      lastMediaLabel = '#' + (idx + 1) + ' ' + url.slice(0, 42);
+      lastPlaybackKey = linkPlaybackKey;
+      updateMediaBadgeText();
+
+      const cachedObjectUrl = sessionBlobByUrl[url];
+      if (cachedObjectUrl) {
+        player.src = cachedObjectUrl;
+        setPlayerHasMedia(true);
+        refreshSubtitleAtCurrentTime();
+        player.currentTime = 0;
+        player.play().catch(function() {});
+        setReadyStatus('Loaded saved #' + (idx + 1) + ' (' + mergedSubtitles.length + ' lines).', 'ok');
+        logLine('Restored saved translation & video for #' + (idx + 1) + ' without re-translating.');
+        return;
+      }
+
+      setBusyState(true);
+      setProgressPct(25);
+      setReadyStatus('Loading saved #' + (idx + 1) + ' video...', 'busy');
+      logLine('Restoring saved translation for #' + (idx + 1) + '...');
+
+      try {
+        const cookiesVal = document.getElementById('cookiesTextInput').value.trim();
+        const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
+
+        if (isTikTokLink(url)) {
+          const blob = await fetchTikTokMediaBlob(url, cookiesVal, token);
+          if (token !== cancelToken) return;
+          const objUrl = URL.createObjectURL(blob);
+          sessionBlobByUrl[url] = objUrl;
+          player.src = objUrl;
+          setPlayerHasMedia(true);
+        } else if (workerBase) {
+          const res = cookiesVal
+            ? await fetch(workerBase, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: url, cookies: cookiesVal })
+              })
+            : await fetch(workerBase + '/?url=' + encodeURIComponent(url));
+          if (!res.ok) throw new Error('Worker HTTP ' + res.status);
+          if (token !== cancelToken) return;
+          const data = await res.json();
+          const streamUrl = data.url || data.videoUrl || data.streamUrl || data.downloadUrl || data.mediaUrl;
+          if (!streamUrl) throw new Error('No playable stream URL returned.');
+          player.src = streamUrl;
+          setPlayerHasMedia(true);
+        } else {
+          player.src = url;
+          setPlayerHasMedia(true);
+        }
+
+        setProgressPct(100);
+        refreshSubtitleAtCurrentTime();
+        player.currentTime = 0;
+        player.play().catch(function() {});
+        setReadyStatus('Loaded saved #' + (idx + 1) + ' (' + mergedSubtitles.length + ' lines).', 'ok');
+      } catch (err) {
+        if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
+        refreshSubtitleAtCurrentTime();
+        setReadyStatus('Loaded saved #' + (idx + 1) + ' subtitles (video reload error: ' + (err.message || err) + ').', 'err');
+      } finally {
+        if (token === cancelToken) setBusyState(false);
+      }
+    }
+
+    function stepQueueSelection(delta) {
+      if (isRunning || linkQueue.length === 0) return;
+      const nextIdx = selectedQueueIndex + delta;
+      if (nextIdx < 0 || nextIdx >= linkQueue.length) return;
+      selectQueueItemByIndex(nextIdx, true);
     }
 
     function addLinkToQueue() {
@@ -1616,19 +1884,31 @@
         setReadyStatus('Queue limit reached (' + MAX_QUEUE_LINKS + ').', 'err');
         return;
       }
+      const wasEmpty = linkQueue.length === 0;
       linkQueue.push(val);
-      inp.value = '';
+      if (wasEmpty) {
+        selectedQueueIndex = 0;
+      }
+      inp.value = linkQueue[selectedQueueIndex] || '';
       renderLinkChips();
+      updateMediaBadgeText();
       saveAllSettings(true);
-      setReadyStatus('Added link #' + linkQueue.length + '.', 'ok');
+      setReadyStatus('Added link #' + linkQueue.length + ' (Queue 1 -> ' + linkQueue.length + ').', 'ok');
     }
 
     function clearLinksQueue() {
+      Object.keys(sessionBlobByUrl).forEach(function(k) {
+        try { URL.revokeObjectURL(sessionBlobByUrl[k]); } catch (e) {}
+      });
+      sessionBlobByUrl = {};
+      savedLinkTranslations = {};
       linkQueue = [];
+      selectedQueueIndex = 0;
       document.getElementById('linkInputBox').value = '';
       renderLinkChips();
+      updateMediaBadgeText();
       saveAllSettings(true);
-      setReadyStatus('Links cleared.', 'ok');
+      setReadyStatus('Links & saved translations cleared.', 'ok');
     }
 
     async function importLinksFromTxt(e) {
@@ -1637,12 +1917,24 @@
       if (!file) return;
       const txt = await file.text();
       const lines = txt.split(/\r?\n/).map(function(s) { return s.trim(); }).filter(function(s) { return /^https?:\/\//i.test(s); });
+      const wasEmpty = linkQueue.length === 0;
+      let addedCount = 0;
       for (let i = 0; i < lines.length; i++) {
-        if (linkQueue.length < MAX_QUEUE_LINKS) linkQueue.push(lines[i]);
+        if (linkQueue.length < MAX_QUEUE_LINKS) {
+          linkQueue.push(lines[i]);
+          addedCount++;
+        }
+      }
+      if (wasEmpty && linkQueue.length > 0) {
+        selectedQueueIndex = 0;
+      }
+      if (linkQueue[selectedQueueIndex]) {
+        document.getElementById('linkInputBox').value = linkQueue[selectedQueueIndex];
       }
       renderLinkChips();
+      updateMediaBadgeText();
       saveAllSettings(true);
-      setReadyStatus('Loaded ' + lines.length + ' link(s) from TXT.', 'ok');
+      setReadyStatus('Loaded ' + addedCount + ' link(s) in order.', 'ok');
     }
 
     /* ---------------- Memory Cleanup ---------------- */
@@ -1975,10 +2267,16 @@
         return;
       }
       const directVal = document.getElementById('linkInputBox').value.trim();
-      const targetUrl = directVal || linkQueue[0] || '';
+      const targetUrl = directVal || linkQueue[selectedQueueIndex] || linkQueue[0] || '';
       if (!targetUrl) {
         setReadyStatus('Select a Local Video/Audio file or enter a Link first.', 'err');
         return;
+      }
+      const foundIdx = linkQueue.indexOf(targetUrl);
+      if (foundIdx !== -1 && foundIdx !== selectedQueueIndex) {
+        selectedQueueIndex = foundIdx;
+        renderLinkChips();
+        updateMediaBadgeText();
       }
       await runOnlineLinkPipeline(targetUrl);
     }
@@ -2808,7 +3106,7 @@
     }
 
     /* ---------------- Full Pipeline Orchestrator (Cached Transcript + Parallel Batch + Smart Consistency) ---------------- */
-    async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey) {
+    async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUrl) {
       if (!fileOrBlob || isRunning) return;
 
       const keys = getApiKeys();
@@ -2831,11 +3129,16 @@
       const modelName = getActiveGeminiModel();
       const skipSilence = document.getElementById('chkSkipSilence').checked;
 
+      const savedEntryForLink = originalLinkUrl ? savedLinkTranslations[originalLinkUrl] : null;
       const hasCachedTranscript =
-        cachedTranscriptKey === effectiveKey &&
-        cachedSourceLangCode === srcCfg.code &&
-        Array.isArray(cachedTranscriptSegments) &&
-        cachedTranscriptSegments.length > 0;
+        (cachedTranscriptKey === effectiveKey &&
+          cachedSourceLangCode === srcCfg.code &&
+          Array.isArray(cachedTranscriptSegments) &&
+          cachedTranscriptSegments.length > 0) ||
+        Boolean(savedEntryForLink &&
+          savedEntryForLink.sourceLang === srcCfg.code &&
+          Array.isArray(savedEntryForLink.transcript) &&
+          savedEntryForLink.transcript.length > 0);
 
       cleanupChunksAndSubtitles();
       setBusyState(true);
@@ -2846,10 +3149,12 @@
         let flatRawSegments = [];
 
         if (hasCachedTranscript) {
-          logLine('Using cached transcript (' + cachedTranscriptSegments.length + ' lines); skipping audio compress & STT.');
+          flatRawSegments = (cachedTranscriptKey === effectiveKey && cachedTranscriptSegments.length > 0)
+            ? cachedTranscriptSegments.slice()
+            : savedEntryForLink.transcript.slice();
+          logLine('Using cached transcript (' + flatRawSegments.length + ' lines); skipping audio compress & STT.');
           setReadyStatus('Re-translating from cached transcript (' + targetLang + ')...', 'busy');
           setProgressPct(55);
-          flatRawSegments = cachedTranscriptSegments.slice();
         } else {
           const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 120));
           await extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token);
@@ -2909,6 +3214,18 @@
         if (token !== cancelToken) return;
         mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
 
+        if (originalLinkUrl && rawTranslatedSubtitles.length > 0) {
+          savedLinkTranslations[originalLinkUrl] = {
+            rawSubs: rawTranslatedSubtitles.slice(),
+            transcript: flatRawSegments.slice(),
+            sourceLang: srcCfg.code,
+            targetLang: targetLang,
+            savedAt: Date.now()
+          };
+          renderLinkChips();
+          saveAllSettings(true);
+        }
+
         document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
         setProgressPct(100);
         stopTimer();
@@ -2936,7 +3253,7 @@
       }
     }
 
-    /* ---------------- Online Link Pipeline (TikTok Extractor + Worker Fallback + Memory Guard) ---------------- */
+    /* ---------------- Online Link Pipeline (TikTok Extractor + Worker Fallback + Per-Link Saved Cache) ---------------- */
     function isTikTokLink(url) {
       return /(?:^https?:\/\/)?(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\//i.test(String(url || '').trim());
     }
@@ -3042,18 +3359,32 @@
     async function runOnlineLinkPipeline(url) {
       const linkCacheKey = 'link::' + url;
       const keys = getApiKeys();
-      lastMediaLabel = url.slice(0, 48);
+      const qIdx = linkQueue.indexOf(url);
+      if (qIdx !== -1) {
+        selectedQueueIndex = qIdx;
+        renderLinkChips();
+      }
+      lastMediaLabel = (qIdx !== -1 ? '#' + (qIdx + 1) + ' ' : '') + url.slice(0, 44);
       lastPlaybackKey = linkCacheKey;
       updateMediaBadgeText();
       saveAllSettings(true);
 
-      if (
-        cachedTranscriptKey === linkCacheKey &&
-        cachedSourceLangCode === selectedSourceLang &&
-        Array.isArray(cachedTranscriptSegments) &&
-        cachedTranscriptSegments.length > 0 &&
-        keys.geminiKeys.length > 0
-      ) {
+      const savedEntry = savedLinkTranslations[url];
+      const hasSavedTranscript =
+        (cachedTranscriptKey === linkCacheKey &&
+          cachedSourceLangCode === selectedSourceLang &&
+          Array.isArray(cachedTranscriptSegments) &&
+          cachedTranscriptSegments.length > 0) ||
+        Boolean(savedEntry &&
+          savedEntry.sourceLang === selectedSourceLang &&
+          Array.isArray(savedEntry.transcript) &&
+          savedEntry.transcript.length > 0);
+
+      if (hasSavedTranscript && keys.geminiKeys.length > 0) {
+        const transcriptToUse = (cachedTranscriptKey === linkCacheKey && cachedTranscriptSegments.length > 0)
+          ? cachedTranscriptSegments.slice()
+          : savedEntry.transcript.slice();
+
         saveAllSettings(true);
         cancelToken += 1;
         const token = cancelToken;
@@ -3064,7 +3395,7 @@
         logLine('Using cached transcript for link; skipping download & STT.');
         try {
           rawTranslatedSubtitles = await runTranslationStage(
-            cachedTranscriptSegments.slice(),
+            transcriptToUse,
             keys.geminiKeys,
             getSourceLanguageConfig().label,
             selectedTargetLang,
@@ -3073,6 +3404,17 @@
           );
           if (token !== cancelToken) return;
           mergedSubtitles = applyTimingOffsetAndSanitize(rawTranslatedSubtitles, subtitleTimingOffsetSec);
+
+          savedLinkTranslations[url] = {
+            rawSubs: rawTranslatedSubtitles.slice(),
+            transcript: transcriptToUse,
+            sourceLang: selectedSourceLang,
+            targetLang: selectedTargetLang,
+            savedAt: Date.now()
+          };
+          renderLinkChips();
+          saveAllSettings(true);
+
           document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
           setProgressPct(100);
           stopTimer();
@@ -3109,18 +3451,20 @@
           if (token !== cancelToken) return;
           tiktokBlob.name = 'tiktok_video.mp4';
 
-          if (currentMediaUrl) {
-            try { URL.revokeObjectURL(currentMediaUrl); } catch (e) {}
+          if (sessionBlobByUrl[url]) {
+            try { URL.revokeObjectURL(sessionBlobByUrl[url]); } catch (e) {}
           }
-          currentMediaUrl = URL.createObjectURL(tiktokBlob);
+          const objUrl = URL.createObjectURL(tiktokBlob);
+          sessionBlobByUrl[url] = objUrl;
+          currentMediaUrl = objUrl;
           const player = document.getElementById('mainVideoPlayer');
-          player.src = currentMediaUrl;
+          player.src = objUrl;
           setPlayerHasMedia(true);
 
           if (keys.groqKeys.length > 0 && keys.geminiKeys.length > 0) {
             logLine('TikTok media ready (' + formatBytes(tiktokBlob.size) + '). Starting AI pipeline...');
             setBusyState(false);
-            await runMediaPipeline(tiktokBlob, 'online', linkCacheKey);
+            await runMediaPipeline(tiktokBlob, 'online', linkCacheKey, url);
           } else {
             player.play().catch(function() {});
             stopTimer();
@@ -3167,7 +3511,7 @@
           blob.name = 'online_video.mp4';
           logLine('Stream buffered (' + formatBytes(blob.size) + '). Starting AI pipeline...');
           setBusyState(false);
-          await runMediaPipeline(blob, 'online', linkCacheKey);
+          await runMediaPipeline(blob, 'online', linkCacheKey, url);
         } else {
           player.play().catch(function() {});
           stopTimer();
@@ -3403,6 +3747,13 @@
     });
 
     document.getElementById('linkInputBox').addEventListener('input', function() {
+      const val = document.getElementById('linkInputBox').value.trim();
+      const idx = linkQueue.indexOf(val);
+      if (idx !== -1 && idx !== selectedQueueIndex) {
+        selectedQueueIndex = idx;
+        renderLinkChips();
+        updateMediaBadgeText();
+      }
       saveAllSettings(true);
     });
     document.getElementById('btnAddLink').addEventListener('click', addLinkToQueue);
@@ -3411,6 +3762,9 @@
     document.getElementById('btnClearLinks').addEventListener('click', clearLinksQueue);
     document.getElementById('btnClearPlayer').addEventListener('click', clearPlayerAll);
     document.getElementById('btnAiTranslate').addEventListener('click', handleMainAiTranslate);
+
+    document.getElementById('btnPrevQueueItem').addEventListener('click', function() { stepQueueSelection(-1); });
+    document.getElementById('btnNextQueueItem').addEventListener('click', function() { stepQueueSelection(1); });
 
     document.getElementById('btnPickLocalVideo').addEventListener('click', function() { document.getElementById('localVideoInput').click(); });
     document.getElementById('localVideoInput').addEventListener('change', onLocalVideoPicked);
@@ -3461,6 +3815,9 @@
       persistPlaybackPosition(true);
       hideWorkerUrlField();
       cleanupChunksAndSubtitles();
+      Object.keys(sessionBlobByUrl).forEach(function(k) {
+        try { URL.revokeObjectURL(sessionBlobByUrl[k]); } catch (e) {}
+      });
       if (currentMediaUrl) {
         try { URL.revokeObjectURL(currentMediaUrl); } catch (e) {}
       }
