@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AkarizTranslator-pro V1.0.0.9lite</title>
+  <title>AkarizTranslator-pro V1.0.0.9stable</title>
   <style>
     :root {
       --bg: #080b10;
@@ -348,7 +348,7 @@
     #workerSecretGroup { display: none; }
     #workerSecretGroup.revealed { display: flex; }
 
-    /* Queue Chips with Distinct Active & Translated States */
+    /* Queue Chips with Distinct Active, Translated & Duplicate States */
     .queue-chips {
       display: flex;
       flex-wrap: wrap;
@@ -372,6 +372,11 @@
       border-color: rgba(16, 185, 129, 0.42);
       background: rgba(16, 185, 129, 0.08);
     }
+    .q-chip.duplicate {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+    }
     .q-chip.active {
       background: linear-gradient(135deg, rgba(20, 184, 166, 0.36), rgba(59, 130, 246, 0.34));
       border-color: #22d3ee;
@@ -379,11 +384,25 @@
       font-weight: 700;
       box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.5);
     }
+    .q-chip.active.duplicate {
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.8), 0 0 0 3px rgba(34, 211, 238, 0.35);
+    }
     .q-chip-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background: var(--green);
+      flex-shrink: 0;
+    }
+    .q-dup-badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      border-radius: 4px;
+      padding: 0 4px;
+      line-height: 1.3;
       flex-shrink: 0;
     }
     .q-chip button {
@@ -698,7 +717,7 @@
       <button type="button" id="menuOpenBtn" class="menu-btn" aria-label="Menu" onclick="toggleDrawer(true)">&#9776;</button>
       <div class="brand-title">AkarizTranslator-<span id="headerProTrigger" class="pro-secret-trigger" onclick="event.stopPropagation();handleProSecretTap()">pro</span></div>
     </div>
-    <div class="ver-badge">V1.0.0.9lite</div>
+    <div class="ver-badge">V1.0.0.9stable</div>
   </header>
 
   <!-- Sidebar Drawer -->
@@ -959,7 +978,7 @@
           </div>
           <div class="field-group">
             <label for="chunkDurationSec">Audio Chunk Length (Seconds &middot; Auto by Duration)</label>
-            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="120" onchange="userManualChunkOverride=true;saveAllSettings(true)" />
+            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="120" oninput="userManualChunkOverride=true;saveAllSettings(true)" onchange="userManualChunkOverride=true;saveAllSettings(true)" />
           </div>
         </div>
         <div class="field-group">
@@ -1001,7 +1020,7 @@
   </main>
 
   <script>
-    const STORAGE_KEY = 'akariz_v1009lite_settings';
+    const STORAGE_KEY = 'akariz_v1009stable_settings';
     const TARGET_SAMPLE_RATE = 16000;
     const SILENCE_RMS_THRESHOLD = 0.0042;
     const MAX_RETRIES = 1;
@@ -1066,6 +1085,7 @@
 
     let linkQueue = [];
     let selectedQueueIndex = 0;
+    let manualQueueSelection = false;
     let savedLinkTranslations = {};
     let sessionBlobByUrl = {};
     let userManualChunkOverride = false;
@@ -1588,6 +1608,7 @@
       try {
         const d = JSON.parse(
           localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem('akariz_v1009lite_settings') ||
           localStorage.getItem('akariz_v10010_settings') ||
           localStorage.getItem('akariz_v1009_settings') ||
           localStorage.getItem('akariz_v1008_settings') ||
@@ -1635,8 +1656,15 @@
         if (Array.isArray(d.linkQueue)) {
           linkQueue = d.linkQueue.filter(function(u) { return typeof u === 'string' && u.trim(); }).slice(0, MAX_QUEUE_LINKS);
         }
+        if (typeof d.manualQueueSelection === 'boolean') {
+          manualQueueSelection = d.manualQueueSelection;
+        }
         if (typeof d.selectedQueueIndex === 'number' && Number.isFinite(d.selectedQueueIndex)) {
-          selectedQueueIndex = Math.max(0, Math.min(Math.max(0, linkQueue.length - 1), d.selectedQueueIndex));
+          selectedQueueIndex = manualQueueSelection
+            ? Math.max(0, Math.min(Math.max(0, linkQueue.length - 1), d.selectedQueueIndex))
+            : 0;
+        } else {
+          selectedQueueIndex = 0;
         }
         if (d.savedLinkTranslations && typeof d.savedLinkTranslations === 'object') {
           savedLinkTranslations = d.savedLinkTranslations;
@@ -1704,6 +1732,7 @@
         cookiesText: getElValue('cookiesTextInput'),
         linkQueue: linkQueue.slice(0, MAX_QUEUE_LINKS),
         selectedQueueIndex: selectedQueueIndex,
+        manualQueueSelection: manualQueueSelection,
         savedLinkTranslations: savedLinkTranslations,
         linkInputVal: getElValue('linkInputBox'),
         lastMediaLabel: lastMediaLabel,
@@ -1834,7 +1863,14 @@
       return hits.length > 0 ? 'Mandatory Terms (use exact mapping): ' + hits.join(' | ') + '\n' : '';
     }
 
-    /* ---------------- Sequential Queue Management, Active Highlight, Nav & Auto-Chain ---------------- */
+    /* ---------------- Sequential Queue Management, Active Highlight, Duplicate Badge, Nav & Auto-Chain ---------------- */
+    function findFirstDuplicateIndex(url, currentIdx) {
+      for (let i = 0; i < currentIdx; i++) {
+        if (linkQueue[i] === url) return i;
+      }
+      return -1;
+    }
+
     function renderLinkChips() {
       const box = byId('linkQueueChips');
       if (!box) return;
@@ -1847,14 +1883,22 @@
       box.innerHTML = linkQueue.map(function(url, idx) {
         const isActive = idx === selectedQueueIndex;
         const hasSaved = Boolean(savedLinkTranslations[url] && Array.isArray(savedLinkTranslations[url].rawSubs) && savedLinkTranslations[url].rawSubs.length > 0);
+        const dupOfIdx = findFirstDuplicateIndex(url, idx);
+        const isDup = dupOfIdx !== -1;
+
         const clsList = ['q-chip'];
         if (hasSaved) clsList.push('translated');
+        if (isDup) clsList.push('duplicate');
         if (isActive) clsList.push('active');
-        const shortUrl = url.slice(0, 26) + (url.length > 26 ? '...' : '');
+
+        const shortUrl = url.slice(0, 24) + (url.length > 24 ? '...' : '');
         const dotHtml = hasSaved ? '<span class="q-chip-dot" title="Translated"></span>' : '';
-        return '<div class="' + clsList.join(' ') + '" onclick="activateQueueIndex(' + idx + ',{translateIfNew:false,autoPlay:true,fromAutoChain:false})">' +
+        const dupHtml = isDup ? '<span class="q-dup-badge" title="Duplicate of #' + (dupOfIdx + 1) + '">Dup #' + (dupOfIdx + 1) + '</span>' : '';
+
+        return '<div class="' + clsList.join(' ') + '" onclick="activateQueueIndex(' + idx + ',{translateIfNew:false,autoPlay:true,fromAutoChain:false,manualSelect:true})">' +
           dotHtml +
           '<span>#' + (idx + 1) + ' ' + escapeHtml(shortUrl) + '</span>' +
+          dupHtml +
           '<button type="button" onclick="event.stopPropagation();removeQueueIndex(' + idx + ')">&#10005;</button>' +
           '</div>';
       }).join('');
@@ -1875,7 +1919,12 @@
         }
       }
       linkQueue.splice(rmIdx, 1);
-      if (selectedQueueIndex >= linkQueue.length) {
+      if (linkQueue.length === 0) {
+        selectedQueueIndex = 0;
+        manualQueueSelection = false;
+      } else if (!manualQueueSelection) {
+        selectedQueueIndex = 0;
+      } else if (selectedQueueIndex >= linkQueue.length) {
         selectedQueueIndex = Math.max(0, linkQueue.length - 1);
       }
       renderLinkChips();
@@ -1890,11 +1939,15 @@
       const translateIfNew = Boolean(opts && opts.translateIfNew);
       const autoPlay = opts && typeof opts.autoPlay === 'boolean' ? opts.autoPlay : true;
       const fromAutoChain = Boolean(opts && opts.fromAutoChain);
+      const isManualSelect = Boolean(opts && opts.manualSelect);
 
       const url = linkQueue[idx];
       if (!url) return;
 
       selectedQueueIndex = idx;
+      if (isManualSelect || fromAutoChain) {
+        manualQueueSelection = true;
+      }
       if (currentMediaFile) {
         currentMediaFile = null;
         currentMediaKey = '';
@@ -2013,7 +2066,7 @@
       if (isRunning || linkQueue.length === 0) return;
       const nextIdx = selectedQueueIndex + delta;
       if (nextIdx < 0 || nextIdx >= linkQueue.length) return;
-      activateQueueIndex(nextIdx, { translateIfNew: true, autoPlay: true, fromAutoChain: false });
+      activateQueueIndex(nextIdx, { translateIfNew: true, autoPlay: true, fromAutoChain: false, manualSelect: true });
     }
 
     async function handleQueueVideoEnded() {
@@ -2032,7 +2085,7 @@
       advancingQueueLock = true;
       try {
         logLine('Finished #' + (selectedQueueIndex + 1) + ' -> advancing to #' + (nextIdx + 1) + '...');
-        await activateQueueIndex(nextIdx, { translateIfNew: true, autoPlay: true, fromAutoChain: true });
+        await activateQueueIndex(nextIdx, { translateIfNew: true, autoPlay: true, fromAutoChain: true, manualSelect: true });
       } finally {
         advancingQueueLock = false;
       }
@@ -2051,10 +2104,10 @@
         setReadyStatus('Queue limit reached (' + MAX_QUEUE_LINKS + ').', 'err');
         return;
       }
-      const isDuplicate = linkQueue.includes(val);
-      const wasEmpty = linkQueue.length === 0;
+      const existingIdx = linkQueue.indexOf(val);
+      const isDuplicate = existingIdx !== -1;
       linkQueue.push(val);
-      if (wasEmpty) {
+      if (!manualQueueSelection) {
         selectedQueueIndex = 0;
       }
       inp.value = '';
@@ -2062,8 +2115,9 @@
       updateMediaBadgeText();
       saveAllSettings(true);
       if (isDuplicate) {
-        setReadyStatus('Added duplicate link #' + linkQueue.length + ' (Queue 1 -> ' + linkQueue.length + ').', 'ok');
-        logLine('Added duplicate URL at #' + linkQueue.length + '.');
+        const msg = 'Duplicate link #' + linkQueue.length + ' (matches #' + (existingIdx + 1) + ').';
+        setReadyStatus(msg, 'err');
+        logLine('WARNING: ' + msg);
       } else {
         setReadyStatus('Added link #' + linkQueue.length + ' (Queue 1 -> ' + linkQueue.length + ').', 'ok');
       }
@@ -2072,6 +2126,7 @@
 
     function clearLinksQueue() {
       autoChainEnabled = false;
+      manualQueueSelection = false;
       Object.keys(sessionBlobByUrl).forEach(function(k) {
         try { URL.revokeObjectURL(sessionBlobByUrl[k]); } catch (e) {}
       });
@@ -2092,21 +2147,29 @@
       if (!file) return;
       const txt = await file.text();
       const lines = txt.split(/\r?\n/).map(function(s) { return s.trim(); }).filter(function(s) { return /^https?:\/\//i.test(s); });
-      const wasEmpty = linkQueue.length === 0;
+      const existingSet = new Set(linkQueue);
       let addedCount = 0;
+      let dupCount = 0;
       for (let i = 0; i < lines.length; i++) {
         if (linkQueue.length < MAX_QUEUE_LINKS) {
+          if (existingSet.has(lines[i])) dupCount++;
+          existingSet.add(lines[i]);
           linkQueue.push(lines[i]);
           addedCount++;
         }
       }
-      if (wasEmpty && linkQueue.length > 0) {
+      if (!manualQueueSelection && linkQueue.length > 0) {
         selectedQueueIndex = 0;
       }
       renderLinkChips();
       updateMediaBadgeText();
       saveAllSettings(true);
-      setReadyStatus('Loaded ' + addedCount + ' link(s) in order.', 'ok');
+      if (dupCount > 0) {
+        setReadyStatus('Loaded ' + addedCount + ' link(s) (' + dupCount + ' duplicate highlighted).', 'err');
+        logLine('TXT import: added ' + addedCount + ' link(s), ' + dupCount + ' duplicate(s) marked with Dup badge.');
+      } else {
+        setReadyStatus('Loaded ' + addedCount + ' link(s) in order.', 'ok');
+      }
     }
 
     /* ---------------- Memory Cleanup ---------------- */
@@ -2445,7 +2508,7 @@
       }
     }
 
-    /* ---------------- Main AI Translate Dispatcher ---------------- */
+    /* ---------------- Main AI Translate Dispatcher (#1 Queue Priority Unless Manually Selected) ---------------- */
     async function handleMainAiTranslate() {
       if (isRunning) return;
       if (currentMediaFile) {
@@ -2454,22 +2517,25 @@
         await runMediaPipeline(currentMediaFile, 'local', mediaKey, null, { autoPlay: true });
         return;
       }
+
+      if (linkQueue.length > 0) {
+        const targetIdx = manualQueueSelection
+          ? Math.max(0, Math.min(linkQueue.length - 1, selectedQueueIndex))
+          : 0;
+        selectedQueueIndex = targetIdx;
+        renderLinkChips();
+        updateMediaBadgeText();
+        autoChainEnabled = true;
+        await runOnlineLinkPipeline(linkQueue[targetIdx], { autoPlay: true });
+        return;
+      }
+
       const directVal = getElValue('linkInputBox').trim();
-      const targetUrl = directVal || linkQueue[selectedQueueIndex] || linkQueue[0] || '';
-      if (!targetUrl) {
+      if (!directVal) {
         setReadyStatus('Select a Local Video/Audio file or enter a Link first.', 'err');
         return;
       }
-      if (linkQueue.length > 0) {
-        autoChainEnabled = true;
-      }
-      const foundIdx = linkQueue.indexOf(targetUrl);
-      if (foundIdx !== -1 && foundIdx !== selectedQueueIndex) {
-        selectedQueueIndex = foundIdx;
-        renderLinkChips();
-        updateMediaBadgeText();
-      }
-      await runOnlineLinkPipeline(targetUrl, { autoPlay: true });
+      await runOnlineLinkPipeline(directVal, { autoPlay: true });
     }
 
     /* ---------------- Fast Chunked Mono 16kHz WAV Extraction ---------------- */
