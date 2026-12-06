@@ -2061,7 +2061,7 @@
       throw lastErr || new Error('Groq transcription failed');
     }
 
-    /* ---------------- Clean Target Line Enforcement, Number Cleanup & Anti-Source-Echo ---------------- */
+    /* ---------------- Clean Target Line Enforcement & Safe Number Cleanup ---------------- */
     function hasTargetScript(text, targetLang) {
       const t = String(text || '').trim();
       if (!t) return false;
@@ -2086,22 +2086,9 @@
     function normalizeBurmeseNumberAndMix(text) {
       let s = String(text || '');
       s = s.replace(/တစ်ဆ\s*\+\s*十八/g, '၁၈');
-      s = s.replace(/တစ်ဆ\s*\+\s*([一二三四五六七八九十百千万]+)/g, function(_, numPart) {
-        return '၁' + numPart;
-      });
-      const cnNumMap = {
-        '一': '၁', '二': '၂', '三': '၃', '四': '၄', '五': '၅',
-        '六': '၆', '七': '၇', '八': '၈', '九': '၉', '十': '၁၀'
-      };
-      s = s.replace(/(?:အသက်|အသက်အရွယ်)?\s*十八\s*(?:နှစ်)?/g, function(full) {
-        return full.replace('十八', '၁၈');
-      });
-      s = s.replace(/(?<![\u1000-\u109F\w])[一二三四五六七八九十](?![\u1000-\u109F\w])/g, function(ch) {
-        return cnNumMap[ch] || ch;
-      });
-      s = s.replace(/([\u1000-\u109F])[A-Za-z]+([\u1000-\u109F])/g, '$1$2');
-      s = s.replace(/(?<![A-Za-z0-9])([က-အ])[A-Za-z]{1,3}([\u1000-\u109F])/g, '$1$2');
-      return s.replace(/\s+/g, ' ').trim();
+      s = s.replace(/十八/g, '၁၈');
+      s = s.replace(/\s+/g, ' ').trim();
+      return s;
     }
 
     function sanitizeTranslatedLine(rawLine, origText, targetLang) {
@@ -2318,7 +2305,7 @@
         if (!hasTargetScript(myTxt, targetLang)) {
           needsCheck = true;
         }
-        if (!needsCheck && /burmese|myanmar/i.test(String(targetLang || '')) && /[一二三四五六七八九十]|[A-Za-z]{2,}/.test(myTxt)) {
+        if (!needsCheck && /burmese|myanmar/i.test(String(targetLang || '')) && /十八|[A-Za-z]{2,}/.test(myTxt)) {
           needsCheck = true;
         }
         if (!needsCheck && myTxt.length > 85) {
