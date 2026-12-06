@@ -769,7 +769,7 @@
 
     <!-- ==================== TAB 3: AI PIPELINE ==================== -->
     <section id="tab-aiPipeline" class="tab-view">
-      <div class="section-label">AI Pipeline (Groq STT &rarr; Glossary &rarr; Gemini Translate &rarr; Final Polish)</div>
+      <div class="section-label">AI Pipeline (Groq STT &rarr; Glossary &rarr; Gemini Translate &rarr; Smart Consistency)</div>
       <div class="card">
         <div class="grid-2">
           <div class="field-group">
@@ -781,11 +781,11 @@
             <input id="groqKey2" class="dark-input" type="password" placeholder="gsk_... (Optional)" />
           </div>
           <div class="field-group">
-            <label for="geminiKey1">Gemini Key #3 (Primary Translate &amp; Polish)</label>
+            <label for="geminiKey1">Gemini Key #3 (Primary Translate)</label>
             <input id="geminiKey1" class="dark-input" type="password" placeholder="AIza..." />
           </div>
           <div class="field-group">
-            <label for="geminiKey2">Gemini Key #4 (Backup Glossary &amp; Consistency)</label>
+            <label for="geminiKey2">Gemini Key #4 (Backup Translate)</label>
             <input id="geminiKey2" class="dark-input" type="password" placeholder="AIza... (Optional)" />
           </div>
           <div class="field-group">
@@ -818,7 +818,7 @@
           </div>
           <div class="field-group">
             <label for="chunkDurationSec">Audio Chunk Length (Seconds)</label>
-            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="180" />
+            <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="120" />
           </div>
         </div>
         <div class="field-group">
@@ -862,12 +862,12 @@
   <script>
     const TARGET_SAMPLE_RATE = 16000;
     const SILENCE_RMS_THRESHOLD = 0.0042;
-    const MAX_RETRIES = 2;
+    const MAX_RETRIES = 1;
     const MAX_QUEUE_LINKS = 10;
     const MAX_STREAM_SECONDS = 1500;
     const MAX_STREAM_BYTES = 250 * 1024 * 1024;
-    const TRANSLATE_BATCH_SIZE = 12;
-    const POLISH_BATCH_SIZE = 30;
+    const TRANSLATE_BATCH_SIZE = 18;
+    const MAX_TRANSLATE_CONCURRENCY = 2;
     const MIN_SUB_DURATION_SEC = 1.15;
     const MAX_SEGMENT_CHARS = 78;
     const PRO_TAP_WINDOW_MS = 2500;
@@ -921,6 +921,10 @@
     let currentMediaFile = null;
     let currentMediaUrl = null;
     let currentMediaDuration = 0;
+    let currentMediaKey = '';
+    let cachedTranscriptSegments = [];
+    let cachedTranscriptKey = '';
+    let cachedSourceLangCode = '';
     let rotateCycleIdx = 0;
 
     let cancelToken = 0;
@@ -985,6 +989,19 @@
       return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ',' + String(ms).padStart(3, '0');
     }
 
+    function buildMediaCacheKey(fileOrBlob, fallbackLabel) {
+      const name = (fileOrBlob && fileOrBlob.name) || fallbackLabel || 'media';
+      const size = (fileOrBlob && fileOrBlob.size) || 0;
+      const lastMod = (fileOrBlob && fileOrBlob.lastModified) || 0;
+      return name + '::' + size + '::' + lastMod;
+    }
+
+    function invalidateTranscriptCache() {
+      cachedTranscriptSegments = [];
+      cachedTranscriptKey = '';
+      cachedSourceLangCode = '';
+    }
+
     /* ---------------- Inline Scroll-With-Page Language Popovers ---------------- */
     function renderLangPopovers() {
       const srcMenu = document.getElementById('sourceLangMenu');
@@ -1003,7 +1020,11 @@
       srcMenu.querySelectorAll('[data-src-code]').forEach(function(btn) {
         btn.addEventListener('click', function(ev) {
           ev.stopPropagation();
-          selectedSourceLang = btn.getAttribute('data-src-code');
+          const nextSrc = btn.getAttribute('data-src-code');
+          if (nextSrc !== selectedSourceLang) {
+            selectedSourceLang = nextSrc;
+            invalidateTranscriptCache();
+          }
           closeAllLangPopovers();
           renderLangPopovers();
           saveAllSettings();
@@ -1291,7 +1312,7 @@
         geminiKey2: document.getElementById('geminiKey2').value.trim(),
         sourceLang: selectedSourceLang,
         targetLang: selectedTargetLang,
-        chunkSec: Number(document.getElementById('chunkDurationSec').value) || 180,
+        chunkSec: Number(document.getElementById('chunkDurationSec').value) || 120,
         groqModel: getActiveGroqModel(),
         geminiModel: getActiveGeminiModel(),
         glossaryText: document.getElementById('glossaryInput').value,
@@ -1498,6 +1519,7 @@
       cancelToken += 1;
       stopTimer();
       cleanupChunksAndSubtitles();
+      invalidateTranscriptCache();
       setProgressPct(0);
 
       if (currentMediaUrl) {
@@ -1506,6 +1528,7 @@
       }
       currentMediaFile = null;
       currentMediaDuration = 0;
+      currentMediaKey = '';
 
       const player = document.getElementById('mainVideoPlayer');
       player.pause();
@@ -1643,6 +1666,7 @@
       cancelToken += 1;
       stopTimer();
       cleanupChunksAndSubtitles();
+      invalidateTranscriptCache();
       setProgressPct(0);
 
       if (currentMediaUrl) {
@@ -1651,6 +1675,7 @@
       }
 
       currentMediaFile = file;
+      currentMediaKey = buildMediaCacheKey(file, kind);
       currentMediaUrl = URL.createObjectURL(file);
 
       const player = document.getElementById('mainVideoPlayer');
@@ -1683,7 +1708,8 @@
     async function handleMainAiTranslate() {
       if (isRunning) return;
       if (currentMediaFile) {
-        await runMediaPipeline(currentMediaFile, 'local');
+        const mediaKey = currentMediaKey || buildMediaCacheKey(currentMediaFile, 'local');
+        await runMediaPipeline(currentMediaFile, 'local', mediaKey);
         return;
       }
       const directVal = document.getElementById('linkInputBox').value.trim();
@@ -1695,11 +1721,11 @@
       await runOnlineLinkPipeline(targetUrl);
     }
 
-    /* ---------------- Safe Chunked Mono 16kHz WAV Extraction ---------------- */
+    /* ---------------- Fast Chunked Mono 16kHz WAV Extraction ---------------- */
     function computeRms(float32Arr) {
       if (!float32Arr || float32Arr.length === 0) return 0;
       let sumSq = 0;
-      const step = Math.max(1, Math.floor(float32Arr.length / 8000));
+      const step = Math.max(1, Math.floor(float32Arr.length / 4000));
       let count = 0;
       for (let i = 0; i < float32Arr.length; i += step) {
         const v = float32Arr[i];
@@ -1742,6 +1768,22 @@
         offset += 2;
       }
       return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    function linearDownsampleMono(monoSlice, srcRate, targetRate) {
+      if (srcRate === targetRate) return monoSlice;
+      const ratio = srcRate / targetRate;
+      const outLen = Math.max(1, Math.floor(monoSlice.length / ratio));
+      const out = new Float32Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const pos = i * ratio;
+        const idx = Math.floor(pos);
+        const frac = pos - idx;
+        const s0 = monoSlice[idx] || 0;
+        const s1 = monoSlice[Math.min(monoSlice.length - 1, idx + 1)] || 0;
+        out[i] = s0 + (s1 - s0) * frac;
+      }
+      return out;
     }
 
     async function extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token) {
@@ -1787,36 +1829,7 @@
           }
         }
 
-        let resampled = monoSlice;
-        if (srcRate !== TARGET_SAMPLE_RATE) {
-          const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-          if (OfflineCtx) {
-            const outLen = Math.max(1, Math.round((len / srcRate) * TARGET_SAMPLE_RATE));
-            const offCtx = new OfflineCtx(1, outLen, TARGET_SAMPLE_RATE);
-            const buf = offCtx.createBuffer(1, len, srcRate);
-            buf.copyToChannel(monoSlice, 0);
-            const srcNode = offCtx.createBufferSource();
-            srcNode.buffer = buf;
-            srcNode.connect(offCtx.destination);
-            srcNode.start(0);
-            const rendered = await offCtx.startRendering();
-            resampled = rendered.getChannelData(0);
-          } else {
-            const ratio = srcRate / TARGET_SAMPLE_RATE;
-            const outLen = Math.max(1, Math.floor(len / ratio));
-            const out = new Float32Array(outLen);
-            for (let i = 0; i < outLen; i++) {
-              const pos = i * ratio;
-              const idx = Math.floor(pos);
-              const frac = pos - idx;
-              const s0 = monoSlice[idx] || 0;
-              const s1 = monoSlice[Math.min(len - 1, idx + 1)] || 0;
-              out[i] = s0 + (s1 - s0) * frac;
-            }
-            resampled = out;
-          }
-        }
-
+        const resampled = linearDownsampleMono(monoSlice, srcRate, TARGET_SAMPLE_RATE);
         const rms = computeRms(resampled);
         const wavBlob = encodeMonoWavBlob(resampled, TARGET_SAMPLE_RATE);
         const chunkName = baseName + '_part' + String(c + 1).padStart(2, '0') + '_16k.wav';
@@ -1835,7 +1848,6 @@
         });
 
         setProgressPct(5 + ((c + 1) / totalChunks) * 20);
-        await new Promise(function(r) { setTimeout(r, 10); });
       }
     }
 
@@ -1966,7 +1978,7 @@
         } catch (err) {
           lastErr = err;
           logLine('Gemini key #' + (((keyOffset + attempt) % geminiKeys.length) + 1) + ' retry ' + (attempt + 1) + ': ' + err.message);
-          await new Promise(function(r) { setTimeout(r, 650 * (attempt + 1)); });
+          await new Promise(function(r) { setTimeout(r, 250 * (attempt + 1)); });
         }
       }
       throw lastErr || new Error('Gemini request failed');
@@ -2030,54 +2042,34 @@
         } catch (err) {
           lastErr = err;
           logLine('Chunk #' + (chunk.index + 1) + ' Groq retry ' + (attempt + 1) + ': ' + err.message);
-          await new Promise(function(r) { setTimeout(r, 650 * (attempt + 1)); });
+          await new Promise(function(r) { setTimeout(r, 250 * (attempt + 1)); });
         }
       }
       throw lastErr || new Error('Groq transcription failed');
     }
 
-    /* ---------------- Step 2: Auto Glossary Extraction ---------------- */
-    async function extractAutoGlossary(allRawSegments, geminiKeys, srcLangLabel, targetLang, modelName, token) {
-      const mergedMap = parseManualGlossary();
-      if (!allRawSegments || allRawSegments.length === 0 || geminiKeys.length === 0) {
-        return mergedMap;
+    /* ---------------- Clean Target Line Enforcement & Anti-Source-Echo ---------------- */
+    function hasTargetScript(text, targetLang) {
+      const t = String(text || '').trim();
+      if (!t) return false;
+      if (/burmese|myanmar/i.test(String(targetLang || ''))) {
+        return /[\u1000-\u109F]/.test(t);
       }
-
-      const sampleLines = allRawSegments.slice(0, 140).map(function(s) { return s.origText; }).join(' / ').slice(0, 4500);
-      const lockedList = [];
-      mergedMap.forEach(function(m) { lockedList.push(m.src + '=' + m.dst); });
-
-      const prompt =
-        'Src: ' + srcLangLabel + ' -> Dst: ' + targetLang + '\n' +
-        'Extract actual character names, sect/place names, and key story terms strictly present in the transcript.\n' +
-        (lockedList.length > 0 ? 'Keep exact locked terms: ' + lockedList.join(' | ') + '\n' : '') +
-        'Output max 25 lines as SRC=DST only. Do not invent terms not in the lines.\n\n' + sampleLines;
-
-      try {
-        const out = await callGeminiCompact(prompt, geminiKeys, 1, modelName, token, 700);
-        let autoCount = 0;
-        const lines = out.split(/\r?\n/);
-        for (let i = 0; i < lines.length; i++) {
-          const clean = lines[i].replace(/^[-*\d.)\s]+/, '').trim();
-          const eq = clean.indexOf('=');
-          if (eq <= 0) continue;
-          const src = clean.slice(0, eq).trim();
-          const dst = clean.slice(eq + 1).trim();
-          if (!src || !dst) continue;
-          const k = src.toLowerCase();
-          if (!mergedMap.has(k)) {
-            mergedMap.set(k, { src: src, dst: dst, locked: false });
-            autoCount++;
-          }
-        }
-        logLine('Glossary ready (' + mergedMap.size + ' terms; ' + autoCount + ' auto).');
-      } catch (err) {
-        logLine('Auto-glossary skipped (' + err.message + '); using manual glossary.');
+      if (/chinese/i.test(String(targetLang || ''))) {
+        return /[\u4E00-\u9FFF\u3400-\u4DBF]/.test(t);
       }
-      return mergedMap;
+      if (/japanese/i.test(String(targetLang || ''))) {
+        return /[\u3040-\u30FF\u4E00-\u9FFF]/.test(t);
+      }
+      if (/korean/i.test(String(targetLang || ''))) {
+        return /[\uAC00-\uD7AF\u1100-\u11FF]/.test(t);
+      }
+      if (/thai/i.test(String(targetLang || ''))) {
+        return /[\u0E00-\u0E7F]/.test(t);
+      }
+      return /[A-Za-z]/.test(t);
     }
 
-    /* ---------------- Clean Line Enforcement & Anti-Fabrication / SRC||DST Stripping ---------------- */
     function sanitizeTranslatedLine(rawLine, origText, targetLang) {
       let line = String(rawLine || '').trim();
       if (!line) return '';
@@ -2114,10 +2106,50 @@
       if (isBurmese && /ကျေးဇူးပြုပြီး\s*အကြမ်းဖျင်း\s*နားလည်ပေးပါ/.test(line)) {
         return '';
       }
+
+      const normOut = line.toLowerCase().replace(/\s+/g, ' ').trim();
+      const normSrc = String(origText || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      if (isBurmese && !hasMyanmar && normSrc && normOut === normSrc) {
+        return '';
+      }
+
       return line;
     }
 
-    /* ---------------- Step 3: Batch Translation with Residual Retry ---------------- */
+    /* ---------------- Single-Line Retry for Missing/Non-Target Lines ---------------- */
+    async function retryMissingLinesGemini(missingItems, glossaryMap, geminiKeys, keyOffset, srcLangLabel, targetLang, modelName, token) {
+      if (!missingItems || missingItems.length === 0) return new Map();
+      const slice = missingItems.slice(0, 12);
+      const joined = slice.map(function(item) { return '[' + item.idx + '] ' + item.origText; }).join('\n');
+      const termLine = buildGlossaryPromptSlice(glossaryMap, joined);
+
+      const prompt =
+        'Translate these lines strictly into natural ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
+        'Output ONLY [index] followed by ' + targetLang + ' text. Do NOT copy source text. If untranslatable, output [index] [SKIP].\n' +
+        termLine + '\n' + joined;
+
+      const textOut = await callGeminiCompact(prompt, geminiKeys, keyOffset + 1, modelName, token, 1200);
+      const recovered = new Map();
+      const lines = textOut.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const m = lines[i].match(/^\[(\d+)\]\s*(.+)$/);
+        if (!m) continue;
+        const idx = Number(m[1]);
+        const targetItem = slice.find(function(x) { return x.idx === idx; });
+        if (!targetItem) continue;
+        if (/^\[skip\]$/i.test(m[2].trim())) {
+          recovered.set(idx, '__SKIP__');
+          continue;
+        }
+        const cleaned = sanitizeTranslatedLine(m[2], targetItem.origText, targetLang);
+        if (cleaned && hasTargetScript(cleaned, targetLang)) {
+          recovered.set(idx, cleaned);
+        }
+      }
+      return recovered;
+    }
+
+    /* ---------------- Batch Translation (Target Language Only + Single-Line Recovery) ---------------- */
     async function translateBatchGemini(batchIndex, segments, glossaryMap, prevContextTail, geminiKeys, srcLangLabel, targetLang, modelName, token) {
       if (!segments || segments.length === 0) return [];
       const joined = segments.map(function(s, i) { return '[' + i + '] ' + s.origText; }).join('\n');
@@ -2125,12 +2157,12 @@
       const ctxLine = prevContextTail ? 'Prev line context: ' + prevContextTail + '\n' : '';
 
       const prompt =
-        'Src: ' + srcLangLabel + ' -> Translate every line faithfully into natural ' + targetLang + '.\n' +
+        'Translate every line into natural ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
         'Strict Rules:\n' +
-        '1. Keep [index] exact and translate ONLY what is spoken in each line.\n' +
-        '2. Never invent, guess, or add filler/apology/meta phrases not in the source line.\n' +
-        '3. If a line is a hallucinated meta/filler phrase (like reading from a book or clear spoken words), output [' + 'index] [SKIP].\n' +
-        '4. Output ONLY the translated text in ' + targetLang + ' (no source text, no SRC:/DST: labels, no -> arrows).\n' +
+        '1. Keep [index] exact and output ONLY natural ' + targetLang + ' translation for each line.\n' +
+        '2. NEVER output untranslated source words or copy the source sentence.\n' +
+        '3. If a line is meta/filler/untranslatable noise, output [index] [SKIP].\n' +
+        '4. No extra labels, no SRC/DST tags, no -> arrows.\n' +
         termLine + ctxLine + '\n' + joined;
 
       const textOut = await callGeminiCompact(prompt, geminiKeys, batchIndex, modelName, token, 2400);
@@ -2149,120 +2181,137 @@
         }
       }
 
-      const results = [];
-      const missingIndices = [];
+      const missing = [];
       for (let i = 0; i < segments.length; i++) {
-        const val = parsed.get(i);
-        if (val === '__SKIP__') {
-          continue;
+        const existing = parsed.get(i);
+        if (existing === '__SKIP__') continue;
+        if (!existing || !hasTargetScript(existing, targetLang)) {
+          missing.push({ idx: i, origText: segments[i].origText });
         }
-        if (!val) missingIndices.push(i);
-        results.push({
-          start: segments[i].start,
-          end: segments[i].end,
-          origText: segments[i].origText,
-          myText: val || ''
-        });
       }
 
-      if (missingIndices.length > 0 && token === cancelToken) {
-        const retryLines = missingIndices.map(function(idx) {
-          return '[' + idx + '] ' + segments[idx].origText;
-        }).join('\n');
-        const retryPrompt =
-          'Translate each line faithfully into natural ' + targetLang + '. Keep [index] exact. If a line is hallucinated/meta filler, output [index] [SKIP]. Output ONLY translated ' + targetLang + ' text without inventing extra words or including source text.\n' +
-          termLine + '\n' + retryLines;
+      if (missing.length > 0 && token === cancelToken) {
         try {
-          const retryOut = await callGeminiCompact(retryPrompt, geminiKeys, batchIndex + 1, modelName, token, 1200);
-          const rLines = retryOut.split(/\r?\n/);
-          for (let r = 0; r < rLines.length; r++) {
-            const rm = rLines[r].match(/^\[(\d+)\]\s*(.+)$/);
-            if (rm) {
-              const rIdx = Number(rm[1]);
-              const targetItem = results.find(function(item) {
-                return segments[rIdx] && item.origText === segments[rIdx].origText && Math.abs(item.start - segments[rIdx].start) < 0.01;
-              });
-              if (!targetItem) continue;
-              if (/^\[skip\]$/i.test(rm[2].trim())) {
-                targetItem.myText = '__SKIP__';
-                continue;
-              }
-              const cleaned = sanitizeTranslatedLine(rm[2], segments[rIdx] ? segments[rIdx].origText : '', targetLang);
-              if (cleaned) {
-                targetItem.myText = cleaned;
-              }
-            }
-          }
-        } catch (e) {}
+          const recovered = await retryMissingLinesGemini(
+            missing, glossaryMap, geminiKeys, batchIndex, srcLangLabel, targetLang, modelName, token
+          );
+          recovered.forEach(function(val, idx) {
+            parsed.set(idx, val);
+          });
+        } catch (err) {
+          if (token !== cancelToken || (err && err.message === 'Cancelled')) throw err;
+        }
       }
 
       const finalResults = [];
-      for (let i = 0; i < results.length; i++) {
-        if (results[i].myText === '__SKIP__') continue;
-        if (!results[i].myText) {
-          if (isKnownHallucinationText(results[i].origText)) continue;
-          results[i].myText = results[i].origText;
-        }
-        finalResults.push(results[i]);
+      for (let i = 0; i < segments.length; i++) {
+        const val = parsed.get(i);
+        if (val === '__SKIP__' || !val) continue;
+        finalResults.push({
+          start: segments[i].start,
+          end: segments[i].end,
+          origText: segments[i].origText,
+          myText: val
+        });
       }
 
       return finalResults;
     }
 
-    /* ---------------- Step 4: Final Subtitle Consistency Check ---------------- */
-    async function polishFinalSubtitlesConsistency(subtitles, glossaryMap, geminiKeys, srcLangLabel, targetLang, modelName, token) {
-      if (!subtitles || subtitles.length === 0 || geminiKeys.length === 0) return subtitles;
-
-      const updated = subtitles.map(function(s) {
-        return { start: s.start, end: s.end, origText: s.origText, myText: s.myText };
-      });
-      const glossarySummary = [];
-      glossaryMap.forEach(function(m) {
-        if (glossarySummary.length < 35) glossarySummary.push(m.src + '=' + m.dst);
-      });
-
-      for (let startIdx = 0; startIdx < updated.length; startIdx += POLISH_BATCH_SIZE) {
-        if (token !== cancelToken) throw new Error('Cancelled');
-        const slice = updated.slice(startIdx, startIdx + POLISH_BATCH_SIZE);
-        const packed = slice.map(function(s, i) {
-          return '[' + (startIdx + i) + '] SRC_TEXT: ' + s.origText + ' || CURRENT_TRANSLATION: ' + s.myText;
-        }).join('\n');
-
-        const prompt =
-          'Src: ' + srcLangLabel + ' -> Compare SRC_TEXT with CURRENT_TRANSLATION in ' + targetLang + '.\n' +
-          'Fix ONLY lines where CURRENT_TRANSLATION diverges from SRC_TEXT meaning, violates glossary terms, or has untranslated residual text.\n' +
-          (glossarySummary.length > 0 ? 'Terms: ' + glossarySummary.join(' | ') + '\n' : '') +
-          'CRITICAL: Return ONLY fixed lines as [id] corrected_translation_only (NEVER output SRC_TEXT, CURRENT_TRANSLATION, ||, or original text). If all fine, return NONE.\n\n' + packed;
-
-        try {
-          const out = (await callGeminiCompact(prompt, geminiKeys, startIdx + 1, modelName, token, 2200)).trim();
-          if (!out || /^none$/i.test(out)) continue;
-
-          let fixCount = 0;
-          const lines = out.split(/\r?\n/);
-          for (let i = 0; i < lines.length; i++) {
-            const m = lines[i].match(/^\[(\d+)\]\s*(.+)$/);
-            if (!m) continue;
-            const globalIdx = Number(m[1]);
-            if (globalIdx >= 0 && globalIdx < updated.length) {
-              const fixedLine = sanitizeTranslatedLine(m[2], updated[globalIdx].origText, targetLang);
-              if (fixedLine) {
-                updated[globalIdx].myText = fixedLine;
-                fixCount++;
-              }
-            }
-          }
-          if (fixCount > 0) {
-            logLine('Consistency patch #' + (Math.floor(startIdx / POLISH_BATCH_SIZE) + 1) + ': refined ' + fixCount + ' line(s).');
-          }
-        } catch (err) {
-          logLine('Consistency pass warning: ' + err.message);
-        }
+    /* ---------------- Smart Consistency Check (Selective Polish for Suspect/Glossary Lines) ---------------- */
+    function collectSuspectSubtitleIndices(items, glossaryMap, targetLang) {
+      const suspectIndices = [];
+      const glossaryPairs = [];
+      if (glossaryMap && glossaryMap.size > 0) {
+        glossaryMap.forEach(function(item) {
+          glossaryPairs.push({ src: item.src.toLowerCase(), dst: item.dst });
+        });
       }
 
-      return updated.filter(function(item) {
-        return item && item.myText && !isKnownHallucinationText(item.myText);
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const myTxt = String(item.myText || '').trim();
+        const origTxt = String(item.origText || '').trim();
+        let needsCheck = false;
+
+        if (!hasTargetScript(myTxt, targetLang)) {
+          needsCheck = true;
+        }
+        if (!needsCheck && myTxt.length > 95) {
+          needsCheck = true;
+        }
+        if (!needsCheck && glossaryPairs.length > 0) {
+          const lowerOrig = origTxt.toLowerCase();
+          for (let g = 0; g < glossaryPairs.length; g++) {
+            if (lowerOrig.includes(glossaryPairs[g].src) && !myTxt.includes(glossaryPairs[g].dst)) {
+              needsCheck = true;
+              break;
+            }
+          }
+        }
+        if (needsCheck) {
+          suspectIndices.push(i);
+          if (suspectIndices.length >= 24) break;
+        }
+      }
+      return suspectIndices;
+    }
+
+    async function runSmartConsistencyCheck(items, glossaryMap, geminiKeys, srcLangLabel, targetLang, modelName, token) {
+      if (!Array.isArray(items) || items.length === 0) return items;
+      const suspectIndices = collectSuspectSubtitleIndices(items, glossaryMap, targetLang);
+      if (suspectIndices.length === 0) {
+        logLine('Smart consistency: 0 suspect lines (skipped extra call).');
+        return items;
+      }
+
+      logLine('Smart consistency checking ' + suspectIndices.length + ' line(s)...');
+      const payloadLines = suspectIndices.map(function(idx) {
+        return '[' + idx + '] SRC: ' + items[idx].origText + ' || DST: ' + items[idx].myText;
+      }).join('\n');
+      const termLine = buildGlossaryPromptSlice(glossaryMap, payloadLines);
+
+      const prompt =
+        'Review and polish ONLY these lines into natural ' + targetLang + ' (Source hint: ' + srcLangLabel + ').\n' +
+        'Keep [index] exact and output ONLY polished ' + targetLang + ' text (no SRC/DST labels). Output [index] [SKIP] if unusable.\n' +
+        termLine + '\n' + payloadLines;
+
+      const textOut = await callGeminiCompact(prompt, geminiKeys, 0, modelName, token, 1800);
+      const updatedMap = new Map();
+      const lines = textOut.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const m = lines[i].match(/^\[(\d+)\]\s*(.+)$/);
+        if (!m) continue;
+        const idx = Number(m[1]);
+        if (!items[idx]) continue;
+        if (/^\[skip\]$/i.test(m[2].trim())) {
+          updatedMap.set(idx, '__SKIP__');
+          continue;
+        }
+        const cleaned = sanitizeTranslatedLine(m[2], items[idx].origText, targetLang);
+        if (cleaned) updatedMap.set(idx, cleaned);
+      }
+
+      const out = [];
+      const dropSet = new Set();
+      updatedMap.forEach(function(val, idx) {
+        if (val === '__SKIP__') dropSet.add(idx);
       });
+
+      for (let i = 0; i < items.length; i++) {
+        if (dropSet.has(i)) continue;
+        if (updatedMap.has(i)) {
+          out.push({
+            start: items[i].start,
+            end: items[i].end,
+            origText: items[i].origText,
+            myText: updatedMap.get(i)
+          });
+        } else {
+          out.push(items[i]);
+        }
+      }
+      return out;
     }
 
     /* ---------------- Subtitle Timing & Anti-Overlap Polish ---------------- */
@@ -2300,8 +2349,63 @@
       return sorted;
     }
 
-    /* ---------------- Full Pipeline Orchestrator ---------------- */
-    async function runMediaPipeline(fileOrBlob, sourceKind) {
+    /* ---------------- Translation Stage Over Cached/Fresh Transcript ---------------- */
+    async function runTranslationStage(rawSegments, geminiKeys, srcLangLabel, targetLang, modelName, token) {
+      activeGlossaryMap = parseManualGlossary();
+      const batches = [];
+      for (let s = 0; s < rawSegments.length; s += TRANSLATE_BATCH_SIZE) {
+        batches.push({
+          batchIndex: batches.length,
+          segs: rawSegments.slice(s, s + TRANSLATE_BATCH_SIZE)
+        });
+      }
+
+      const batchResults = new Array(batches.length).fill(null);
+      let cursor = 0;
+      let doneCount = 0;
+      const concurrency = Math.min(MAX_TRANSLATE_CONCURRENCY, Math.max(1, geminiKeys.length), Math.max(1, batches.length));
+
+      async function batchWorker() {
+        while (cursor < batches.length && token === cancelToken) {
+          const idx = cursor++;
+          const bItem = batches[idx];
+          const prevSlice = idx > 0 && Array.isArray(batchResults[idx - 1]) ? batchResults[idx - 1].slice(-2) : [];
+          const prevTail = prevSlice.map(function(x) { return x.myText; }).join(' / ').slice(0, 180);
+
+          setReadyStatus('Translating batch ' + Math.min(batches.length, doneCount + 1) + '/' + batches.length + '...', 'busy');
+          const translated = await translateBatchGemini(
+            bItem.batchIndex, bItem.segs, activeGlossaryMap, prevTail, geminiKeys, srcLangLabel, targetLang, modelName, token
+          );
+          batchResults[idx] = translated;
+          doneCount++;
+          setProgressPct(55 + (doneCount / Math.max(1, batches.length)) * 32);
+        }
+      }
+
+      const workers = [];
+      for (let w = 0; w < concurrency; w++) workers.push(batchWorker());
+      await Promise.all(workers);
+      if (token !== cancelToken) throw new Error('Cancelled');
+
+      let combined = [];
+      for (let i = 0; i < batchResults.length; i++) {
+        if (Array.isArray(batchResults[i])) {
+          combined.push.apply(combined, batchResults[i]);
+        }
+      }
+
+      setReadyStatus('Running smart consistency check...', 'busy');
+      combined = await runSmartConsistencyCheck(
+        combined, activeGlossaryMap, geminiKeys, srcLangLabel, targetLang, modelName, token
+      );
+      if (token !== cancelToken) throw new Error('Cancelled');
+      setProgressPct(95);
+
+      return polishSubtitleTimings(combined);
+    }
+
+    /* ---------------- Full Pipeline Orchestrator (Cached Transcript + Parallel Batch + Smart Consistency) ---------------- */
+    async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey) {
       if (!fileOrBlob || isRunning) return;
 
       const keys = getApiKeys();
@@ -2316,12 +2420,7 @@
       cancelToken += 1;
       const token = cancelToken;
 
-      cleanupChunksAndSubtitles();
-      setBusyState(true);
-      setProgressPct(2);
-      startTimer();
-
-      const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 180));
+      const effectiveKey = mediaKey || currentMediaKey || buildMediaCacheKey(fileOrBlob, sourceKind);
       const srcCfg = getSourceLanguageConfig();
       const srcLangLabel = srcCfg.label;
       const targetLang = selectedTargetLang;
@@ -2329,113 +2428,84 @@
       const modelName = getActiveGeminiModel();
       const skipSilence = document.getElementById('chkSkipSilence').checked;
 
+      const hasCachedTranscript =
+        cachedTranscriptKey === effectiveKey &&
+        cachedSourceLangCode === srcCfg.code &&
+        Array.isArray(cachedTranscriptSegments) &&
+        cachedTranscriptSegments.length > 0;
+
+      cleanupChunksAndSubtitles();
+      setBusyState(true);
+      setProgressPct(2);
+      startTimer();
+
       try {
-        await extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token);
-        if (token !== cancelToken) return;
+        let flatRawSegments = [];
 
-        setReadyStatus('Transcribing ' + audioChunks.length + ' chunk(s) via Groq (' + srcLangLabel + ')...', 'busy');
-        const sttConcurrency = Math.min(2, Math.max(1, groqKeys.length));
-        let sttCursor = 0;
-        let sttDone = 0;
-
-        async function sttWorker() {
-          while (sttCursor < audioChunks.length && token === cancelToken) {
-            const ch = audioChunks[sttCursor++];
-            if (skipSilence && ch.rms < SILENCE_RMS_THRESHOLD) {
-              ch.status = 'skipped';
-              ch.rawSegments = [];
-              ch.segments = [];
-              logLine('Chunk #' + (ch.index + 1) + ' skipped (silent).');
-            } else {
-              ch.status = 'running';
-              ch.errorMsg = '';
-              try {
-                ch.rawSegments = await transcribeChunkGroq(ch, groqKeys, groqModel, srcCfg, activeGlossaryMap, token);
-                ch.status = 'pending';
-              } catch (err) {
-                if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
-                ch.status = 'error';
-                ch.errorMsg = err.message || String(err);
-                logLine('Chunk #' + (ch.index + 1) + ' STT error: ' + ch.errorMsg);
-              }
-            }
-            sttDone++;
-            setProgressPct(25 + (sttDone / audioChunks.length) * 25);
-          }
-        }
-
-        const sttPool = [];
-        for (let i = 0; i < sttConcurrency; i++) sttPool.push(sttWorker());
-        await Promise.all(sttPool);
-        if (token !== cancelToken) return;
-
-        const allRaw = [];
-        for (let i = 0; i < audioChunks.length; i++) {
-          if (Array.isArray(audioChunks[i].rawSegments)) allRaw.push.apply(allRaw, audioChunks[i].rawSegments);
-        }
-        setReadyStatus('Building Glossary & context terms...', 'busy');
-        activeGlossaryMap = await extractAutoGlossary(allRaw, geminiKeys, srcLangLabel, targetLang, modelName, token);
-        if (token !== cancelToken) return;
-        setProgressPct(55);
-
-        const batches = [];
-        for (let i = 0; i < audioChunks.length; i++) {
-          const ch = audioChunks[i];
-          if (ch.status === 'skipped' || ch.status === 'error') continue;
-          ch.status = 'running';
-          const segs = ch.rawSegments || [];
-          for (let s = 0; s < segs.length; s += TRANSLATE_BATCH_SIZE) {
-            batches.push({
-              chunk: ch,
-              segs: segs.slice(s, s + TRANSLATE_BATCH_SIZE),
-              isLastOfChunk: (s + TRANSLATE_BATCH_SIZE) >= segs.length
-            });
-          }
-          if (segs.length === 0) {
-            ch.status = 'done';
-            ch.segments = [];
-          }
-        }
-
-        let prevTail = '';
-        for (let b = 0; b < batches.length; b++) {
-          if (token !== cancelToken) throw new Error('Cancelled');
-          const item = batches[b];
-          setReadyStatus('Translating batch ' + (b + 1) + '/' + batches.length + '...', 'busy');
-
-          try {
-            const translated = await translateBatchGemini(
-              b, item.segs, activeGlossaryMap, prevTail, geminiKeys, srcLangLabel, targetLang, modelName, token
-            );
-            item.chunk.segments.push.apply(item.chunk.segments, translated);
-            if (translated.length > 0) {
-              prevTail = translated.slice(-2).map(function(x) { return x.myText; }).join(' / ').slice(0, 180);
-            }
-            if (item.isLastOfChunk && item.chunk.status !== 'error') {
-              item.chunk.status = 'done';
-            }
-          } catch (err) {
-            if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
-            item.chunk.status = 'error';
-            item.chunk.errorMsg = err.message || String(err);
-            logLine('Chunk #' + (item.chunk.index + 1) + ' translate error: ' + item.chunk.errorMsg);
-          }
-          setProgressPct(55 + ((b + 1) / Math.max(1, batches.length)) * 30);
-        }
-
-        rebuildSubtitlesState();
-        if (token !== cancelToken) return;
-
-        if (mergedSubtitles.length > 0) {
-          setReadyStatus('Analyzing final subtitles for consistency...', 'busy');
-          const polished = await polishFinalSubtitlesConsistency(
-            mergedSubtitles, activeGlossaryMap, geminiKeys, srcLangLabel, targetLang, modelName, token
-          );
+        if (hasCachedTranscript) {
+          logLine('Using cached transcript (' + cachedTranscriptSegments.length + ' lines); skipping audio compress & STT.');
+          setReadyStatus('Re-translating from cached transcript (' + targetLang + ')...', 'busy');
+          setProgressPct(55);
+          flatRawSegments = cachedTranscriptSegments.slice();
+        } else {
+          const chunkSec = Math.max(30, Math.min(300, Number(document.getElementById('chunkDurationSec').value) || 120));
+          await extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token);
           if (token !== cancelToken) return;
-          mergedSubtitles = polishSubtitleTimings(polished);
-          document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+
+          setReadyStatus('Transcribing ' + audioChunks.length + ' chunk(s) via Groq (' + srcLangLabel + ')...', 'busy');
+          const sttConcurrency = Math.min(2, Math.max(1, groqKeys.length));
+          let sttCursor = 0;
+          let sttDone = 0;
+
+          async function sttWorker() {
+            while (sttCursor < audioChunks.length && token === cancelToken) {
+              const ch = audioChunks[sttCursor++];
+              if (skipSilence && ch.rms < SILENCE_RMS_THRESHOLD) {
+                ch.status = 'skipped';
+                ch.rawSegments = [];
+                ch.segments = [];
+                logLine('Chunk #' + (ch.index + 1) + ' skipped (silent).');
+              } else {
+                ch.status = 'running';
+                ch.errorMsg = '';
+                try {
+                  ch.rawSegments = await transcribeChunkGroq(ch, groqKeys, groqModel, srcCfg, activeGlossaryMap, token);
+                  ch.status = 'pending';
+                } catch (err) {
+                  if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
+                  ch.status = 'error';
+                  ch.errorMsg = err.message || String(err);
+                  logLine('Chunk #' + (ch.index + 1) + ' STT error: ' + ch.errorMsg);
+                }
+              }
+              sttDone++;
+              setProgressPct(25 + (sttDone / audioChunks.length) * 30);
+            }
+          }
+
+          const sttPool = [];
+          for (let i = 0; i < sttConcurrency; i++) sttPool.push(sttWorker());
+          await Promise.all(sttPool);
+          if (token !== cancelToken) return;
+
+          for (let i = 0; i < audioChunks.length; i++) {
+            const ch = audioChunks[i];
+            if (Array.isArray(ch.rawSegments) && ch.rawSegments.length > 0) {
+              flatRawSegments.push.apply(flatRawSegments, ch.rawSegments);
+            }
+          }
+
+          cachedTranscriptSegments = flatRawSegments.slice();
+          cachedTranscriptKey = effectiveKey;
+          cachedSourceLangCode = srcCfg.code;
         }
 
+        mergedSubtitles = await runTranslationStage(
+          flatRawSegments, geminiKeys, srcLangLabel, targetLang, modelName, token
+        );
+        if (token !== cancelToken) return;
+
+        document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
         setProgressPct(100);
         stopTimer();
         const elapsed = ((performance.now() - startTimeMs) / 1000).toFixed(1);
@@ -2446,7 +2516,7 @@
         } else {
           setReadyStatus('Completed (' + sourceKind + ') in ' + elapsed + 's · ' + mergedSubtitles.length + ' lines.', 'ok');
         }
-        logLine('Completed in ' + elapsed + 's.');
+        logLine('Completed in ' + elapsed + 's (' + mergedSubtitles.length + ' lines).');
         refreshSubtitleAtCurrentTime();
 
         if (sourceKind === 'local' || sourceKind === 'online') {
@@ -2566,9 +2636,53 @@
     }
 
     async function runOnlineLinkPipeline(url) {
+      const linkCacheKey = 'link::' + url;
+      const keys = getApiKeys();
+
+      if (
+        cachedTranscriptKey === linkCacheKey &&
+        cachedSourceLangCode === selectedSourceLang &&
+        Array.isArray(cachedTranscriptSegments) &&
+        cachedTranscriptSegments.length > 0 &&
+        keys.geminiKeys.length > 0
+      ) {
+        saveAllSettings();
+        cancelToken += 1;
+        const token = cancelToken;
+        setBusyState(true);
+        startTimer();
+        setProgressPct(55);
+        setReadyStatus('Re-translating cached link transcript (' + selectedTargetLang + ')...', 'busy');
+        logLine('Using cached transcript for link; skipping download & STT.');
+        try {
+          mergedSubtitles = await runTranslationStage(
+            cachedTranscriptSegments.slice(),
+            keys.geminiKeys,
+            getSourceLanguageConfig().label,
+            selectedTargetLang,
+            getActiveGeminiModel(),
+            token
+          );
+          if (token !== cancelToken) return;
+          document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
+          setProgressPct(100);
+          stopTimer();
+          const elapsed = ((performance.now() - startTimeMs) / 1000).toFixed(1);
+          setReadyStatus('Completed (online) in ' + elapsed + 's · ' + mergedSubtitles.length + ' lines.', 'ok');
+          refreshSubtitleAtCurrentTime();
+          triggerAutoPlayVideo(token);
+        } catch (err) {
+          stopTimer();
+          if (token !== cancelToken || (err && err.message === 'Cancelled')) return;
+          setReadyStatus('Error: ' + (err.message || err), 'err');
+        } finally {
+          if (token === cancelToken) setBusyState(false);
+        }
+        return;
+      }
+
       const workerBase = document.getElementById('workerEndpointInput').value.trim().replace(/\/+$/, '');
       const cookiesVal = document.getElementById('cookiesTextInput').value.trim();
-      const keys = getApiKeys();
 
       cancelToken += 1;
       const token = cancelToken;
@@ -2596,7 +2710,7 @@
           if (keys.groqKeys.length > 0 && keys.geminiKeys.length > 0) {
             logLine('TikTok media ready (' + formatBytes(tiktokBlob.size) + '). Starting AI pipeline...');
             setBusyState(false);
-            await runMediaPipeline(tiktokBlob, 'online');
+            await runMediaPipeline(tiktokBlob, 'online', linkCacheKey);
           } else {
             player.play().catch(function() {});
             stopTimer();
@@ -2642,7 +2756,7 @@
           blob.name = 'online_video.mp4';
           logLine('Stream buffered (' + formatBytes(blob.size) + '). Starting AI pipeline...');
           setBusyState(false);
-          await runMediaPipeline(blob, 'online');
+          await runMediaPipeline(blob, 'online', linkCacheKey);
         } else {
           player.play().catch(function() {});
           stopTimer();
@@ -2659,19 +2773,6 @@
     }
 
     /* ---------------- Subtitles State & Player Overlay Sync ---------------- */
-    function rebuildSubtitlesState() {
-      const list = [];
-      for (let i = 0; i < audioChunks.length; i++) {
-        const ch = audioChunks[i];
-        if (Array.isArray(ch.segments) && ch.segments.length > 0) {
-          list.push.apply(list, ch.segments);
-        }
-      }
-      mergedSubtitles = polishSubtitleTimings(list);
-      document.getElementById('btnExportSrt').disabled = mergedSubtitles.length === 0;
-      refreshSubtitleAtCurrentTime();
-    }
-
     function refreshSubtitleAtCurrentTime() {
       const player = document.getElementById('mainVideoPlayer');
       const t = player ? (player.currentTime || 0) : 0;
