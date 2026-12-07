@@ -22,7 +22,7 @@ export function cleanSttLine(text) {
   return cleaned;
 }
 
-export function cleanBurmeseText(text) {
+export function cleanTargetText(text) {
   if (!text) return "";
   return String(text)
     .replace(/^\s*\[?\d+\]?\s*[:.\-–—)）]?\s*/u, "")
@@ -32,9 +32,9 @@ export function cleanBurmeseText(text) {
 }
 
 export function sanitizeTranslatedLine(line) {
-  const cleaned = cleanBurmeseText(line);
+  const cleaned = cleanTargetText(line);
   if (!cleaned) return "";
-  if (/^[\[\(【（].*[\]\)】）]$/.test(cleaned) && !/[\u1000-\u109F]/.test(cleaned)) {
+  if (/^[\[\(【（].*[\]\)】）]$/.test(cleaned) && !/[\u1000-\u109F\u0E00-\u0E7F\u4E00-\u9FFF\uAC00-\uD7AF\u3040-\u30FF]/.test(cleaned)) {
     return "";
   }
   return cleaned;
@@ -84,7 +84,7 @@ function normalizeSegmentsFromGroqResponse(data, chunkStartSec, chunkDurationSec
   return out;
 }
 
-async function callGroqWhisper({ apiKey, model, wavBlob, temperature = 0, prompt = "", signal }) {
+async function callGroqWhisper({ apiKey, model, wavBlob, temperature = 0, prompt = "", language = "", signal }) {
   if (!apiKey) {
     throw new Error("Missing Groq API key");
   }
@@ -93,6 +93,9 @@ async function callGroqWhisper({ apiKey, model, wavBlob, temperature = 0, prompt
   form.append("model", model || "whisper-large-v3");
   form.append("response_format", "verbose_json");
   form.append("temperature", String(temperature));
+  if (language && language !== "auto") {
+    form.append("language", language);
+  }
   if (prompt && prompt.trim()) {
     form.append("prompt", prompt.trim().slice(0, 500));
   }
@@ -185,6 +188,7 @@ export async function transcribeChunkWithGroqDualPass({
   chunkDurationSec = 0,
   sttConfig = {},
   glossaryPrompt = "",
+  sourceLanguage = "auto",
   signal,
   onLog = () => {}
 }) {
@@ -211,6 +215,7 @@ export async function transcribeChunkWithGroqDualPass({
         wavBlob,
         temperature: temp1,
         prompt: glossaryPrompt,
+        language: sourceLanguage,
         signal
       });
       primarySegments = normalizeSegmentsFromGroqResponse(data1, chunkStartSec, chunkDurationSec);
@@ -230,6 +235,7 @@ export async function transcribeChunkWithGroqDualPass({
       wavBlob,
       temperature: temp1,
       prompt: glossaryPrompt,
+      language: sourceLanguage,
       signal
     });
     const fallbackSegments = normalizeSegmentsFromGroqResponse(dataFallback, chunkStartSec, chunkDurationSec);
@@ -259,6 +265,7 @@ export async function transcribeChunkWithGroqDualPass({
         wavBlob,
         temperature: temp2,
         prompt: recoveryHint,
+        language: sourceLanguage,
         signal
       });
       const recoverySegments = normalizeSegmentsFromGroqResponse(data2, chunkStartSec, chunkDurationSec);
@@ -276,14 +283,24 @@ export async function transcribeChunkWithGroqDualPass({
   return primarySegments;
 }
 
-function buildTranslationPrompt(lines, glossaryText = "", contextAnchorSummary = "") {
+function getTargetLanguageName(targetLangCode = "my") {
+  const map = {
+    my: "Burmese (Myanmar)",
+    en: "English",
+    th: "Thai"
+  };
+  return map[targetLangCode] || "Burmese (Myanmar)";
+}
+
+function buildTranslationPrompt(lines, glossaryText = "", contextAnchorSummary = "", targetLangCode = "my") {
+  const targetName = getTargetLanguageName(targetLangCode);
   const numbered = lines.map((line, idx) => `[${idx}] ${line}`).join("\n");
   return [
-    "You are an expert subtitle translator translating dialogue into natural, clear Burmese (Myanmar).",
+    `You are an expert subtitle translator translating dialogue into natural, clear ${targetName}.`,
     "Rules:",
-    "1. Translate every numbered line accurately into natural spoken Burmese suitable for short dramas.",
+    `1. Translate every numbered line accurately into natural spoken ${targetName} suitable for short dramas.`,
     "2. Keep character names and glossary terms consistent.",
-    "3. Output ONLY lines formatted strictly as [index] Burmese translation. No extra commentary.",
+    `3. Output ONLY lines formatted strictly as [index] ${targetName} translation. No extra commentary.`,
     glossaryText ? `Glossary:\n${glossaryText.trim()}` : "",
     contextAnchorSummary ? `Story Context Anchor:\n${contextAnchorSummary.trim()}` : "",
     "Lines to translate:",
@@ -368,6 +385,7 @@ export async function translateSegmentsWithGeminiTiered({
   segments,
   translateConfig = {},
   glossaryText = "",
+  targetLanguage = "my",
   signal,
   onLog = () => {}
 }) {
@@ -398,7 +416,7 @@ export async function translateSegmentsWithGeminiTiered({
   let contextAnchorSummary = "";
 
   const firstBatch = batches[0];
-  const firstPrompt = buildTranslationPrompt(firstBatch.items.map((s) => s.text), glossaryText, "");
+  const firstPrompt = buildTranslationPrompt(firstBatch.items.map((s) => s.text), glossaryText, "", targetLanguage);
   const anchorKey = qualityKey3 || liteKey1 || liteKey2;
   const anchorModel = qualityKey3 ? qualityModel : liteModel;
 
@@ -423,7 +441,7 @@ export async function translateSegmentsWithGeminiTiered({
 
   const processSingleBatch = async (batch, slotNum) => {
     const sourceLines = batch.items.map((s) => s.text);
-    const prompt = buildTranslationPrompt(sourceLines, glossaryText, contextAnchorSummary);
+    const prompt = buildTranslationPrompt(sourceLines, glossaryText, contextAnchorSummary, targetLanguage);
 
     const primaryLiteKey = slotNum === 0 ? liteKey1 || liteKey2 || qualityKey3 : liteKey2 || liteKey1 || qualityKey3;
     const secondaryLiteKey = slotNum === 0 ? liteKey2 || qualityKey3 : liteKey1 || qualityKey3;
