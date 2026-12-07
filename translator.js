@@ -14,25 +14,43 @@ export const HALLUCINATION_PATTERNS = [
   /subscribe\s+to\s+(?:my\s+)?channel/i,
   /请看书中的文字/i,
   /朗读一段文字/i,
-  /清晰的口语/i
+  /清晰的口语/i,
+  /字幕组/i,
+  /感谢观看/i,
+  /请订阅/i
 ];
 
 export function isKnownHallucinationText(text) {
   const t = String(text || "").trim();
-  return !t || HALLUCINATION_PATTERNS.some((rx) => rx.test(t));
+  if (!t) return true;
+  if (HALLUCINATION_PATTERNS.some((rx) => rx.test(t))) return true;
+  // Pure punctuation / symbols / emojis with no letters or numbers
+  const stripped = t.replace(/[\s\p{P}\p{S}]/gu, "");
+  return stripped.length === 0;
 }
 
 export function cleanBurmeseText(text) {
   if (!text || typeof text !== "string") return "";
-  return text
-    .replace(/\s+([၊။!?;:,])/g, "$1")
-    .replace(/်{2,}/g, "်")
+  let out = text.normalize("NFC");
+
+  // Remove stray non-Myanmar/non-Latin/non-digit symbols & weird unicode glyphs
+  out = out.replace(/[^\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF0-9A-Za-z\s၊။!?;:(),\-–—'"…]/g, "");
+
+  // Fix broken Myanmar stacking/combining sequences
+  out = out
+    .replace(/\u1039+/g, "\u1039")
+    .replace(/(\u1039)([\u102B-\u103E\u103A])/g, "$2")
+    .replace(/[\u103A]{2,}/g, "\u103A")
+    .replace(/(\s)([၊။!?;:,])/g, "$2")
+    .replace(/([၊။!?])(?=\S)/g, "$1 ")
     .replace(/[ \t]{2,}/g, " ")
     .trim();
+
+  return out;
 }
 
-export function planAudioChunks(totalDurationSec, requestedChunkSec = 120, minTailSec = 4) {
-  const chunkLen = Math.max(20, Number(requestedChunkSec) || 120);
+export function planAudioChunks(totalDurationSec, requestedChunkSec = 90, minTailSec = 4) {
+  const chunkLen = Math.max(20, Number(requestedChunkSec) || 90);
   if (!totalDurationSec || totalDurationSec <= chunkLen) {
     return [{ index: 0, start: 0, end: totalDurationSec || 0 }];
   }
@@ -60,9 +78,9 @@ export function buildWhisperDialoguePrompt(basePrompt = "", extraPrompt = "", gl
     .slice(0, 20)
     .join(", ");
   return [
-    "Continuous spoken dialogue from the very beginning (0s) to the very end, do not skip opening or closing speech.",
+    "Short drama spoken dialogue only. Transcribe exact spoken words faithfully from start to end without inventing words or adding BGM/sound effects.",
     basePrompt || "",
-    terms ? `Names/Terms: ${terms}` : "",
+    terms ? `Key names/terms: ${terms}` : "",
     extraPrompt || ""
   ].filter(Boolean).join(" ").trim();
 }
@@ -91,9 +109,11 @@ export async function transcribeWithGeminiAudio({
   const mimeType = audioBlob.type || "audio/wav";
   const dur = Math.max(0, (endSec || 0) - (startSec || 0));
   const prompt = [
-    `Transcribe every spoken line in this ${dur > 0 ? dur.toFixed(1) + "s " : ""}audio clip from start (${startSec.toFixed(1)}s) to end without skipping early or final lines.`,
+    `Listen carefully to this ${dur > 0 ? dur.toFixed(1) + "s " : ""}short drama audio (${startSec.toFixed(1)}s to ${endSec.toFixed(1)}s).`,
+    "Transcribe ONLY clear spoken dialogue lines in order.",
+    "Do NOT guess or invent words for unclear/muffled audio, and skip pure music or silence.",
     promptHint ? `Context: ${promptHint}` : "",
-    "Return plain dialogue lines only."
+    "Output one spoken line per line."
   ].filter(Boolean).join(" ");
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -117,9 +137,13 @@ export async function transcribeWithGeminiAudio({
     .join("\n")
     .trim();
 
-  const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*[-*•\d.)\]]+\s*/, "").trim())
+    .filter((l) => l && !isKnownHallucinationText(l));
+
   if (lines.length === 0) return [];
-  const span = Math.max(1, dur || lines.length * 2.5);
+  const span = Math.max(1, dur || lines.length * 2.2);
   const stepSec = span / lines.length;
   return lines.map((line, i) => ({
     start: Number((startSec + i * stepSec).toFixed(2)),
@@ -132,11 +156,11 @@ export function shouldFallbackStt(segments, chunkStartSec, chunkEndSec, mode = "
   if (mode === "never") return false;
   if (mode === "always") return true;
   const dur = Math.max(0, (chunkEndSec || 0) - (chunkStartSec || 0));
-  if (!Array.isArray(segments) || segments.length === 0) return dur >= 8;
+  if (!Array.isArray(segments) || segments.length === 0) return dur >= 6;
   const firstStart = Number(segments[0].start) || chunkStartSec;
   const lastEnd = Number(segments[segments.length - 1].end) || chunkStartSec;
-  if (dur >= 15 && firstStart - chunkStartSec > 12) return true;
-  if (dur >= 15 && chunkEndSec - lastEnd > 5) return true;
+  if (dur >= 12 && firstStart - chunkStartSec > 10) return true;
+  if (dur >= 12 && chunkEndSec - lastEnd > 4.5) return true;
   return false;
 }
 
@@ -146,8 +170,11 @@ export function filterSttHallucinations(segments) {
   for (const seg of segments) {
     const txt = String(seg.origText || "").trim();
     if (!txt || isKnownHallucinationText(txt)) continue;
-    const norm = txt.toLowerCase().replace(/\s+/g, "");
-    if (norm && norm === prev) continue;
+    // Skip very short single/two-char noise fragments unless meaningful CJK/Myanmar
+    const compact = txt.replace(/[^\p{L}\p{N}]/gu, "");
+    if (!compact || (compact.length === 1 && !/[\u4e00-\u9fff\u1000-\u109f]/.test(compact))) continue;
+    const norm = compact.toLowerCase();
+    if (norm === prev) continue;
     prev = norm;
     cleaned.push({ start: seg.start, end: seg.end, origText: txt });
   }
@@ -171,6 +198,7 @@ export async function transcribeChunkGroqWithKeys({
   const prompt = buildWhisperDialoguePrompt(srcLangCfg?.whisperPrompt, extraPrompt, terms);
   const validKeys = keys.filter(Boolean);
   let lastErr = null;
+  const safeTemp = Math.max(0, Math.min(0.4, Number(tempVal) || 0));
 
   for (let kIdx = 0; kIdx < validKeys.length; kIdx++) {
     const key = validKeys[kIdx].trim();
@@ -182,7 +210,7 @@ export async function transcribeChunkGroqWithKeys({
         fd.append("model", model || "whisper-large-v3");
         if (srcLangCfg?.code && srcLangCfg.code !== "auto") fd.append("language", srcLangCfg.code);
         if (prompt) fd.append("prompt", prompt);
-        fd.append("temperature", String(attempt === 0 ? tempVal : Math.min(1, tempVal + 0.2)));
+        fd.append("temperature", String(attempt === 0 ? safeTemp : Math.min(0.4, safeTemp + 0.1)));
         fd.append("response_format", "verbose_json");
         fd.append("timestamp_granularities[]", "segment");
 
@@ -285,7 +313,9 @@ export async function transcribeChunkWithSlots({
           logLine
         });
       }
-      if (fbSegs.length > 0) return fbSegs;
+      if (fbSegs.length > primarySegs.length || (primaryErr && fbSegs.length > 0)) {
+        return fbSegs;
+      }
     } catch (fbErr) {
       logLine(`Chunk #${chunk.index + 1} fallback warning: ${fbErr.message}`);
     }
@@ -297,12 +327,19 @@ export async function transcribeChunkWithSlots({
 
 export function sanitizeTranslatedLine(rawLine, targetLang) {
   let line = String(rawLine || "").trim();
-  if (!line || /^\[skip\]$/i.test(line)) return "";
+  if (!line || /^\[?skip\]?$/i.test(line)) return "";
   if (line.includes("->")) line = line.split("->").pop().trim();
   line = line.replace(/^\[?\d+\]?\s*[|:\-–—.]?\s*/, "").trim();
+
   if (/burmese|myanmar/i.test(String(targetLang || ""))) {
     line = cleanBurmeseText(line);
+    // Reject lines that have almost no Myanmar characters when translating into Burmese
+    const mmChars = (line.match(/[\u1000-\u109F]/g) || []).length;
+    const latinChars = (line.match(/[A-Za-z]/g) || []).length;
+    if (mmChars === 0 && latinChars === 0) return "";
+    if (mmChars === 0 && latinChars > 0) return "";
   }
+
   return (!line || isKnownHallucinationText(line)) ? "" : line;
 }
 
@@ -316,7 +353,7 @@ export async function callGeminiTranslator(apiKey, model, prompt, checkCancelled
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.1, maxOutputTokens: 2400 }
+      generationConfig: { temperature: 0.05, maxOutputTokens: 2400 }
     })
   });
   if (!res.ok) throw new Error("Gemini HTTP " + res.status);
@@ -327,6 +364,7 @@ export async function callGeminiTranslator(apiKey, model, prompt, checkCancelled
 export async function translateBatchWithSlots({
   segments = [],
   glossarySlice = "",
+  contextHint = "",
   slot3,
   slot4,
   srcLangLabel = "Auto Detect",
@@ -337,8 +375,13 @@ export async function translateBatchWithSlots({
   if (!segments || segments.length === 0) return [];
   const joined = segments.map((s, i) => `[${i}] ${s.origText}`).join("\n");
   const prompt =
-    `Translate EACH numbered line into natural, clean ${targetLang} (Source: ${srcLangLabel}).\n` +
-    `Keep [index] at the start of each line. Output ONLY ${targetLang} translation.\n` +
+    `Translate EACH numbered line into natural, concise, everyday spoken ${targetLang} (Source: ${srcLangLabel}).\n` +
+    `Strict Rules:\n` +
+    `1. Keep [index] at the start of each line.\n` +
+    `2. Translate faithfully to what is actually in the line; NEVER invent names, banks, or extra plot details.\n` +
+    `3. If a line is garbled, noise, or gibberish, output [index] [skip].\n` +
+    `4. Output ONLY ${targetLang} translation with clean standard spelling.\n` +
+    (contextHint ? `Recent Context: ${contextHint}\n` : "") +
     glossarySlice + "\n" + joined;
 
   let rawOut = "";
@@ -364,21 +407,28 @@ export async function translateBatchWithSlots({
     const m = ln.match(/^\[?(\d+)\]?\s*[|:\-–—.]?\s*(.+)$/);
     if (m) {
       const idx = Number(m[1]);
+      if (/^\[?skip\]?$/i.test(m[2].trim())) {
+        map.set(idx, "");
+        continue;
+      }
       const txt = sanitizeTranslatedLine(m[2], targetLang);
       if (txt) {
         map.set(idx, txt);
         continue;
       }
     }
-    const cleanedAny = sanitizeTranslatedLine(ln, targetLang);
-    if (cleanedAny) fallbackPool.push(cleanedAny);
+    // Only pool unindexed lines if they look like clean sentences (avoid raw symbols/garbled fragments)
+    if (!ln.startsWith("[") && ln.length >= 2) {
+      const cleanedAny = sanitizeTranslatedLine(ln, targetLang);
+      if (cleanedAny) fallbackPool.push(cleanedAny);
+    }
   }
 
   let fbPtr = 0;
   const out = [];
   for (let i = 0; i < segments.length; i++) {
-    let finalText = map.get(i) || "";
-    if (!finalText && fbPtr < fallbackPool.length) {
+    let finalText = map.has(i) ? map.get(i) : "";
+    if (!finalText && !map.has(i) && fbPtr < fallbackPool.length) {
       finalText = fallbackPool[fbPtr++];
     }
     if (finalText) {
