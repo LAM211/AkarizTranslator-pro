@@ -177,12 +177,6 @@ function mergeSegmentsSmart(baseSegments, recoverySegments, gaps, chunkStartSec,
   return [...base, ...additions].sort((a, b) => a.start - b.start);
 }
 
-/**
- * 3-Step Groq Smart Dual-Pass STT:
- * - Step 1: Key #1 primary transcription (temp = 0)
- * - Step 2: Key #2 recovery pass (temp = 0.2) when lines are low or gap >= thresholdSec
- * - Step 3: Key #2 primary fallback if Key #1 fails completely
- */
 export async function transcribeChunkWithGroqDualPass({
   wavBlob,
   chunkStartSec = 0,
@@ -368,11 +362,6 @@ async function callGeminiTranslate({ apiKey, model, prompt, signal }) {
   return text;
 }
 
-/**
- * Gemini Tiered Translation:
- * - Batch #0: Standard Flash (Key #3) builds Context Anchor + translates first batch
- * - Batch #1+: 2-Way Parallel Flash-Lite (Key #1 & Key #2) with Standard Flash (Key #3) Rescue & Fallback
- */
 export async function translateSegmentsWithGeminiTiered({
   segments,
   translateConfig = {},
