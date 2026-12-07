@@ -1,4 +1,4 @@
-// models.js — Provider & Model definitions for Groq STT + Gemini Translation
+// models.js — Provider & Model definitions (Groq Dual-Pass STT + Gemini Tiered Translate)
 
 export const PROVIDERS = {
   groq: {
@@ -15,34 +15,11 @@ export const PROVIDERS = {
     label: "Gemini",
     sttModels: [],
     translateModels: [
-      { id: "gemini-2.5-flash", label: "gemini-2.5-flash (High Accuracy / Anchor & Rescue)" },
-      { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite (High Speed / Parallel Batch)" },
+      { id: "gemini-2.5-flash", label: "gemini-2.5-flash (Anchor & Quality Rescue)" },
+      { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite (Parallel Speed Batch)" },
       { id: "gemini-3.5-flash-preview", label: "gemini-3.5-flash-preview (Precision Flash)" }
     ]
   }
-};
-
-export const DEFAULT_STT_CONFIG = {
-  provider: "groq",
-  primaryModel: "whisper-large-v3",
-  recoveryModel: "whisper-large-v3",
-  primaryKey: "",
-  recoveryKey: "",
-  primaryTemperature: 0,
-  recoveryTemperature: 0.2,
-  gapThresholdSec: 6.0,
-  minLinesForChunkDuration: (durationSec) => Math.max(1, Math.floor((Number(durationSec) || 0) / 18))
-};
-
-export const DEFAULT_TRANSLATE_CONFIG = {
-  provider: "gemini",
-  speedModel: "gemini-2.5-flash-lite",
-  qualityModel: "gemini-2.5-flash",
-  liteKey1: "",
-  liteKey2: "",
-  qualityKey3: "",
-  batchSize: 12,
-  concurrency: 2
 };
 
 export const DEFAULT_FOUR_SLOTS = [
@@ -91,9 +68,9 @@ export function normalizeSlotConfig(rawSlot, index = 0) {
   const isSttSlot = index < 2;
   const provider = isSttSlot ? "groq" : "gemini";
   const models = getModelsForProvider(provider, isSttSlot ? "stt" : "translate");
-  const validModelIds = new Set(models.map((m) => m.id));
-  const candidateModel = typeof rawSlot?.model === "string" ? rawSlot.model.trim() : "";
-  const model = validModelIds.has(candidateModel) ? candidateModel : fallback.model;
+  const validIds = new Set(models.map((m) => m.id));
+  const candidate = typeof rawSlot?.model === "string" ? rawSlot.model.trim() : "";
+  const model = validIds.has(candidate) ? candidate : fallback.model;
 
   return {
     id: rawSlot?.id || fallback.id,
