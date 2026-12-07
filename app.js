@@ -10,9 +10,9 @@ import {
 
 const STORAGE_KEY = "akariz_v10010_5keys_settings";
 const TARGET_SAMPLE_RATE = 16000;
-const SILENCE_RMS_THRESHOLD = 0.0042;
+const SILENCE_RMS_THRESHOLD = 0.0045;
 const MAX_QUEUE_LINKS = 10;
-const TRANSLATE_BATCH_SIZE = 18;
+const TRANSLATE_BATCH_SIZE = 16;
 const MIN_SUB_DURATION_SEC = 1.1;
 const PRO_TAP_WINDOW_MS = 2500;
 const PRO_TAP_REQUIRED = 5;
@@ -21,12 +21,12 @@ const ROTATE_CYCLE = [0, 90, -90];
 const DEFAULT_MY_FONT = "'Noto Sans Myanmar', 'Padauk', 'Myanmar3', sans-serif";
 
 const SOURCE_LANG_OPTIONS = [
-  { code: "auto", label: "Auto Detect", chip: "Src: Auto Detect", whisperPrompt: "国漫仙侠修真对白，人物对话，招式，宗门。" },
-  { code: "zh", label: "Chinese", chip: "Src: Chinese", whisperPrompt: "国漫仙侠修真对白，人物对话，招式，宗门，修为，炼丹，交手。" },
-  { code: "ja", label: "Japanese", chip: "Src: Japanese", whisperPrompt: "アニメやドラマの自然な会話、台詞、人名、技名。" },
-  { code: "ko", label: "Korean", chip: "Src: Korean", whisperPrompt: "드라마 및 애니메이션 대사, 자연스러운 구어체 대화, 인물 이름." },
-  { code: "th", label: "Thai", chip: "Src: Thai", whisperPrompt: "บทสนทนาในละครและอนิเมะ คำพูดภาษาไทยที่เป็นธรรมชาติ ชื่อตัวละคร." },
-  { code: "en", label: "English", chip: "Src: English", whisperPrompt: "Natural character dialogue, story scenes, character names." },
+  { code: "auto", label: "Auto Detect", chip: "Src: Auto Detect", whisperPrompt: "短剧对白，人物对话，自然口语。" },
+  { code: "zh", label: "Chinese", chip: "Src: Chinese", whisperPrompt: "中文短剧口语对白，人物对话，自然说话，不添加背景音乐或旁白推测。" },
+  { code: "ja", label: "Japanese", chip: "Src: Japanese", whisperPrompt: "ドラマやショートドラマの自然な会話、台詞、人物名。" },
+  { code: "ko", label: "Korean", chip: "Src: Korean", whisperPrompt: "숏폼 드라마 대사, 자연스러운 구어체 대화, 인물 이름." },
+  { code: "th", label: "Thai", chip: "Src: Thai", whisperPrompt: "บทสนทนาในละครสั้น คำพูดภาษาไทยที่เป็นธรรมชาติ ชื่อตัวละคร." },
+  { code: "en", label: "English", chip: "Src: English", whisperPrompt: "Short drama spoken dialogue, natural character speech." },
   { code: "my", label: "Burmese", chip: "Src: Burmese", whisperPrompt: "ဇာတ်ကောင်စကားပြော၊ ဇာတ်လမ်းအခန်းများ၊ ဇာတ်ကောင်အမည်များ။" }
 ];
 
@@ -240,7 +240,7 @@ function computeAutoChunkSeconds(durationSec) {
   if (mins <= 3) return 60;
   if (mins <= 10) return 90;
   if (mins <= 25) return 120;
-  return 180;
+  return 150;
 }
 
 function applyAutoChunkByDuration(durationSec, reasonLabel) {
@@ -509,7 +509,7 @@ function saveAllSettings(silent) {
     sourceLang: selectedSourceLang,
     targetLang: selectedTargetLang,
     userManualChunkOverride,
-    chunkSec: Number(getElValue("chunkDurationSec", "120")) || 120,
+    chunkSec: Number(getElValue("chunkDurationSec", "90")) || 90,
     glossaryText: getElValue("glossaryInput"),
     subFontSize: Number(getElValue("subFontSizeInput", "14")) || 14,
     subDisplayMode: getElValue("subDisplayMode", "dual"),
@@ -843,6 +843,33 @@ function computeRms(arr) {
   return cnt > 0 ? Math.sqrt(sum / cnt) : 0;
 }
 
+function applyVoiceFocusHighPassAndNormalize(mono, sampleRate = TARGET_SAMPLE_RATE) {
+  if (!mono || !mono.length) return mono;
+  // Gentle 1st-order high-pass (~95Hz) to reduce low rumble / heavy bass boom while keeping voice
+  const rc = 1 / (2 * Math.PI * 95);
+  const dt = 1 / sampleRate;
+  const alpha = rc / (rc + dt);
+  const hp = new Float32Array(mono.length);
+  hp[0] = mono[0];
+  for (let i = 1; i < mono.length; i++) {
+    hp[i] = alpha * (hp[i - 1] + mono[i] - mono[i - 1]);
+  }
+
+  // Peak normalization with safe ceiling so quiet drama speech is clearer
+  let peak = 0;
+  for (let i = 0; i < hp.length; i++) {
+    const abs = Math.abs(hp[i]);
+    if (abs > peak) peak = abs;
+  }
+  if (peak > 0.01 && peak < 0.75) {
+    const gain = Math.min(2.5, 0.75 / peak);
+    for (let i = 0; i < hp.length; i++) {
+      hp[i] = Math.max(-1, Math.min(1, hp[i] * gain));
+    }
+  }
+  return hp;
+}
+
 function encodeMonoWavBlob(mono, rate) {
   const len = mono.length, dataSize = len * 2, buf = new ArrayBuffer(44 + dataSize), view = new DataView(buf);
   const wStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
@@ -872,7 +899,7 @@ function linearDownsampleMono(mono, srcRate, dstRate) {
 async function extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) throw new Error("Web Audio API not supported.");
-  setReadyStatus("Extracting mono 16kHz audio chunks...", "busy");
+  setReadyStatus("Extracting clean 16kHz dialogue audio...", "busy");
   const arrBuf = await fileOrBlob.arrayBuffer();
   if (token !== cancelToken) throw new Error("Cancelled");
   const ctx = new AudioCtx();
@@ -882,7 +909,7 @@ async function extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token) {
 
   if (!currentMediaDuration || currentMediaDuration <= 0) { currentMediaDuration = decoded.duration || 0; updateQueueMeta(); }
   applyAutoChunkByDuration(decoded.duration, fileOrBlob.name);
-  const effSec = Math.max(30, Math.min(300, Number(getElValue("chunkDurationSec", String(chunkSec || 120))) || chunkSec || 120));
+  const effSec = Math.max(30, Math.min(300, Number(getElValue("chunkDurationSec", String(chunkSec || 90))) || chunkSec || 90));
   const planned = planAudioChunks(decoded.duration, effSec, 4);
   const srcRate = decoded.sampleRate, numCh = decoded.numberOfChannels || 1;
   const baseName = (fileOrBlob.name || "stream_media").replace(/\.[^/.]+$/, "");
@@ -897,11 +924,12 @@ async function extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token) {
       for (let i = 0; i < len; i++) mono[i] += chData[sSample + i] / numCh;
     }
     const resampled = linearDownsampleMono(mono, srcRate, TARGET_SAMPLE_RATE);
+    const processed = applyVoiceFocusHighPassAndNormalize(resampled, TARGET_SAMPLE_RATE);
     audioChunks.push({
       index: c, startSec: p.start, endSec: p.end,
-      blob: encodeMonoWavBlob(resampled, TARGET_SAMPLE_RATE),
+      blob: encodeMonoWavBlob(processed, TARGET_SAMPLE_RATE),
       name: `${baseName}_part${String(c + 1).padStart(2, "0")}_16k.wav`,
-      rms: computeRms(resampled)
+      rms: computeRms(processed)
     });
     setProgressPct(5 + ((c + 1) / planned.length) * 20);
   }
@@ -912,11 +940,11 @@ function splitLongCueIntoSubCues(item, isBurmese) {
   if (!raw || isKnownHallucinationText(raw)) return [];
 
   const startBase = Number(item.start) || 0;
-  const endBase = Math.max(startBase + MIN_SUB_DURATION_SEC, Number(item.end) || (startBase + 2.5));
+  const endBase = Math.max(startBase + MIN_SUB_DURATION_SEC, Number(item.end) || (startBase + 2.2));
   const totalDur = endBase - startBase;
 
   let pieces = raw.split(/\r?\n/).map((p) => p.trim()).filter(Boolean);
-  if (pieces.length === 1 && raw.length > 55) {
+  if (pieces.length === 1 && raw.length > 48) {
     const bySentence = raw
       .split(/(?<=[။!?.?])\s*/)
       .map((p) => p.trim())
@@ -926,7 +954,7 @@ function splitLongCueIntoSubCues(item, isBurmese) {
 
   const finalPieces = [];
   for (const p of pieces) {
-    if (p.length <= 65) {
+    if (p.length <= 52) {
       finalPieces.push(p);
     } else {
       const clauses = p.split(/(?<=[၊,;:])\s*/).map((c) => c.trim()).filter(Boolean);
@@ -949,10 +977,10 @@ function splitLongCueIntoSubCues(item, isBurmese) {
   return finalPieces.map((txt, idx) => {
     const weight = Math.max(1, txt.length) / totalChars;
     const dur = idx === finalPieces.length - 1
-      ? Math.max(0.8, endBase - cursor)
-      : Math.max(0.8, totalDur * weight);
+      ? Math.max(0.85, endBase - cursor)
+      : Math.max(0.85, totalDur * weight);
     const s = cursor;
-    const e = Math.min(endBase + 4.0, s + dur);
+    const e = Math.min(endBase + 3.5, s + dur);
     cursor = e;
     return {
       start: Number(s.toFixed(3)),
@@ -995,7 +1023,7 @@ async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUr
   cleanupChunksAndSubtitles(); setBusyState(true); setProgressPct(2); startTimer();
 
   try {
-    const baseChunkSec = Math.max(30, Math.min(300, Number(getElValue("chunkDurationSec", "120")) || 120));
+    const baseChunkSec = Math.max(30, Math.min(300, Number(getElValue("chunkDurationSec", "90")) || 90));
     await extractChunkedMonoWavInMemory(fileOrBlob, baseChunkSec, token);
     if (token !== cancelToken) return;
 
@@ -1004,39 +1032,50 @@ async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUr
       if (token !== cancelToken) return;
       const ch = audioChunks[i];
       setReadyStatus(`STT chunk ${i + 1}/${audioChunks.length} (${slot1.provider}/${slot1.model})...`, "busy");
-      if (skipSilence && ch.rms < SILENCE_RMS_THRESHOLD) logLine(`Chunk #${i + 1} skipped (silent).`);
-      else flatRawSegments.push(...await transcribeChunkWithSlots({
-        chunk: ch,
-        slot1,
-        slot2,
-        srcLangCfg: srcCfg,
-        glossaryMap: activeGlossaryMap,
-        tempVal,
-        extraPrompt,
-        fallbackMode,
-        checkCancelled: () => token !== cancelToken,
-        logLine
-      }));
+      if (skipSilence && ch.rms < SILENCE_RMS_THRESHOLD) {
+        logLine(`Chunk #${i + 1} skipped (silent).`);
+      } else {
+        const segs = await transcribeChunkWithSlots({
+          chunk: ch,
+          slot1,
+          slot2,
+          srcLangCfg: srcCfg,
+          glossaryMap: activeGlossaryMap,
+          tempVal,
+          extraPrompt,
+          fallbackMode,
+          checkCancelled: () => token !== cancelToken,
+          logLine
+        });
+        logLine(`Chunk #${i + 1} STT (${segs.length} lines): ${segs.slice(0, 2).map((x) => x.origText).join(" / ").slice(0, 90)}`);
+        flatRawSegments.push(...segs);
+      }
       setProgressPct(25 + ((i + 1) / audioChunks.length) * 30);
     }
 
     const translatedAll = [];
+    let recentContext = "";
     for (let s = 0; s < flatRawSegments.length; s += TRANSLATE_BATCH_SIZE) {
       if (token !== cancelToken) return;
       const batch = flatRawSegments.slice(s, s + TRANSLATE_BATCH_SIZE);
       const batchText = batch.map((b) => b.origText).join("\n");
       const glossarySlice = buildGlossaryPromptSlice(activeGlossaryMap, batchText);
       setReadyStatus(`Translating ${Math.min(flatRawSegments.length, s + batch.length)}/${flatRawSegments.length} lines...`, "busy");
-      translatedAll.push(...await translateBatchWithSlots({
+      const batchOut = await translateBatchWithSlots({
         segments: batch,
         glossarySlice,
+        contextHint: recentContext,
         slot3,
         slot4,
         srcLangLabel: srcCfg.label,
         targetLang: selectedTargetLang,
         checkCancelled: () => token !== cancelToken,
         logLine
-      }));
+      });
+      translatedAll.push(...batchOut);
+      if (batchOut.length > 0) {
+        recentContext = batchOut.slice(-2).map((x) => x.myText).join(" | ").slice(0, 120);
+      }
       setProgressPct(55 + (Math.min(1, (s + batch.length) / Math.max(1, flatRawSegments.length)) * 40));
     }
 
