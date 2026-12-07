@@ -152,28 +152,45 @@ const el = {
 
 function log(msg) {
   const stamp = new Date().toLocaleTimeString("en-GB", { hour12: false });
-  el.consoleLog.textContent += `[${stamp}] ${msg}\n`;
-  el.consoleLog.scrollTop = el.consoleLog.scrollHeight;
+  if (el.consoleLog) {
+    el.consoleLog.textContent += `[${stamp}] ${msg}\n`;
+    el.consoleLog.scrollTop = el.consoleLog.scrollHeight;
+  }
 }
 
 function setProgress(msg) {
-  el.progressText.textContent = msg;
+  if (el.progressText) {
+    el.progressText.textContent = msg;
+  }
 }
 
 function openDrawer() {
-  el.sideDrawer.classList.add("open");
-  el.drawerBackdrop.classList.add("open");
+  el.sideDrawer?.classList.add("open");
+  el.drawerBackdrop?.classList.add("open");
 }
 
 function closeDrawer() {
-  el.sideDrawer.classList.remove("open");
-  el.drawerBackdrop.classList.remove("open");
+  el.sideDrawer?.classList.remove("open");
+  el.drawerBackdrop?.classList.remove("open");
 }
 
 function switchPage(pageKey) {
-  el.navItems.forEach((btn) => btn.classList.toggle("active", btn.dataset.page === pageKey));
-  el.pages.forEach((sec) => sec.classList.toggle("active", sec.id === `page-${pageKey}`));
+  el.navItems?.forEach((btn) => btn.classList.toggle("active", btn.dataset.page === pageKey));
+  el.pages?.forEach((sec) => sec.classList.toggle("active", sec.id === `page-${pageKey}`));
   closeDrawer();
+}
+
+function bindDrawerAndLogsSafe() {
+  el.menuOpenBtn?.addEventListener("click", openDrawer);
+  el.menuCloseBtn?.addEventListener("click", closeDrawer);
+  el.drawerBackdrop?.addEventListener("click", closeDrawer);
+  el.navItems?.forEach((btn) => {
+    btn.addEventListener("click", () => switchPage(btn.dataset.page));
+  });
+  el.copyLogBtn?.addEventListener("click", copyConsoleLog);
+  el.clearLogBtn?.addEventListener("click", () => {
+    if (el.consoleLog) el.consoleLog.textContent = "";
+  });
 }
 
 function formatClock(sec) {
@@ -638,7 +655,10 @@ function loadStateFromStorage() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
-    Object.assign(state, JSON.parse(raw));
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      Object.assign(state, parsed);
+    }
   } catch (e) {
     log(`Storage load warning: ${e.message}`);
   }
@@ -1080,7 +1100,7 @@ async function testApis() {
 }
 
 async function copyConsoleLog() {
-  const text = el.consoleLog.textContent || "";
+  const text = el.consoleLog?.textContent || "";
   if (!text.trim()) {
     log("Console log is empty.");
     return;
@@ -1100,14 +1120,6 @@ async function copyConsoleLog() {
 }
 
 function bindEvents() {
-  el.menuOpenBtn.addEventListener("click", openDrawer);
-  el.menuCloseBtn.addEventListener("click", closeDrawer);
-  el.drawerBackdrop.addEventListener("click", closeDrawer);
-
-  el.navItems.forEach((btn) => {
-    btn.addEventListener("click", () => switchPage(btn.dataset.page));
-  });
-
   el.addLinkBtn.addEventListener("click", () => addLinkSlot(""));
   el.batchTxtInput.addEventListener("change", (e) => {
     importLinksFromTxt(e.target.files?.[0]);
@@ -1177,7 +1189,6 @@ function bindEvents() {
     }
   });
 
-  // Model custom input toggles & slot preview
   el.translateLiteModelSelect.addEventListener("change", () => {
     syncCustomModelInputs();
     renderFourSlotsUi();
@@ -1189,7 +1200,6 @@ function bindEvents() {
   el.translateLiteCustomInput.addEventListener("input", renderFourSlotsUi);
   el.translateQualityCustomInput.addEventListener("input", renderFourSlotsUi);
 
-  // Live preview for Player Setting sliders & pickers
   el.fontColorSelect.addEventListener("change", () => {
     el.fontColorPicker.value = el.fontColorSelect.value;
     state.fontColor = el.fontColorPicker.value;
@@ -1234,14 +1244,24 @@ function bindEvents() {
   el.savePipelineBtn.addEventListener("click", () => saveStateToStorage("Saved AI Pipeline settings."));
   el.testApisBtn.addEventListener("click", testApis);
   el.saveExtractorBtn.addEventListener("click", () => saveStateToStorage("Saved extractor settings."));
-
-  el.copyLogBtn.addEventListener("click", copyConsoleLog);
-  el.clearLogBtn.addEventListener("click", () => {
-    el.consoleLog.textContent = "";
-  });
 }
 
-loadStateFromStorage();
-syncUiFromState();
-bindEvents();
-log("AkarizTranslator-pro V1.0.0.10 initialized.");
+window.addEventListener("error", (ev) => {
+  log(`Runtime Error: ${ev.message || "Unknown error"} (${ev.filename || ""}:${ev.lineno || ""})`);
+});
+
+window.addEventListener("unhandledrejection", (ev) => {
+  const reason = ev.reason?.message || String(ev.reason || "Promise rejected");
+  log(`Unhandled Promise Rejection: ${reason}`);
+});
+
+bindDrawerAndLogsSafe();
+
+try {
+  loadStateFromStorage();
+  syncUiFromState();
+  bindEvents();
+  log("AkarizTranslator-pro V1.0.0.10 initialized.");
+} catch (initErr) {
+  log(`Init Error: ${initErr.message}`);
+}
