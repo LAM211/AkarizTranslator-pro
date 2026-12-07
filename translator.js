@@ -1,4 +1,4 @@
-// translator.js — Groq 3-Step Dual-Pass STT + Gemini 2-Way Parallel Flash-Lite & Anchor/Rescue Translation
+// translator.js — Groq 3-Step Smart Dual-Pass STT + Gemini Tiered Translation
 
 export function cleanSttLine(text) {
   if (!text) return "";
@@ -9,7 +9,6 @@ export function cleanSttLine(text) {
     .replace(/\s+/g, " ")
     .trim();
 
-  // Filter obvious Whisper prompt/hallucination echoes
   const blockedPatterns = [
     /^thank you for watching\.?$/i,
     /^subscribe to (my|our) channel\.?$/i,
@@ -35,7 +34,6 @@ export function cleanBurmeseText(text) {
 export function sanitizeTranslatedLine(line) {
   const cleaned = cleanBurmeseText(line);
   if (!cleaned) return "";
-  // Drop pure bracketed artifacts
   if (/^[\[\(【（].*[\]\)】）]$/.test(cleaned) && !/[\u1000-\u109F]/.test(cleaned)) {
     return "";
   }
@@ -99,9 +97,7 @@ async function callGroqWhisper({ apiKey, model, wavBlob, temperature = 0, prompt
 
   const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`
-    },
+    headers: { Authorization: `Bearer ${apiKey}` },
     body: form,
     signal
   });
@@ -155,14 +151,9 @@ function mergeSegmentsSmart(baseSegments, recoverySegments, gaps, chunkStartSec,
   const base = Array.isArray(baseSegments) ? [...baseSegments] : [];
   const rec = Array.isArray(recoverySegments) ? [...recoverySegments] : [];
 
-  if (base.length === 0) {
-    return rec.sort((a, b) => a.start - b.start);
-  }
-  if (rec.length === 0) {
-    return base.sort((a, b) => a.start - b.start);
-  }
+  if (base.length === 0) return rec.sort((a, b) => a.start - b.start);
+  if (rec.length === 0) return base.sort((a, b) => a.start - b.start);
 
-  // Keep recovery segments that fall into detected gaps or don't collide with existing lines
   const additions = [];
   for (const rSeg of rec) {
     const inGap = gaps.length === 0 || isSegmentInsideAnyGap(rSeg, gaps);
@@ -187,10 +178,10 @@ function mergeSegmentsSmart(baseSegments, recoverySegments, gaps, chunkStartSec,
 }
 
 /**
- * 3-Step Groq Dual-Pass STT:
- * Step 1: Key #1 primary transcription (temp = 0)
- * Step 2: If lines are low or gap >= thresholdSec, Key #2 recovery pass (temp = 0.2) with try/catch fail-safe
- * Step 3: If Key #1 fails completely, Key #2 takes over as primary fallback
+ * 3-Step Groq Smart Dual-Pass STT:
+ * - Step 1: Key #1 primary transcription (temp = 0)
+ * - Step 2: Key #2 recovery pass (temp = 0.2) when lines are low or gap >= thresholdSec
+ * - Step 3: Key #2 primary fallback if Key #1 fails completely
  */
 export async function transcribeChunkWithGroqDualPass({
   wavBlob,
@@ -228,18 +219,15 @@ export async function transcribeChunkWithGroqDualPass({
       });
       primarySegments = normalizeSegmentsFromGroqResponse(data1, chunkStartSec, chunkDurationSec);
       key1Succeeded = true;
-      onLog(`[STT Pass 1 · Key #1 (${model1})] ${primarySegments.length} lines`);
+      onLog(`[STT Step 1 · Key #1 (${model1})] ${primarySegments.length} lines`);
     } catch (err1) {
       if (signal?.aborted) throw err1;
-      onLog(`[STT Pass 1 Warning · Key #1 failed] ${err1.message} -> Step 3 Key #2 takeover`);
+      onLog(`[STT Step 1 Warning · Key #1 failed] ${err1.message} -> Step 3 Key #2 fallback`);
     }
   }
 
-  // Step 3: Key #1 failed completely -> Key #2 acts as primary fallback
   if (!key1Succeeded) {
-    if (!key2) {
-      return [];
-    }
+    if (!key2) return [];
     const dataFallback = await callGroqWhisper({
       apiKey: key2,
       model: model2,
@@ -253,7 +241,6 @@ export async function transcribeChunkWithGroqDualPass({
     return fallbackSegments;
   }
 
-  // Step 2: Evaluate if Key #2 Smart Dual-Pass recovery is needed
   const minExpectedLines = Math.max(1, Math.floor((Number(chunkDurationSec) || 0) / 18));
   const chunkEndSec = chunkStartSec + Math.max(1, Number(chunkDurationSec) || 1);
   const gaps = findGapIntervals(primarySegments, chunkStartSec, chunkEndSec, gapThresholdSec);
@@ -280,13 +267,12 @@ export async function transcribeChunkWithGroqDualPass({
       });
       const recoverySegments = normalizeSegmentsFromGroqResponse(data2, chunkStartSec, chunkDurationSec);
       const merged = mergeSegmentsSmart(primarySegments, recoverySegments, gaps, chunkStartSec, chunkEndSec);
-      const addedCount = Math.max(0, merged.length - primarySegments.length);
-      onLog(`[STT Pass 2 · Key #2 (${reason})] +${addedCount} recovered -> ${merged.length} total lines`);
+      const added = Math.max(0, merged.length - primarySegments.length);
+      onLog(`[STT Step 2 · Key #2 (${reason})] +${added} recovered -> ${merged.length} lines`);
       return merged;
     } catch (err2) {
       if (signal?.aborted) throw err2;
-      // Safe fail-safe: keep Key #1 segments without breaking pipeline
-      onLog(`[STT Pass 2 Safe Fail-Safe] Key #2 skipped (${err2.message}), keeping Key #1 lines`);
+      onLog(`[STT Step 2 Safe Fail-Safe] Key #2 skipped (${err2.message}), keeping Key #1 lines`);
       return primarySegments;
     }
   }
@@ -303,7 +289,7 @@ function buildTranslationPrompt(lines, glossaryText = "", contextAnchorSummary =
     "2. Keep character names and glossary terms consistent.",
     "3. Output ONLY lines formatted strictly as [index] Burmese translation. No extra commentary.",
     glossaryText ? `Glossary:\n${glossaryText.trim()}` : "",
-    contextAnchorSummary ? `Story Context Anchor (from opening lines):\n${contextAnchorSummary.trim()}` : "",
+    contextAnchorSummary ? `Story Context Anchor:\n${contextAnchorSummary.trim()}` : "",
     "Lines to translate:",
     numbered
   ]
@@ -332,11 +318,8 @@ function parseNumberedTranslations(rawText, expectedCount) {
     }
   }
 
-  // Fallback if model returned unindexed lines
   if (!matchedAnyIndex) {
-    const fallbackLines = lines
-      .map((l) => sanitizeTranslatedLine(l))
-      .filter(Boolean);
+    const fallbackLines = lines.map((l) => sanitizeTranslatedLine(l)).filter(Boolean);
     for (let i = 0; i < Math.min(expectedCount, fallbackLines.length); i++) {
       result[i] = fallbackLines[i];
     }
@@ -351,32 +334,22 @@ function hasQualityIssues(sourceLines, translatedLines) {
   }
   let nonEmpty = 0;
   for (let i = 0; i < translatedLines.length; i++) {
-    const t = translatedLines[i];
-    if (t && t.trim()) {
-      nonEmpty++;
-    }
+    if (translatedLines[i] && translatedLines[i].trim()) nonEmpty++;
   }
-  // If more than 25% of lines are empty, trigger quality rescue
   return nonEmpty < Math.ceil(sourceLines.length * 0.75);
 }
 
 async function callGeminiTranslate({ apiKey, model, prompt, signal }) {
-  if (!apiKey) {
-    throw new Error("Missing Gemini API key");
-  }
+  if (!apiKey) throw new Error("Missing Gemini API key");
   const cleanModel = String(model || "gemini-2.5-flash").replace(/^models\//, "");
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const res = await fetch(endpoint, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.25
-      }
+      generationConfig: { temperature: 0.25 }
     }),
     signal
   });
@@ -391,14 +364,12 @@ async function callGeminiTranslate({ apiKey, model, prompt, signal }) {
   const data = await res.json();
   const parts = data?.candidates?.[0]?.content?.parts || [];
   const text = parts.map((p) => p?.text || "").join("\n").trim();
-  if (!text) {
-    throw new Error("Gemini returned empty response");
-  }
+  if (!text) throw new Error("Gemini returned empty response");
   return text;
 }
 
 /**
- * Tiered Gemini Translation:
+ * Gemini Tiered Translation:
  * - Batch #0: Standard Flash (Key #3) builds Context Anchor + translates first batch
  * - Batch #1+: 2-Way Parallel Flash-Lite (Key #1 & Key #2) with Standard Flash (Key #3) Rescue & Fallback
  */
@@ -409,9 +380,7 @@ export async function translateSegmentsWithGeminiTiered({
   signal,
   onLog = () => {}
 }) {
-  if (!Array.isArray(segments) || segments.length === 0) {
-    return [];
-  }
+  if (!Array.isArray(segments) || segments.length === 0) return [];
 
   const liteKey1 = (translateConfig.liteKey1 || "").trim();
   const liteKey2 = (translateConfig.liteKey2 || "").trim();
@@ -437,50 +406,30 @@ export async function translateSegmentsWithGeminiTiered({
   const translatedByIndex = new Array(segments.length).fill("");
   let contextAnchorSummary = "";
 
-  // 1. Batch #0: Context Anchor + High-Accuracy Seed via Quality Key #3 (or fallback)
   const firstBatch = batches[0];
-  const firstPrompt = buildTranslationPrompt(
-    firstBatch.items.map((s) => s.text),
-    glossaryText,
-    ""
-  );
-
+  const firstPrompt = buildTranslationPrompt(firstBatch.items.map((s) => s.text), glossaryText, "");
   const anchorKey = qualityKey3 || liteKey1 || liteKey2;
   const anchorModel = qualityKey3 ? qualityModel : liteModel;
 
   try {
-    const raw0 = await callGeminiTranslate({
-      apiKey: anchorKey,
-      model: anchorModel,
-      prompt: firstPrompt,
-      signal
-    });
+    const raw0 = await callGeminiTranslate({ apiKey: anchorKey, model: anchorModel, prompt: firstPrompt, signal });
     const parsed0 = parseNumberedTranslations(raw0, firstBatch.items.length);
     for (let j = 0; j < firstBatch.items.length; j++) {
       translatedByIndex[firstBatch.startIdx + j] = parsed0[j] || firstBatch.items[j].text;
     }
-    contextAnchorSummary = parsed0
-      .filter(Boolean)
-      .slice(0, 6)
-      .join(" / ");
-    onLog(`[Translate Batch #0 · Anchor (${anchorModel})] ${firstBatch.items.length} lines ready`);
+    contextAnchorSummary = parsed0.filter(Boolean).slice(0, 6).join(" / ");
+    onLog(`[Translate Batch #0 · Anchor (${anchorModel})] ${firstBatch.items.length} lines`);
   } catch (err0) {
     if (signal?.aborted) throw err0;
-    onLog(`[Translate Batch #0 Warning] ${err0.message} -> using fallback key`);
+    onLog(`[Translate Batch #0 Warning] ${err0.message} -> fallback key`);
     const fbKey = liteKey1 || liteKey2 || qualityKey3;
-    const rawFb = await callGeminiTranslate({
-      apiKey: fbKey,
-      model: liteModel,
-      prompt: firstPrompt,
-      signal
-    });
+    const rawFb = await callGeminiTranslate({ apiKey: fbKey, model: liteModel, prompt: firstPrompt, signal });
     const parsedFb = parseNumberedTranslations(rawFb, firstBatch.items.length);
     for (let j = 0; j < firstBatch.items.length; j++) {
       translatedByIndex[firstBatch.startIdx + j] = parsedFb[j] || firstBatch.items[j].text;
     }
   }
 
-  // Helper to run a single batch with Flash-Lite + Rescue/Fallback via Quality Key #3
   const processSingleBatch = async (batch, slotNum) => {
     const sourceLines = batch.items.map((s) => s.text);
     const prompt = buildTranslationPrompt(sourceLines, glossaryText, contextAnchorSummary);
@@ -501,7 +450,7 @@ export async function translateSegmentsWithGeminiTiered({
       parsed = parseNumberedTranslations(rawLite, sourceLines.length);
 
       if (hasQualityIssues(sourceLines, parsed) && qualityKey3) {
-        onLog(`[Translate Batch #${batch.batchIndex} · Quality Check] Triggering Key #3 rescue`);
+        onLog(`[Translate Batch #${batch.batchIndex} · Quality Check] Key #3 rescue`);
         const rawRescue = await callGeminiTranslate({
           apiKey: qualityKey3,
           model: qualityModel,
@@ -516,7 +465,7 @@ export async function translateSegmentsWithGeminiTiered({
       }
     } catch (liteErr) {
       if (signal?.aborted) throw liteErr;
-      onLog(`[Translate Batch #${batch.batchIndex} Lite Error] ${liteErr.message} -> trying backup/rescue`);
+      onLog(`[Translate Batch #${batch.batchIndex} Lite Error] ${liteErr.message} -> backup/rescue`);
 
       const backupCandidates = [secondaryLiteKey, qualityKey3].filter(
         (k, idx, arr) => k && k !== primaryLiteKey && arr.indexOf(k) === idx
@@ -549,10 +498,9 @@ export async function translateSegmentsWithGeminiTiered({
     }
 
     const modeTag = usedRescue ? `${qualityModel} Rescue` : `${liteModel} #${slotNum + 1}`;
-    onLog(`[Translate Batch #${batch.batchIndex} · ${modeTag}] ${batch.items.length} lines done`);
+    onLog(`[Translate Batch #${batch.batchIndex} · ${modeTag}] ${batch.items.length} lines`);
   };
 
-  // 2. Remaining Batches: 2-Way Parallel Execution
   const remaining = batches.slice(1);
   for (let i = 0; i < remaining.length; i += 2) {
     if (signal?.aborted) break;
