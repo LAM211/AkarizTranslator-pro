@@ -1,95 +1,107 @@
-export const PROVIDER_MODELS = {
+// models.js — Provider & Model definitions for Groq STT + Gemini Translation
+
+export const PROVIDERS = {
   groq: {
+    id: "groq",
     label: "Groq",
-    stt: [
-      { id: "whisper-large-v3-turbo", name: "whisper-large-v3-turbo (Fast / Quota Friendly STT)" },
-      { id: "whisper-large-v3", name: "whisper-large-v3 (High Accuracy STT)" }
+    sttModels: [
+      { id: "whisper-large-v3", label: "whisper-large-v3 (High Accuracy STT)" },
+      { id: "whisper-large-v3-turbo", label: "whisper-large-v3-turbo (Fast STT)" }
     ],
-    llm: []
+    translateModels: []
   },
   gemini: {
+    id: "gemini",
     label: "Gemini",
-    stt: [
-      { id: "gemini-3.5-transcribe", name: "gemini-3.5-transcribe (Dedicated STT)" },
-      { id: "gemini-3.5-flash", name: "gemini-3.5-flash (Gemini 3.5 Standard / Audio)" },
-      { id: "gemini-3.5-flash-lite", name: "gemini-3.5-flash-lite (Gemini 3.5 Lite / Audio)" },
-      { id: "gemini-3.8-flash", name: "gemini-3.8-flash (Multimodal Audio Fallback)" },
-      { id: "gemini-3.6-flash", name: "gemini-3.6-flash (Multimodal Audio)" }
-    ],
-    llm: [
-      { id: "gemini-3.5-flash", name: "gemini-3.5-flash (Gemini 3.5 Standard)" },
-      { id: "gemini-3.5-flash-lite", name: "gemini-3.5-flash-lite (Gemini 3.5 Lite / Fast Batch)" },
-      { id: "gemini-3.8-flash", name: "gemini-3.8-flash (Gemini 3.8 / Complex Context)" },
-      { id: "gemini-3.1-flash-lite", name: "gemini-3.1-flash-lite (Gemini 3.1 / High Throughput)" },
-      { id: "gemini-3.6-flash", name: "gemini-3.6-flash (Gemini 3.6)" },
-      { id: "gemini-4-hydrogen", name: "gemini-4-hydrogen (Gemini 4 Fast / Multimodal)" },
-      { id: "gemini-4-argon", name: "gemini-4-argon (Gemini 4 High Reasoning)" },
-      { id: "gemini-4-carbon", name: "gemini-4-carbon (Gemini 4 Max Reasoning)" },
-      { id: "gemini-3-flash-preview", name: "gemini-3-flash-preview (Gemini 3 Preview)" },
-      { id: "gemini-2.5-flash-lite", name: "gemini-2.5-flash-lite (Gemini 2.5 Lite)" },
-      { id: "gemini-2.5-flash", name: "gemini-2.5-flash (Gemini 2.5 Standard)" }
-    ]
-  },
-  openai: {
-    label: "OpenAI",
-    stt: [
-      { id: "gpt-transcribe", name: "gpt-transcribe (STT)" },
-      { id: "whisper-1", name: "whisper-1 (Timestamps STT)" }
-    ],
-    llm: [
-      { id: "gpt-4o-mini", name: "gpt-4o-mini (Translate)" }
+    sttModels: [],
+    translateModels: [
+      { id: "gemini-2.5-flash", label: "gemini-2.5-flash (High Accuracy / Anchor & Rescue)" },
+      { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite (High Speed / Parallel Batch)" },
+      { id: "gemini-3.5-flash-preview", label: "gemini-3.5-flash-preview (Precision Flash)" }
     ]
   }
 };
 
+export const DEFAULT_STT_CONFIG = {
+  provider: "groq",
+  primaryModel: "whisper-large-v3",
+  recoveryModel: "whisper-large-v3",
+  primaryKey: "",
+  recoveryKey: "",
+  primaryTemperature: 0,
+  recoveryTemperature: 0.2,
+  gapThresholdSec: 6.0,
+  minLinesForChunkDuration: (durationSec) => Math.max(1, Math.floor((Number(durationSec) || 0) / 18))
+};
+
+export const DEFAULT_TRANSLATE_CONFIG = {
+  provider: "gemini",
+  speedModel: "gemini-2.5-flash-lite",
+  qualityModel: "gemini-2.5-flash",
+  liteKey1: "",
+  liteKey2: "",
+  qualityKey3: "",
+  batchSize: 12,
+  concurrency: 2
+};
+
 export const DEFAULT_FOUR_SLOTS = [
   {
-    slot: 1,
-    role: "primary_stt",
-    label: "Slot #1 (Primary STT · Groq #1 + Backup #2)",
+    id: "slot-1",
+    role: "stt-primary",
+    title: "Slot #1 (Groq Key #1 · Primary STT)",
     provider: "groq",
     model: "whisper-large-v3",
-    apiKey: "",
-    backupApiKey: ""
+    apiKey: ""
   },
   {
-    slot: 2,
-    role: "fallback_stt",
-    label: "Slot #2 (Fallback STT · Gemini)",
-    provider: "gemini",
-    model: "gemini-3.5-transcribe",
-    apiKey: "",
-    backupApiKey: ""
+    id: "slot-2",
+    role: "stt-recovery",
+    title: "Slot #2 (Groq Key #2 · Smart Dual-Pass STT)",
+    provider: "groq",
+    model: "whisper-large-v3",
+    apiKey: ""
   },
   {
-    slot: 3,
-    role: "primary_translate",
-    label: "Slot #3 (Primary Translate · Gemini)",
+    id: "slot-3",
+    role: "translate-lite-pair",
+    title: "Slot #3 (Gemini Key #1 & #2 · Parallel Flash-Lite)",
     provider: "gemini",
-    model: "gemini-3.5-flash-lite",
+    model: "gemini-2.5-flash-lite",
     apiKey: "",
-    backupApiKey: ""
+    secondaryKey: ""
   },
   {
-    slot: 4,
-    role: "backup_translate",
-    label: "Slot #4 (Backup Translate · Gemini)",
+    id: "slot-4",
+    role: "translate-quality",
+    title: "Slot #4 (Gemini Key #3 · Anchor & Rescue Flash)",
     provider: "gemini",
-    model: "gemini-3.5-flash",
-    apiKey: "",
-    backupApiKey: ""
+    model: "gemini-2.5-flash",
+    apiKey: ""
   }
 ];
 
-export function getModelsForProvider(provider, role = "all") {
-  if (role === "translate" && provider === "groq") {
-    return PROVIDER_MODELS.gemini.llm;
-  }
-  const p = PROVIDER_MODELS[provider];
-  if (!p) return [];
-  if (role === "stt") return p.stt;
-  if (role === "translate") return p.llm;
-  const map = new Map();
-  [...p.stt, ...p.llm].forEach((m) => map.set(m.id, m));
-  return Array.from(map.values());
+export function getModelsForProvider(providerId, mode = "stt") {
+  const prov = PROVIDERS[providerId] || PROVIDERS.groq;
+  return mode === "translate" ? prov.translateModels : prov.sttModels;
+}
+
+export function normalizeSlotConfig(rawSlot, index = 0) {
+  const fallback = DEFAULT_FOUR_SLOTS[index] || DEFAULT_FOUR_SLOTS[0];
+  const isSttSlot = index < 2;
+  const provider = isSttSlot ? "groq" : "gemini";
+  const models = getModelsForProvider(provider, isSttSlot ? "stt" : "translate");
+  const validModelIds = new Set(models.map((m) => m.id));
+  const candidateModel = typeof rawSlot?.model === "string" ? rawSlot.model.trim() : "";
+  const model = validModelIds.has(candidateModel) ? candidateModel : fallback.model;
+
+  return {
+    id: rawSlot?.id || fallback.id,
+    role: fallback.role,
+    title: fallback.title,
+    provider,
+    model,
+    apiKey: typeof rawSlot?.apiKey === "string" ? rawSlot.apiKey.trim() : "",
+    secondaryKey: typeof rawSlot?.secondaryKey === "string" ? rawSlot.secondaryKey.trim() : ""
+  };
 }
