@@ -198,7 +198,7 @@
     }
     .queue-row {
       display: grid;
-      grid-template-columns: auto 1fr auto auto;
+      grid-template-columns: auto 1fr auto;
       gap: 6px;
       align-items: center;
       padding: 6px 8px;
@@ -395,7 +395,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-left">
-      <button class="menu-toggle" id="menuOpenBtn" aria-label="Open menu">&#9776;</button>
+      <button type="button" class="menu-toggle" id="menuOpenBtn" aria-label="Open menu">&#9776;</button>
       <span class="app-title">AkarizTranslator-<span class="brand-pro">pro</span></span>
     </div>
     <span class="ver-badge">V1.0.0.10</span>
@@ -405,14 +405,14 @@
   <aside class="drawer" id="sideDrawer">
     <div class="drawer-head">
       <span class="drawer-brand">AkarizTranslator-<span class="brand-pro">pro</span></span>
-      <button class="drawer-close" id="menuCloseBtn" aria-label="Close menu">&#10005;</button>
+      <button type="button" class="drawer-close" id="menuCloseBtn" aria-label="Close menu">&#10005;</button>
     </div>
     <nav class="drawer-nav">
-      <button class="nav-item active" data-page="player">Player</button>
-      <button class="nav-item" data-page="player-setting">Player Setting</button>
-      <button class="nav-item" data-page="ai-pipeline">AI Pipeline</button>
-      <button class="nav-item" data-page="extractor-cookies">Extractor &amp; Cookies</button>
-      <button class="nav-item" data-page="console-log">Console Log</button>
+      <button type="button" class="nav-item active" data-page="player">Player</button>
+      <button type="button" class="nav-item" data-page="player-setting">Player Setting</button>
+      <button type="button" class="nav-item" data-page="ai-pipeline">AI Pipeline</button>
+      <button type="button" class="nav-item" data-page="extractor-cookies">Extractor &amp; Cookies</button>
+      <button type="button" class="nav-item" data-page="console-log">Console Log</button>
     </nav>
   </aside>
 
@@ -422,11 +422,11 @@
       <div class="card">
         <div id="queueSummaryText" class="queue-top">Queue: 0/10 · Total 0:00/25:00 · Stream &lt;= 250MB · Local &lt;= 450MB</div>
         <div class="actions" style="margin-top:0; margin-bottom:8px;">
-          <button class="btn btn-sm" id="addLinkBtn">+ Add Link</button>
+          <button type="button" class="btn btn-sm" id="addLinkBtn">+ Add Link</button>
           <label class="btn btn-sm" for="batchTxtInput" style="margin:0;">+ TXT</label>
           <input id="batchTxtInput" type="file" accept=".txt,text/plain" style="display:none;" />
-          <button class="btn btn-sm" id="clearLinksBtn">Clear Links</button>
-          <button class="btn btn-sm" id="clearPlayerBtn">Clear Player</button>
+          <button type="button" class="btn btn-sm" id="clearLinksBtn">Clear Links</button>
+          <button type="button" class="btn btn-sm" id="clearPlayerBtn">Clear Player</button>
         </div>
         <div id="linkQueueList" class="queue-scroll"></div>
       </div>
@@ -449,20 +449,20 @@
         </div>
 
         <div class="actions">
-          <button class="btn btn-sm" id="prevLinkBtn">&lt; Prev</button>
-          <button class="btn btn-sm" id="nextLinkBtn">Next &gt;</button>
-          <button class="btn btn-sm" id="rotatePlayerBtn">Rotate</button>
-          <button class="btn btn-sm" id="fullViewBtn">Full View</button>
+          <button type="button" class="btn btn-sm" id="prevLinkBtn">&lt; Prev</button>
+          <button type="button" class="btn btn-sm" id="nextLinkBtn">Next &gt;</button>
+          <button type="button" class="btn btn-sm" id="rotatePlayerBtn">Rotate</button>
+          <button type="button" class="btn btn-sm" id="fullViewBtn">Full View</button>
         </div>
 
         <div class="actions">
-          <button class="btn btn-success" id="runPipelineBtn">AI Translate</button>
-          <button class="btn" id="stopPipelineBtn">Stop</button>
+          <button type="button" class="btn btn-success" id="runPipelineBtn">AI Translate</button>
+          <button type="button" class="btn" id="stopPipelineBtn">Stop</button>
           <label class="btn" for="localVideoInput" style="margin:0;">Local Video</label>
           <input id="localVideoInput" type="file" accept="video/*,audio/*" style="display:none;" />
           <label class="btn" for="localSrtInput" style="margin:0;">Import SRT</label>
           <input id="localSrtInput" type="file" accept=".srt,.vtt,text/plain" style="display:none;" />
-          <button class="btn" id="exportSrtBtn">Export SRT</button>
+          <button type="button" class="btn" id="exportSrtBtn">Export SRT</button>
         </div>
         <div id="progressText" class="card-desc" style="margin-top:8px; margin-bottom:0;">Ready.</div>
       </div>
@@ -532,7 +532,7 @@
         </div>
 
         <div class="actions">
-          <button class="btn btn-primary" id="savePlayerSettingBtn">Save Player Settings</button>
+          <button type="button" class="btn btn-primary" id="savePlayerSettingBtn">Save Player Settings</button>
         </div>
       </div>
     </section>
@@ -628,8 +628,8 @@
         </div>
 
         <div class="actions">
-          <button class="btn btn-primary" id="savePipelineBtn">Save Pipeline</button>
-          <button class="btn" id="testApisBtn">Test All Keys</button>
+          <button type="button" class="btn btn-primary" id="savePipelineBtn">Save Pipeline</button>
+          <button type="button" class="btn" id="testApisBtn">Test All Keys</button>
         </div>
       </div>
     </section>
@@ -646,7 +646,7 @@
         <textarea id="cookiesInput" placeholder="cookie_name=value; ..."></textarea>
 
         <div class="actions">
-          <button class="btn btn-primary" id="saveExtractorBtn">Save Extractor Settings</button>
+          <button type="button" class="btn btn-primary" id="saveExtractorBtn">Save Extractor Settings</button>
         </div>
       </div>
     </section>
@@ -657,8 +657,8 @@
         <div class="log-toolbar">
           <div class="card-header" style="margin:0;">Pipeline Console Log</div>
           <div style="display:flex; gap:6px;">
-            <button class="btn btn-sm" id="copyLogBtn">Copy</button>
-            <button class="btn btn-sm" id="clearLogBtn">Clear</button>
+            <button type="button" class="btn btn-sm" id="copyLogBtn">Copy</button>
+            <button type="button" class="btn btn-sm" id="clearLogBtn">Clear</button>
           </div>
         </div>
         <div id="consoleLog" class="log-box"></div>
