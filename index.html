@@ -14,6 +14,7 @@
       --muted: #8fa1bc;
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.14);
+      --gold: #fbbf24;
       --success: #22c55e;
     }
     * { box-sizing: border-box; }
@@ -23,6 +24,8 @@
       color: var(--text);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
+
+    .brand-pro { color: var(--gold); font-weight: 800; }
 
     /* Header */
     .topbar {
@@ -147,6 +150,9 @@
       color: var(--text);
       font-size: 14px;
     }
+    input[type="range"] { padding: 4px 0; accent-color: var(--accent); }
+    input[type="color"] { padding: 2px; height: 38px; width: 54px; cursor: pointer; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
     textarea { min-height: 84px; resize: vertical; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .btn {
@@ -163,6 +169,16 @@
     .btn-success { background: var(--success); color: #05140a; border-color: var(--success); }
     .btn-sm { padding: 6px 10px; font-size: 12px; }
 
+    .queue-top { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .queue-item-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .queue-badge { font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 3px; }
+
     .video-frame {
       position: relative;
       background: #000;
@@ -175,29 +191,42 @@
       position: absolute;
       left: 6%;
       right: 6%;
-      bottom: 10%;
+      bottom: 58px;
       text-align: center;
       pointer-events: none;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(0, 0, 0, 0.85);
+      color: #ffffff;
       padding: 6px 12px;
       border-radius: 8px;
-      font-size: 18px;
+      font-size: 14px;
       font-weight: 600;
       display: none;
+      line-height: 1.4;
     }
     .sub-overlay.show { display: block; }
+    .sub-orig { display: block; font-size: 0.82em; opacity: 0.85; margin-top: 2px; }
 
-    .cue-box {
-      max-height: 260px;
-      overflow-y: auto;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-      font-size: 13px;
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      margin-bottom: 4px;
     }
-    .cue-item { padding: 6px 4px; border-bottom: 1px solid var(--border); }
-    .cue-time { font-family: monospace; font-size: 11px; color: var(--accent); }
+    .slider-label-row label { margin: 0; }
+    .slider-val { font-size: 12px; font-family: monospace; color: var(--muted); }
+    .color-row { display: flex; align-items: center; gap: 10px; }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .checkbox-row label { margin: 0; font-size: 14px; color: var(--text); cursor: pointer; }
 
     .log-toolbar {
       display: flex;
@@ -213,7 +242,7 @@
       padding: 10px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
-      max-height: 260px;
+      max-height: 360px;
       overflow-y: auto;
       white-space: pre-wrap;
     }
@@ -246,7 +275,7 @@
   <header class="topbar">
     <div class="topbar-left">
       <button class="menu-toggle" id="menuOpenBtn" aria-label="Open menu">&#9776;</button>
-      <span class="app-title">AkarizTranslator-pro</span>
+      <span class="app-title">AkarizTranslator-<span class="brand-pro">pro</span></span>
     </div>
     <span class="ver-badge">V1.0.0.10</span>
   </header>
@@ -254,7 +283,7 @@
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="drawer" id="sideDrawer">
     <div class="drawer-head">
-      <span class="drawer-brand">AkarizTranslator-pro</span>
+      <span class="drawer-brand">AkarizTranslator-<span class="brand-pro">pro</span></span>
       <button class="drawer-close" id="menuCloseBtn" aria-label="Close menu">&#10005;</button>
     </div>
     <nav class="drawer-nav">
@@ -262,12 +291,25 @@
       <button class="nav-item" data-page="player-setting">Player Setting</button>
       <button class="nav-item" data-page="ai-pipeline">AI Pipeline</button>
       <button class="nav-item" data-page="extractor-cookies">Extractor &amp; Cookies</button>
+      <button class="nav-item" data-page="console-log">Console Log</button>
     </nav>
   </aside>
 
   <main class="main-wrap">
     <!-- PAGE 1: PLAYER -->
     <section id="page-player" class="page active">
+      <div class="card">
+        <div id="queueSummaryText" class="queue-top">Queue: 0/10 · Total 0:00/25:00 · Stream &lt;= 250MB · Local &lt;= 450MB</div>
+        <div class="actions" style="margin-top:0; margin-bottom:10px;">
+          <button class="btn btn-sm" id="addLinkBtn">+ Add Link</button>
+          <label class="btn btn-sm" for="batchTxtInput" style="margin:0;">+ TXT</label>
+          <input id="batchTxtInput" type="file" accept=".txt,text/plain" style="display:none;" />
+          <button class="btn btn-sm" id="clearLinksBtn">Clear Links</button>
+          <button class="btn btn-sm" id="clearPlayerBtn">Clear Player</button>
+        </div>
+        <div id="linkQueueList"></div>
+      </div>
+
       <div class="card">
         <div class="video-frame">
           <video id="mediaPlayer" controls playsinline></video>
@@ -285,45 +327,71 @@
         </div>
         <div id="progressText" class="card-desc" style="margin-top:8px; margin-bottom:0;">Ready.</div>
       </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">Translated Subtitles</div>
-          <div id="cueList" class="cue-box"></div>
-        </div>
-
-        <div class="card">
-          <div class="log-toolbar">
-            <div class="card-header" style="margin:0;">Pipeline Console Log</div>
-            <div style="display:flex; gap:6px;">
-              <button class="btn btn-sm" id="copyLogBtn">Copy</button>
-              <button class="btn btn-sm" id="clearLogBtn">Clear</button>
-            </div>
-          </div>
-          <div id="consoleLog" class="log-box"></div>
-        </div>
-      </div>
     </section>
 
     <!-- PAGE 2: PLAYER SETTING -->
     <section id="page-player-setting" class="page">
       <div class="card">
-        <div class="card-header">Playback &amp; Subtitle Timing</div>
-        <div class="card-desc">Subtitle timing offset, font size, and audio silence detection settings.</div>
-        <div class="grid-2">
-          <div>
-            <label for="timingOffsetInput">Timing Offset (seconds)</label>
-            <input id="timingOffsetInput" type="number" step="0.1" value="0" />
-          </div>
-          <div>
-            <label for="subtitleFontSizeInput">Subtitle Overlay Size (px)</label>
-            <input id="subtitleFontSizeInput" type="number" min="12" max="42" value="18" />
-          </div>
-          <div>
-            <label for="silenceRmsInput">Silence RMS Threshold</label>
-            <input id="silenceRmsInput" type="number" step="0.001" min="0.0005" max="0.1" value="0.007" />
-          </div>
+        <div class="card-header">Player Setting</div>
+        <div class="card-desc">Customize subtitle font, display mode, colors, position, timing offset, and audio skip.</div>
+
+        <label for="subtitleFontSizeInput">Subtitle Font Size (px)</label>
+        <input id="subtitleFontSizeInput" type="number" min="10" max="48" value="14" />
+
+        <label for="subtitleDisplayModeSelect">Subtitle Display Mode</label>
+        <select id="subtitleDisplayModeSelect">
+          <option value="dual" selected>Dual (Burmese + Original)</option>
+          <option value="burmese">Burmese Only</option>
+        </select>
+
+        <label for="fontColorSelect">Font Color</label>
+        <div class="color-row">
+          <select id="fontColorSelect">
+            <option value="#ffffff" selected>White</option>
+            <option value="#fde047">Yellow</option>
+            <option value="#38bdf8">Cyan</option>
+            <option value="#4ade80">Green</option>
+          </select>
+          <input id="fontColorPicker" type="color" value="#ffffff" aria-label="Custom Font Color" />
         </div>
+
+        <label for="myanmarFontSelect">Myanmar Font</label>
+        <select id="myanmarFontSelect">
+          <option value='"Noto Sans Myanmar", "Padauk", system-ui, sans-serif' selected>Noto Sans Myanmar (Recommended)</option>
+          <option value='"Pyidaungsu", "Noto Sans Myanmar", sans-serif'>Pyidaungsu</option>
+          <option value='"Zawgyi-One", "Zawgyi One", sans-serif'>Zawgyi-One</option>
+        </select>
+
+        <label for="bgColorSelect">Background Color</label>
+        <select id="bgColorSelect">
+          <option value="#000000" selected>Black</option>
+          <option value="#111827">Dark Slate</option>
+          <option value="#1e293b">Navy</option>
+        </select>
+
+        <div class="slider-label-row">
+          <label for="bgOpacityRange">Background Opacity</label>
+          <span id="bgOpacityVal" class="slider-val">85%</span>
+        </div>
+        <input id="bgOpacityRange" type="range" min="0" max="100" step="5" value="85" />
+
+        <div class="slider-label-row">
+          <label for="bottomOffsetRange">Vertical Position / Bottom Offset</label>
+          <span id="bottomOffsetVal" class="slider-val">58px</span>
+        </div>
+        <input id="bottomOffsetRange" type="range" min="10" max="220" step="2" value="58" />
+
+        <div class="slider-label-row">
+          <label for="timingOffsetRange">Subtitle Timing Offset (sec)</label>
+          <span id="timingOffsetVal" class="slider-val">0.0s</span>
+        </div>
+        <input id="timingOffsetRange" type="range" min="-10" max="10" step="0.1" value="0" />
+
+        <div class="checkbox-row">
+          <input id="skipSilentCheckbox" type="checkbox" checked />
+          <label for="skipSilentCheckbox">Skip Silent Audio Chunks</label>
+        </div>
+
         <div class="actions">
           <button class="btn btn-primary" id="savePlayerSettingBtn">Save Player Settings</button>
         </div>
@@ -382,7 +450,7 @@
         </div>
 
         <details class="adv-box">
-          <summary>Advanced Pipeline Tuning (Chunk, Gap, Batch Size)</summary>
+          <summary>Advanced Pipeline Tuning (Chunk, Gap, Batch Size, Silence RMS)</summary>
           <div class="grid-2">
             <div>
               <label for="chunkSecInput">Audio Chunk Length (sec, 0 = Auto)</label>
@@ -395,6 +463,10 @@
             <div>
               <label for="batchSizeInput">Translation Batch Size (lines)</label>
               <input id="batchSizeInput" type="number" min="4" max="40" value="12" />
+            </div>
+            <div>
+              <label for="silenceRmsInput">Silence RMS Threshold</label>
+              <input id="silenceRmsInput" type="number" step="0.001" min="0.0005" max="0.1" value="0.007" />
             </div>
           </div>
         </details>
@@ -418,10 +490,7 @@
     <section id="page-extractor-cookies" class="page">
       <div class="card">
         <div class="card-header">Stream URL, Extractor &amp; Cookies</div>
-        <div class="card-desc">Configure video stream URL, Cloudflare Worker extractor endpoint, and request cookies/headers.</div>
-        <label for="videoUrlInput">Video / Stream URL</label>
-        <input id="videoUrlInput" type="text" placeholder="https://..." />
-
+        <div class="card-desc">Configure Cloudflare Worker extractor endpoint and request cookies/headers.</div>
         <label for="workerUrlInput">Extractor / Worker URL</label>
         <input id="workerUrlInput" type="text" placeholder="https://your-worker.workers.dev" />
 
@@ -429,9 +498,22 @@
         <textarea id="cookiesInput" placeholder="cookie_name=value; ..."></textarea>
 
         <div class="actions">
-          <button class="btn btn-primary" id="loadUrlFromExtractorBtn">Load URL to Player</button>
-          <button class="btn" id="saveExtractorBtn">Save Extractor Settings</button>
+          <button class="btn btn-primary" id="saveExtractorBtn">Save Extractor Settings</button>
         </div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: CONSOLE LOG (VIA DRAWER) -->
+    <section id="page-console-log" class="page">
+      <div class="card">
+        <div class="log-toolbar">
+          <div class="card-header" style="margin:0;">Pipeline Console Log</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" id="copyLogBtn">Copy</button>
+            <button class="btn btn-sm" id="clearLogBtn">Clear</button>
+          </div>
+        </div>
+        <div id="consoleLog" class="log-box"></div>
       </div>
     </section>
   </main>
