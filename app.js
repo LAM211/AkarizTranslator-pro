@@ -10,24 +10,45 @@ import {
 
 const STORAGE_KEY = "akariz_v10010_5keys_settings";
 const TARGET_SAMPLE_RATE = 16000;
-const SILENCE_RMS_THRESHOLD = 0.0045;
+const SILENCE_RMS_THRESHOLD = 0.007;
 const MAX_QUEUE_LINKS = 10;
 const TRANSLATE_BATCH_SIZE = 16;
 const MIN_SUB_DURATION_SEC = 1.1;
+const MAX_SUB_DURATION_SEC = 4.5;
 const PRO_TAP_WINDOW_MS = 2500;
 const PRO_TAP_REQUIRED = 5;
 const WORKER_AUTO_HIDE_MS = 20000;
 const ROTATE_CYCLE = [0, 90, -90];
 const DEFAULT_MY_FONT = "'Noto Sans Myanmar', 'Padauk', 'Myanmar3', sans-serif";
 
+const WHISPER_PROMPT_LEAK_PATTERNS = [
+  /中文短剧口语对白/g,
+  /人物对话/g,
+  /人物对白/g,
+  /自然口语/g,
+  /背景音乐或旁白推测/g,
+  /背景音乐/g,
+  /旁白推测/g,
+  /自然说话/g,
+  /不添加/g,
+  /请看书中的文字/g,
+  /朗读一段文字/g,
+  /清晰的口语/g,
+  /字幕组/g,
+  /感谢观看/g,
+  /请订阅/g,
+  /请点赞/g,
+  /感谢支持/g
+];
+
 const SOURCE_LANG_OPTIONS = [
-  { code: "auto", label: "Auto Detect", chip: "Src: Auto Detect", whisperPrompt: "短剧对白，人物对话，自然口语。" },
-  { code: "zh", label: "Chinese", chip: "Src: Chinese", whisperPrompt: "中文短剧口语对白，人物对话，自然说话，不添加背景音乐或旁白推测。" },
-  { code: "ja", label: "Japanese", chip: "Src: Japanese", whisperPrompt: "ドラマやショートドラマの自然な会話、台詞、人物名。" },
-  { code: "ko", label: "Korean", chip: "Src: Korean", whisperPrompt: "숏폼 드라마 대사, 자연스러운 구어체 대화, 인물 이름." },
-  { code: "th", label: "Thai", chip: "Src: Thai", whisperPrompt: "บทสนทนาในละครสั้น คำพูดภาษาไทยที่เป็นธรรมชาติ ชื่อตัวละคร." },
-  { code: "en", label: "English", chip: "Src: English", whisperPrompt: "Short drama spoken dialogue, natural character speech." },
-  { code: "my", label: "Burmese", chip: "Src: Burmese", whisperPrompt: "ဇာတ်ကောင်စကားပြော၊ ဇာတ်လမ်းအခန်းများ၊ ဇာတ်ကောင်အမည်များ။" }
+  { code: "auto", label: "Auto Detect", chip: "Src: Auto Detect", whisperPrompt: "短剧对白。" },
+  { code: "zh", label: "Chinese", chip: "Src: Chinese", whisperPrompt: "普通话，短剧对白。" },
+  { code: "ja", label: "Japanese", chip: "Src: Japanese", whisperPrompt: "ショートドラマの自然な会話。" },
+  { code: "ko", label: "Korean", chip: "Src: Korean", whisperPrompt: "숏폼 드라마 대화." },
+  { code: "th", label: "Thai", chip: "Src: Thai", whisperPrompt: "บทสนทนาในละครสั้น" },
+  { code: "en", label: "English", chip: "Src: English", whisperPrompt: "Short drama dialogue." },
+  { code: "my", label: "Burmese", chip: "Src: Burmese", whisperPrompt: "ဇာတ်လမ်းစကားပြော။" }
 ];
 
 const TARGET_LANG_OPTIONS = [
@@ -96,6 +117,70 @@ function logLine(msg) {
   const t = new Date().toLocaleTimeString();
   box.textContent += "[" + t + "] " + msg + "\n";
   box.scrollTop = box.scrollHeight;
+}
+
+async function copyConsoleLog(btnEl) {
+  const box =
+    byId("consoleLogBox") ||
+    byId("pipelineConsoleLog") ||
+    byId("consoleLog");
+  const text = box ? (box.innerText || box.textContent || "").trim() : "";
+  if (!text) {
+    setReadyStatus("Console log is empty.", "err");
+    return false;
+  }
+
+  let copied = false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    }
+  } catch (e) {
+    copied = false;
+  }
+
+  if (!copied) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      copied = document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) {
+      copied = false;
+    }
+  }
+
+  if (copied) {
+    setReadyStatus("Console log copied to clipboard.", "ok");
+    const targetBtn = btnEl || byId("btnCopyLog");
+    if (targetBtn) {
+      const origText = targetBtn.textContent;
+      targetBtn.textContent = "Copied!";
+      setTimeout(() => {
+        targetBtn.textContent = origText || "Copy";
+      }, 1500);
+    }
+  } else {
+    setReadyStatus("Failed to copy console log.", "err");
+  }
+  return copied;
+}
+
+function cleanSttLine(text) {
+  if (!text) return "";
+  let cleaned = String(text).trim();
+  for (const pat of WHISPER_PROMPT_LEAK_PATTERNS) {
+    cleaned = cleaned.replace(pat, "").trim();
+  }
+  cleaned = cleaned.replace(/^[，。、,\s]+|[，。、,\s]+$/g, "").trim();
+  if (!cleaned || isKnownHallucinationText(cleaned)) return "";
+  return cleaned;
 }
 
 function setReadyStatus(text, state) {
@@ -845,7 +930,6 @@ function computeRms(arr) {
 
 function applyVoiceFocusHighPassAndNormalize(mono, sampleRate = TARGET_SAMPLE_RATE) {
   if (!mono || !mono.length) return mono;
-  // Gentle 1st-order high-pass (~95Hz) to reduce low rumble / heavy bass boom while keeping voice
   const rc = 1 / (2 * Math.PI * 95);
   const dt = 1 / sampleRate;
   const alpha = rc / (rc + dt);
@@ -855,7 +939,6 @@ function applyVoiceFocusHighPassAndNormalize(mono, sampleRate = TARGET_SAMPLE_RA
     hp[i] = alpha * (hp[i - 1] + mono[i] - mono[i - 1]);
   }
 
-  // Peak normalization with safe ceiling so quiet drama speech is clearer
   let peak = 0;
   for (let i = 0; i < hp.length; i++) {
     const abs = Math.abs(hp[i]);
@@ -936,18 +1019,24 @@ async function extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token) {
 }
 
 function splitLongCueIntoSubCues(item, isBurmese) {
-  const raw = isBurmese ? cleanBurmeseText(item.myText) : String(item.myText || "").trim();
+  const cleanedRaw = cleanSttLine(item.myText);
+  const raw = isBurmese ? cleanBurmeseText(cleanedRaw) : cleanedRaw;
   if (!raw || isKnownHallucinationText(raw)) return [];
 
   const startBase = Number(item.start) || 0;
-  const endBase = Math.max(startBase + MIN_SUB_DURATION_SEC, Number(item.end) || (startBase + 2.2));
+  const rawEnd = Number(item.end) || (startBase + 2.2);
+  const clampedDur = Math.max(
+    MIN_SUB_DURATION_SEC,
+    Math.min(MAX_SUB_DURATION_SEC, rawEnd - startBase)
+  );
+  const endBase = startBase + clampedDur;
   const totalDur = endBase - startBase;
 
-  let pieces = raw.split(/\r?\n/).map((p) => p.trim()).filter(Boolean);
+  let pieces = raw.split(/\r?\n/).map((p) => cleanSttLine(p)).filter(Boolean);
   if (pieces.length === 1 && raw.length > 48) {
     const bySentence = raw
       .split(/(?<=[။!?.?])\s*/)
-      .map((p) => p.trim())
+      .map((p) => cleanSttLine(p))
       .filter(Boolean);
     if (bySentence.length > 1) pieces = bySentence;
   }
@@ -957,7 +1046,7 @@ function splitLongCueIntoSubCues(item, isBurmese) {
     if (p.length <= 52) {
       finalPieces.push(p);
     } else {
-      const clauses = p.split(/(?<=[၊,;:])\s*/).map((c) => c.trim()).filter(Boolean);
+      const clauses = p.split(/(?<=[၊,;:])\s*/).map((c) => cleanSttLine(c)).filter(Boolean);
       if (clauses.length > 1) finalPieces.push(...clauses);
       else finalPieces.push(p);
     }
@@ -967,7 +1056,7 @@ function splitLongCueIntoSubCues(item, isBurmese) {
     return [{
       start: Number(startBase.toFixed(3)),
       end: Number(endBase.toFixed(3)),
-      origText: String(item.origText || "").trim(),
+      origText: cleanSttLine(item.origText || ""),
       myText: raw
     }];
   }
@@ -980,12 +1069,12 @@ function splitLongCueIntoSubCues(item, isBurmese) {
       ? Math.max(0.85, endBase - cursor)
       : Math.max(0.85, totalDur * weight);
     const s = cursor;
-    const e = Math.min(endBase + 3.5, s + dur);
+    const e = Math.min(endBase, s + dur);
     cursor = e;
     return {
       start: Number(s.toFixed(3)),
-      end: Number(e.toFixed(3)),
-      origText: idx === 0 ? String(item.origText || "").trim() : "",
+      end: Number(Math.max(s + 0.5, e).toFixed(3)),
+      origText: idx === 0 ? cleanSttLine(item.origText || "") : "",
       myText: isBurmese ? cleanBurmeseText(txt) : txt
     };
   });
@@ -998,10 +1087,21 @@ function applyTimingOffsetAndSanitize(baseList, offsetSec) {
 
   for (const item of baseList) {
     const s = Math.max(0, Number(((Number(item.start) || 0) + shift).toFixed(3)));
-    const rawDur = Math.max(MIN_SUB_DURATION_SEC, (Number(item.end) || (s + MIN_SUB_DURATION_SEC)) - (Number(item.start) || 0));
-    const e = Math.max(s + 0.35, Number((s + rawDur).toFixed(3)));
+    const rawDur = Math.max(
+      MIN_SUB_DURATION_SEC,
+      Math.min(MAX_SUB_DURATION_SEC, (Number(item.end) || (s + MIN_SUB_DURATION_SEC)) - (Number(item.start) || 0))
+    );
+    const e = Math.max(s + 0.5, Number((s + rawDur).toFixed(3)));
     const parts = splitLongCueIntoSubCues({ ...item, start: s, end: e }, isBurmese);
     expanded.push(...parts);
+  }
+
+  for (let i = 0; i < expanded.length - 1; i++) {
+    const cur = expanded[i];
+    const nxt = expanded[i + 1];
+    if (cur.end > nxt.start) {
+      cur.end = Number(Math.max(cur.start + 0.5, nxt.start - 0.1).toFixed(3));
+    }
   }
 
   return expanded.filter((x) => x.myText && !isKnownHallucinationText(x.myText));
@@ -1033,7 +1133,7 @@ async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUr
       const ch = audioChunks[i];
       setReadyStatus(`STT chunk ${i + 1}/${audioChunks.length} (${slot1.provider}/${slot1.model})...`, "busy");
       if (skipSilence && ch.rms < SILENCE_RMS_THRESHOLD) {
-        logLine(`Chunk #${i + 1} skipped (silent).`);
+        logLine(`Chunk #${i + 1} skipped (silent, rms=${ch.rms.toFixed(4)}).`);
       } else {
         const segs = await transcribeChunkWithSlots({
           chunk: ch,
@@ -1047,8 +1147,21 @@ async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUr
           checkCancelled: () => token !== cancelToken,
           logLine
         });
-        logLine(`Chunk #${i + 1} STT (${segs.length} lines): ${segs.slice(0, 2).map((x) => x.origText).join(" / ").slice(0, 90)}`);
-        flatRawSegments.push(...segs);
+        const cleanSegs = [];
+        let droppedInChunk = 0;
+        for (const seg of (segs || [])) {
+          const cleanedOrig = cleanSttLine(seg?.origText || "");
+          if (!cleanedOrig || isKnownHallucinationText(cleanedOrig)) {
+            droppedInChunk++;
+            continue;
+          }
+          cleanSegs.push({ ...seg, origText: cleanedOrig });
+        }
+        if (droppedInChunk > 0) {
+          logLine(`Chunk #${i + 1} filtered ${droppedInChunk} hallucinated/prompt-leak STT line(s).`);
+        }
+        logLine(`Chunk #${i + 1} STT (${cleanSegs.length} lines): ${cleanSegs.slice(0, 2).map((x) => x.origText).join(" / ").slice(0, 90)}`);
+        flatRawSegments.push(...cleanSegs);
       }
       setProgressPct(25 + ((i + 1) / audioChunks.length) * 30);
     }
@@ -1072,9 +1185,13 @@ async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUr
         checkCancelled: () => token !== cancelToken,
         logLine
       });
-      translatedAll.push(...batchOut);
-      if (batchOut.length > 0) {
-        recentContext = batchOut.slice(-2).map((x) => x.myText).join(" | ").slice(0, 120);
+      const cleanBatchOut = (batchOut || []).filter((x) => {
+        const t = cleanSttLine(x?.myText || "");
+        return t && !isKnownHallucinationText(t);
+      }).map((x) => ({ ...x, myText: cleanSttLine(x.myText) }));
+      translatedAll.push(...cleanBatchOut);
+      if (cleanBatchOut.length > 0) {
+        recentContext = cleanBatchOut.slice(-2).map((x) => x.myText).join(" | ").slice(0, 120);
       }
       setProgressPct(55 + (Math.min(1, (s + batch.length) / Math.max(1, flatRawSegments.length)) * 40));
     }
@@ -1166,7 +1283,7 @@ Object.assign(window, {
   toggleLangPopover, selectSourceLanguage, selectTargetLanguage, saveFullOriginalAudioManual,
   cancelActivePipeline, toggleRotatePlayer, toggleFullViewPlayer, persistPlaybackPosition,
   refreshSubtitleAtCurrentTime, exportSubtitlesSrt, applyPlayerPrefs, syncFontColorFromPreset,
-  syncFontColorFromPicker, saveAllSettings, testAllConfiguredApis, clearConsoleLog
+  syncFontColorFromPicker, saveAllSettings, testAllConfiguredApis, clearConsoleLog, copyConsoleLog
 });
 
 document.addEventListener("click", (ev) => { if (!ev?.target?.closest?.(".lang-pop-wrap")) closeAllLangPopovers(); });
