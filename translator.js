@@ -48,11 +48,13 @@ export function applyTimingOffsetAndSanitize(cues, offsetSec = 0) {
       const start = Math.max(0, (Number(c.start) || 0) + offset);
       const end = Math.max(start + 0.35, (Number(c.end) || start + 1.5) + offset);
       const text = sanitizeTranslatedLine(c.text);
+      const originalText = cleanSttLine(c.originalText || "");
       if (!text) return null;
       return {
         start: Number(start.toFixed(2)),
         end: Number(end.toFixed(2)),
-        text
+        text,
+        originalText
       };
     })
     .filter(Boolean);
@@ -500,6 +502,7 @@ export async function translateSegmentsWithGeminiTiered({
   return segments.map((seg, idx) => ({
     start: seg.start,
     end: seg.end,
-    text: sanitizeTranslatedLine(translatedByIndex[idx]) || seg.text
+    text: sanitizeTranslatedLine(translatedByIndex[idx]) || seg.text,
+    originalText: seg.text
   }));
 }
