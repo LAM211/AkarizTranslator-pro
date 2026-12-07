@@ -140,6 +140,13 @@
       margin-bottom: 12px;
     }
     .card-header { font-weight: 700; font-size: 15px; color: var(--accent); margin-bottom: 4px; }
+    .card-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
     .card-desc { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-top: 8px; margin-bottom: 4px; }
@@ -198,7 +205,7 @@
     }
     .queue-row {
       display: grid;
-      grid-template-columns: auto 1fr auto;
+      grid-template-columns: 1fr auto;
       gap: 6px;
       align-items: center;
       padding: 6px 8px;
@@ -211,13 +218,6 @@
       border-color: var(--gold);
       background: var(--gold-soft);
     }
-    .queue-num {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent);
-      min-width: 26px;
-    }
-    .queue-row.active-link .queue-num { color: var(--gold); }
     .queue-row input {
       padding: 6px 8px;
       font-size: 12px;
@@ -233,7 +233,7 @@
       background: rgba(34, 197, 94, 0.18);
       color: #86efac;
     }
-    .tag-active {
+    .tag-current {
       background: rgba(251, 191, 36, 0.22);
       color: var(--gold);
     }
@@ -282,6 +282,9 @@
       max-height: 360px;
       display: block;
       transition: transform 0.2s ease;
+    }
+    video::-webkit-media-controls-fullscreen-button {
+      display: none;
     }
     .sub-overlay {
       position: absolute;
@@ -378,8 +381,19 @@
       background: var(--bg);
       color: var(--muted);
     }
-    .status-ok { color: #86efac; background: rgba(34, 197, 94, 0.16); }
-    .status-err { color: #fca5a5; background: rgba(239, 68, 68, 0.16); }
+    .cookie-box-status {
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .status-ok { color: #86efac; background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.35); }
+    .status-err { color: #fca5a5; background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.35); }
+    .status-wait { color: #fde047; background: rgba(234, 179, 8, 0.16); border-color: rgba(234, 179, 8, 0.35); }
 
     .slot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
     .slot-box {
@@ -444,7 +458,7 @@
         </div>
 
         <div id="videoFrame" class="video-frame">
-          <video id="mediaPlayer" controls playsinline></video>
+          <video id="mediaPlayer" controls controlsList="nofullscreen" playsinline></video>
           <div id="subtitleOverlay" class="sub-overlay"></div>
         </div>
 
@@ -637,16 +651,21 @@
     <!-- PAGE 4: EXTRACTOR & COOKIES -->
     <section id="page-extractor-cookies" class="page">
       <div class="card">
-        <div class="card-header">Stream URL, Extractor &amp; Cookies</div>
-        <div class="card-desc">Configure Cloudflare Worker extractor endpoint and request cookies/headers.</div>
-        <label for="workerUrlInput">Extractor / Worker URL</label>
-        <input id="workerUrlInput" type="text" placeholder="https://your-worker.workers.dev" />
+        <div class="card-header">Built-in Extractor &amp; Cookies</div>
+        <div class="card-desc">Uses built-in extractor endpoint (<code>/extract</code> &amp; <code>/audio</code>) with optional override and cookie verification.</div>
 
-        <label for="cookiesInput">Cookies / Session Header (Optional)</label>
-        <textarea id="cookiesInput" placeholder="cookie_name=value; ..."></textarea>
+        <label for="workerUrlInput">Extractor Endpoint URL (/extract)</label>
+        <input id="workerUrlInput" type="text" value="https://tiktok-extractor.onrender.com/extract" placeholder="https://tiktok-extractor.onrender.com/extract" />
+
+        <div class="card-head-row" style="margin-top:10px;">
+          <label for="cookiesInput" style="margin:0;">Cookies (Netscape / Session Header)</label>
+          <span id="cookieBoxStatus" class="cookie-box-status">Not Verified</span>
+        </div>
+        <textarea id="cookiesInput" placeholder="# Netscape HTTP Cookie File or cookie_name=value; ..."></textarea>
 
         <div class="actions">
-          <button type="button" class="btn btn-primary" id="saveExtractorBtn">Save Extractor Settings</button>
+          <button type="button" class="btn btn-primary" id="saveExtractorBtn">Save &amp; Verify Cookies</button>
+          <button type="button" class="btn" id="resetExtractorBtn">Use Built-in Extractor</button>
         </div>
       </div>
     </section>
