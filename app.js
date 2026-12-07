@@ -55,6 +55,7 @@ const state = {
   activeLinkIndex: 0,
   workerUrl: BUILTIN_EXTRACTOR_URL,
   cookiesText: "",
+  cookieTestUrl: "",
   cookieStatusLabel: "Not Verified",
   cues: [],
   totalMediaSec: 0
@@ -147,6 +148,7 @@ const el = {
 
   workerUrlInput: document.getElementById("workerUrlInput"),
   cookiesInput: document.getElementById("cookiesInput"),
+  cookieTestUrlInput: document.getElementById("cookieTestUrlInput"),
   cookieBoxStatus: document.getElementById("cookieBoxStatus"),
   saveExtractorBtn: document.getElementById("saveExtractorBtn"),
   resetExtractorBtn: document.getElementById("resetExtractorBtn"),
@@ -241,8 +243,11 @@ function renderCookieBoxStatus(label = state.cookieStatusLabel) {
   }
 }
 
-async function verifyCookiesViaExtractor(endpoint, cookies, sampleUrl = FALLBACK_TEST_URL) {
+async function verifyCookiesViaExtractor(endpoint, cookies) {
   renderCookieBoxStatus("Testing...");
+  const customTestUrl = (el.cookieTestUrlInput?.value || state.cookieTestUrl || "").trim();
+  const sampleUrl = customTestUrl || FALLBACK_TEST_URL;
+
   const res = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -325,8 +330,7 @@ function setPlayerBlob(blob, { autoPlay = false } = {}) {
 
 async function loadLinkIntoPlayer(rawUrl, idx, { autoPlay = false } = {}) {
   const url = (rawUrl || "").trim();
-  state.activeLinkIndex = idx;
-  renderLinkQueueInputs();
+  setActiveLinkIndicator(idx);
 
   if (!url) {
     log(`Link #${idx + 1} is empty.`);
@@ -348,6 +352,37 @@ async function loadLinkIntoPlayer(rawUrl, idx, { autoPlay = false } = {}) {
     log(`Load #${idx + 1} failed: ${err.message}`);
     setProgress(`Error loading #${idx + 1}: ${err.message}`);
   }
+}
+
+function setActiveLinkIndicator(idx) {
+  if (idx < 0 || idx >= state.links.length) return;
+  state.activeLinkIndex = idx;
+
+  const rows = el.linkQueueList?.querySelectorAll(".queue-row") || [];
+  rows.forEach((row, rIdx) => {
+    const isActive = rIdx === idx;
+    row.classList.toggle("active-link", isActive);
+    const rightGroup = row.querySelector(".queue-row-actions");
+    if (!rightGroup) return;
+
+    const existingTag = rightGroup.querySelector(".queue-status-tag");
+    if (existingTag) existingTag.remove();
+
+    const val = (state.links[rIdx] || "").trim();
+    const isDone = Boolean(val && completedLinkCache.has(getCacheKeyForLink(val)));
+
+    if (isActive) {
+      const tag = document.createElement("span");
+      tag.className = "queue-status-tag tag-current";
+      tag.textContent = "Current";
+      rightGroup.prepend(tag);
+    } else if (isDone) {
+      const tag = document.createElement("span");
+      tag.className = "queue-status-tag tag-done";
+      tag.textContent = "Done";
+      rightGroup.prepend(tag);
+    }
+  });
 }
 
 function deleteLinkSlot(idx) {
@@ -396,11 +431,11 @@ function renderLinkQueueInputs() {
       updateQueueSummary();
     });
     input.addEventListener("focus", () => {
-      state.activeLinkIndex = idx;
-      renderLinkQueueInputs();
+      setActiveLinkIndicator(idx);
     });
 
     const rightGroup = document.createElement("div");
+    rightGroup.className = "queue-row-actions";
     rightGroup.style.display = "flex";
     rightGroup.style.alignItems = "center";
     rightGroup.style.gap = "5px";
@@ -655,6 +690,7 @@ function syncUiFromState() {
 
   el.workerUrlInput.value = state.workerUrl || BUILTIN_EXTRACTOR_URL;
   el.cookiesInput.value = state.cookiesText;
+  el.cookieTestUrlInput.value = state.cookieTestUrl || "";
   renderCookieBoxStatus(state.cookieStatusLabel);
 
   renderLinkQueueInputs();
@@ -698,6 +734,7 @@ function readUiToState() {
 
   state.workerUrl = el.workerUrlInput.value.trim() || BUILTIN_EXTRACTOR_URL;
   state.cookiesText = el.cookiesInput.value.trim();
+  state.cookieTestUrl = el.cookieTestUrlInput.value.trim();
 }
 
 function saveStateToStorage(message = "Settings saved.") {
@@ -736,6 +773,7 @@ function saveStateToStorage(message = "Settings saved.") {
     links: state.links,
     workerUrl: state.workerUrl,
     cookiesText: state.cookiesText,
+    cookieTestUrl: state.cookieTestUrl,
     cookieStatusLabel: state.cookieStatusLabel
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -955,8 +993,7 @@ async function fetchMediaArrayBufferForPipeline(rawUrl, signal) {
 
 async function runSingleLinkPipeline(linkIndex) {
   const rawUrl = (state.links[linkIndex] || "").trim();
-  state.activeLinkIndex = linkIndex;
-  renderLinkQueueInputs();
+  setActiveLinkIndicator(linkIndex);
 
   if (rawUrl && tryRestoreCachedCuesForUrl(rawUrl, linkIndex)) {
     return;
