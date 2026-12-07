@@ -255,7 +255,7 @@
       margin-bottom: 10px;
     }
 
-    /* Player & Full View Subtitles & Process HUD */
+    /* Player, Inside Signs, Full View Subtitles & Process HUD */
     .video-frame {
       position: relative;
       background: #000;
@@ -296,16 +296,44 @@
     video::-webkit-media-controls-fullscreen-button {
       display: none;
     }
+    .player-inside-signs {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 27;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .player-sign-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(11, 14, 20, 0.68);
+      color: #f8fafc;
+      font-size: 13px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+    .player-sign-btn:hover {
+      background: rgba(24, 32, 48, 0.9);
+      border-color: var(--accent);
+      transform: scale(1.05);
+    }
     .fullview-hud {
       display: none;
       position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
+      top: 8px;
+      left: 8px;
+      right: 72px;
       z-index: 26;
       pointer-events: none;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
       background: rgba(11, 14, 20, 0.82);
       border: 1px solid rgba(251, 191, 36, 0.45);
@@ -349,6 +377,38 @@
     }
     .sub-overlay.show { display: block; }
     .sub-orig { display: block; font-size: 0.82em; opacity: 0.85; margin-top: 2px; }
+
+    /* Status & Length-Only Progress Line */
+    .status-line {
+      margin-top: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .status-line.is-error {
+      color: #f87171;
+      font-weight: 600;
+    }
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.25s ease, background-color 0.2s ease;
+    }
+    .progress-fill.is-done {
+      background: var(--success);
+    }
+    .progress-fill.is-error {
+      background: var(--danger);
+    }
 
     .slider-label-row {
       display: flex;
@@ -502,6 +562,10 @@
         </div>
 
         <div id="videoFrame" class="video-frame">
+          <div class="player-inside-signs">
+            <button type="button" class="player-sign-btn" id="rotatePlayerSign" title="Rotate 90°" aria-label="Rotate 90°">&#8635;</button>
+            <button type="button" class="player-sign-btn" id="fullViewSign" title="Full View" aria-label="Full View">&#9974;</button>
+          </div>
           <div id="fullviewHud" class="fullview-hud">
             <span id="fullviewHudBadge" class="fullview-hud-badge">BG · IDLE</span>
             <span id="fullviewHudText" class="fullview-hud-text">Ready.</span>
@@ -513,8 +577,6 @@
         <div class="actions">
           <button type="button" class="btn btn-sm" id="prevLinkBtn">&lt; Prev</button>
           <button type="button" class="btn btn-sm" id="nextLinkBtn">Next &gt;</button>
-          <button type="button" class="btn btn-sm" id="rotatePlayerBtn">Rotate</button>
-          <button type="button" class="btn btn-sm" id="fullViewBtn">Full View</button>
         </div>
 
         <div class="actions">
@@ -526,7 +588,10 @@
           <input id="localSrtInput" type="file" accept=".srt,.vtt,text/plain" style="display:none;" />
           <button type="button" class="btn" id="exportSrtBtn">Export SRT</button>
         </div>
-        <div id="progressText" class="card-desc" style="margin-top:8px; margin-bottom:0;">Ready.</div>
+        <div id="progressText" class="status-line">Ready.</div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="progressBarFill" class="progress-fill"></div>
+        </div>
       </div>
     </section>
 
@@ -625,8 +690,8 @@
       </div>
 
       <div class="card">
-        <div class="card-header">2. Gemini Translation (Anchor + 2-Way Parallel Flash-Lite + Rescue)</div>
-        <div class="card-desc">Select any Gemini 4 / 3 / 2.5 model or enter a Custom Model ID.</div>
+        <div class="card-header">2. Gemini Translation (Anchor + 3-Way Parallel + Auto Batch)</div>
+        <div class="card-desc">Uses Key #1, Key #2, and Key #3 across parallel batches with auto batch sizing.</div>
         <div class="grid-2">
           <div>
             <label for="geminiKey1Input">Gemini Key #1 (Flash-Lite Speed A)</label>
@@ -637,7 +702,7 @@
             <input id="geminiKey2Input" type="password" placeholder="AIza..." autocomplete="off" />
           </div>
           <div>
-            <label for="geminiKey3Input">Gemini Key #3 (Standard Flash Anchor &amp; Rescue)</label>
+            <label for="geminiKey3Input">Gemini Key #3 (Anchor &amp; Parallel Quality)</label>
             <input id="geminiKey3Input" type="password" placeholder="AIza..." autocomplete="off" />
           </div>
           <div>
@@ -664,8 +729,8 @@
               <input id="gapThresholdInput" type="number" step="0.5" min="2" max="30" value="6" />
             </div>
             <div>
-              <label for="batchSizeInput">Translation Batch Size (lines)</label>
-              <input id="batchSizeInput" type="number" min="4" max="40" value="12" />
+              <label for="batchSizeInput">Translation Batch Size (0 = Auto)</label>
+              <input id="batchSizeInput" type="number" min="0" max="40" value="0" />
             </div>
             <div>
               <label for="silenceRmsInput">Silence RMS Threshold</label>
