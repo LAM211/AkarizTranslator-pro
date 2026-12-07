@@ -5,7 +5,9 @@ import {
   planAudioChunks,
   transcribeChunkWithSlots,
   translateBatchWithSlots,
-  isKnownHallucinationText
+  isKnownHallucinationText,
+  sanitizeSttLine,
+  sanitizeTranslatedLine
 } from "./translator.js?v=1.0.0.10";
 
 const STORAGE_KEY = "akariz_v10010_5keys_settings";
@@ -20,26 +22,6 @@ const PRO_TAP_REQUIRED = 5;
 const WORKER_AUTO_HIDE_MS = 20000;
 const ROTATE_CYCLE = [0, 90, -90];
 const DEFAULT_MY_FONT = "'Noto Sans Myanmar', 'Padauk', 'Myanmar3', sans-serif";
-
-const WHISPER_PROMPT_LEAK_PATTERNS = [
-  /中文短剧口语对白/g,
-  /人物对话/g,
-  /人物对白/g,
-  /自然口语/g,
-  /背景音乐或旁白推测/g,
-  /背景音乐/g,
-  /旁白推测/g,
-  /自然说话/g,
-  /不添加/g,
-  /请看书中的文字/g,
-  /朗读一段文字/g,
-  /清晰的口语/g,
-  /字幕组/g,
-  /感谢观看/g,
-  /请订阅/g,
-  /请点赞/g,
-  /感谢支持/g
-];
 
 const SOURCE_LANG_OPTIONS = [
   { code: "auto", label: "Auto Detect", chip: "Src: Auto Detect", whisperPrompt: "短剧对白。" },
@@ -172,15 +154,46 @@ async function copyConsoleLog(btnEl) {
   return copied;
 }
 
-function cleanSttLine(text) {
-  if (!text) return "";
-  let cleaned = String(text).trim();
-  for (const pat of WHISPER_PROMPT_LEAK_PATTERNS) {
-    cleaned = cleaned.replace(pat, "").trim();
+function collectGroqSttKeys() {
+  const keys = [];
+  for (const s of fourSlots) {
+    if (s?.provider === "groq" && (s?.apiKey || "").trim()) keys.push(s.apiKey.trim());
+    if ((s?.backupApiKey || "").trim()) keys.push(s.backupApiKey.trim());
   }
-  cleaned = cleaned.replace(/^[，。、,\s]+|[，。、,\s]+$/g, "").trim();
-  if (!cleaned || isKnownHallucinationText(cleaned)) return "";
-  return cleaned;
+  return Array.from(new Set(keys));
+}
+
+function collectGeminiTranslationKeys() {
+  const list = [];
+  const seen = new Set();
+  for (let i = 0; i < fourSlots.length; i++) {
+    const s = fourSlots[i];
+    if (!s) continue;
+    const isTranslateSlot = String(s.role || "").includes("translate") || i >= 2;
+    if (s.provider === "gemini" && (s.apiKey || "").trim()) {
+      const k = s.apiKey.trim();
+      if (!seen.has(k)) {
+        seen.add(k);
+        list.push({
+          key: k,
+          model: s.model || "gemini-2.5-flash",
+          label: `Gemini Key #${list.length + 1}`
+        });
+      }
+    }
+    if (isTranslateSlot && (s.backupApiKey || "").trim()) {
+      const bk = s.backupApiKey.trim();
+      if (!seen.has(bk)) {
+        seen.add(bk);
+        list.push({
+          key: bk,
+          model: s.model || "gemini-2.5-flash",
+          label: `Gemini Key #${list.length + 1}`
+        });
+      }
+    }
+  }
+  return list;
 }
 
 function setReadyStatus(text, state) {
@@ -237,6 +250,9 @@ function renderFourSlotsUi() {
     if (isTranslate && slotObj.provider === "groq") {
       slotObj.provider = "gemini";
     }
+    if (!isTranslate && slotObj.provider === "gemini") {
+      slotObj.provider = "groq";
+    }
 
     const models = getModelsForProvider(slotObj.provider, roleType);
     if (!models.some((m) => m.id === slotObj.model)) {
@@ -250,7 +266,6 @@ function renderFourSlotsUi() {
       `
       : `
         <option value="groq" ${slotObj.provider === "groq" ? "selected" : ""}>Groq</option>
-        <option value="gemini" ${slotObj.provider === "gemini" ? "selected" : ""}>Gemini</option>
         <option value="openai" ${slotObj.provider === "openai" ? "selected" : ""}>OpenAI</option>
       `;
 
@@ -259,7 +274,7 @@ function renderFourSlotsUi() {
       ? `
         <div class="field-group" style="margin-bottom:0;margin-top:6px;">
           <label>Backup API Key #2 (Extra Groq Key for STT Fallback)</label>
-          <input class="dark-input" type="password" data-slot-idx="${idx}" data-field="backupApiKey" value="${escapeHtml(slotObj.backupApiKey || "")}" placeholder="gsk_... (Extra Groq Key for Slot #1 Backup)" />
+          <input class="dark-input" type="password" data-slot-idx="${idx}" data-field="backupApiKey" value="${escapeHtml(slotObj.backupApiKey || "")}" placeholder="gsk_... (Extra Groq Key for STT Backup)" />
         </div>
       `
       : "";
@@ -297,9 +312,12 @@ function renderFourSlotsUi() {
     const field = el.dataset?.field;
     if (Number.isNaN(idx) || !field || !fourSlots[idx]) return;
     if (field === "provider") {
-      const nextProv = fourSlots[idx].role.includes("translate") && el.value === "groq" ? "gemini" : el.value;
+      const isTranslate = fourSlots[idx].role.includes("translate");
+      let nextProv = el.value;
+      if (isTranslate && nextProv === "groq") nextProv = "gemini";
+      if (!isTranslate && nextProv === "gemini") nextProv = "groq";
       fourSlots[idx].provider = nextProv;
-      const roleType = fourSlots[idx].role.includes("translate") ? "translate" : "stt";
+      const roleType = isTranslate ? "translate" : "stt";
       const list = getModelsForProvider(nextProv, roleType);
       fourSlots[idx].model = list[0]?.id || "";
       saveAllSettings(true);
@@ -530,6 +548,7 @@ function loadAllSettings() {
       fourSlots = DEFAULT_FOUR_SLOTS.map((def, i) => {
         const merged = { ...def, ...d.fourSlots[i], slot: i + 1, role: def.role, label: def.label };
         if (merged.role.includes("translate") && merged.provider === "groq") merged.provider = "gemini";
+        if (!merged.role.includes("translate") && merged.provider === "gemini") merged.provider = "groq";
         return merged;
       });
     }
@@ -583,7 +602,9 @@ function saveAllSettings(silent) {
     activeTab: activeTabKey || "player",
     fourSlots: fourSlots.map((s) => ({
       slot: s.slot, role: s.role, label: s.label,
-      provider: s.role.includes("translate") && s.provider === "groq" ? "gemini" : s.provider,
+      provider: s.role.includes("translate")
+        ? (s.provider === "groq" ? "gemini" : s.provider)
+        : (s.provider === "gemini" ? "groq" : s.provider),
       model: s.model,
       apiKey: (s.apiKey || "").trim(),
       backupApiKey: (s.backupApiKey || "").trim()
@@ -1019,9 +1040,10 @@ async function extractChunkedMonoWavInMemory(fileOrBlob, chunkSec, token) {
 }
 
 function splitLongCueIntoSubCues(item, isBurmese) {
-  const cleanedRaw = cleanSttLine(item.myText);
-  const raw = isBurmese ? cleanBurmeseText(cleanedRaw) : cleanedRaw;
-  if (!raw || isKnownHallucinationText(raw)) return [];
+  const cleanedRaw = isBurmese
+    ? cleanBurmeseText(sanitizeTranslatedLine(item.myText, "Burmese (Myanmar)"))
+    : sanitizeTranslatedLine(item.myText, selectedTargetLang);
+  if (!cleanedRaw || isKnownHallucinationText(cleanedRaw)) return [];
 
   const startBase = Number(item.start) || 0;
   const rawEnd = Number(item.end) || (startBase + 2.2);
@@ -1032,11 +1054,11 @@ function splitLongCueIntoSubCues(item, isBurmese) {
   const endBase = startBase + clampedDur;
   const totalDur = endBase - startBase;
 
-  let pieces = raw.split(/\r?\n/).map((p) => cleanSttLine(p)).filter(Boolean);
-  if (pieces.length === 1 && raw.length > 48) {
-    const bySentence = raw
+  let pieces = cleanedRaw.split(/\r?\n/).map((p) => p.trim()).filter(Boolean);
+  if (pieces.length === 1 && cleanedRaw.length > 48) {
+    const bySentence = cleanedRaw
       .split(/(?<=[။!?.?])\s*/)
-      .map((p) => cleanSttLine(p))
+      .map((p) => p.trim())
       .filter(Boolean);
     if (bySentence.length > 1) pieces = bySentence;
   }
@@ -1046,7 +1068,7 @@ function splitLongCueIntoSubCues(item, isBurmese) {
     if (p.length <= 52) {
       finalPieces.push(p);
     } else {
-      const clauses = p.split(/(?<=[၊,;:])\s*/).map((c) => cleanSttLine(c)).filter(Boolean);
+      const clauses = p.split(/(?<=[၊,;:])\s*/).map((c) => c.trim()).filter(Boolean);
       if (clauses.length > 1) finalPieces.push(...clauses);
       else finalPieces.push(p);
     }
@@ -1056,8 +1078,8 @@ function splitLongCueIntoSubCues(item, isBurmese) {
     return [{
       start: Number(startBase.toFixed(3)),
       end: Number(endBase.toFixed(3)),
-      origText: cleanSttLine(item.origText || ""),
-      myText: raw
+      origText: sanitizeSttLine(item.origText || ""),
+      myText: cleanedRaw
     }];
   }
 
@@ -1074,7 +1096,7 @@ function splitLongCueIntoSubCues(item, isBurmese) {
     return {
       start: Number(s.toFixed(3)),
       end: Number(Math.max(s + 0.5, e).toFixed(3)),
-      origText: idx === 0 ? cleanSttLine(item.origText || "") : "",
+      origText: idx === 0 ? sanitizeSttLine(item.origText || "") : "",
       myText: isBurmese ? cleanBurmeseText(txt) : txt
     };
   });
@@ -1110,13 +1132,15 @@ function applyTimingOffsetAndSanitize(baseList, offsetSec) {
 async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUrl, opts) {
   if (!fileOrBlob || isRunning) return;
   const [slot1, slot2, slot3, slot4] = fourSlots;
-  if (!(slot1?.apiKey || slot1?.backupApiKey)) { setReadyStatus("Add Groq STT Key in Slot #1.", "err"); return; }
-  if (!(slot3?.apiKey || slot4?.apiKey)) { setReadyStatus("Add Gemini Translate Key in Slot #3 / #4.", "err"); return; }
+  const groqKeys = collectGroqSttKeys();
+  const geminiKeys = collectGeminiTranslationKeys();
+
+  if (groqKeys.length === 0) { setReadyStatus("Add Groq STT Key in Slot #1 / Backup.", "err"); return; }
+  if (geminiKeys.length === 0) { setReadyStatus("Add Gemini Translate Key in Slot #3 / #4.", "err"); return; }
 
   saveAllSettings(true); cancelToken += 1; const token = cancelToken;
   const srcCfg = getSourceLanguageConfig();
   const tempVal = Math.max(0, Math.min(1, Number(getElValue("whisperTempInput", "0")) || 0));
-  const fallbackMode = getElValue("sttFallbackModeSelect", "auto_suspicious");
   const extraPrompt = getElValue("whisperExtraPromptInput", "");
   const skipSilence = Boolean(byId("chkSkipSilence")?.checked);
 
@@ -1131,7 +1155,7 @@ async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUr
     for (let i = 0; i < audioChunks.length; i++) {
       if (token !== cancelToken) return;
       const ch = audioChunks[i];
-      setReadyStatus(`STT chunk ${i + 1}/${audioChunks.length} (${slot1.provider}/${slot1.model})...`, "busy");
+      setReadyStatus(`STT chunk ${i + 1}/${audioChunks.length} (Groq · ${groqKeys.length} key(s))...`, "busy");
       if (skipSilence && ch.rms < SILENCE_RMS_THRESHOLD) {
         logLine(`Chunk #${i + 1} skipped (silent, rms=${ch.rms.toFixed(4)}).`);
       } else {
@@ -1143,14 +1167,13 @@ async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUr
           glossaryMap: activeGlossaryMap,
           tempVal,
           extraPrompt,
-          fallbackMode,
           checkCancelled: () => token !== cancelToken,
           logLine
         });
         const cleanSegs = [];
         let droppedInChunk = 0;
         for (const seg of (segs || [])) {
-          const cleanedOrig = cleanSttLine(seg?.origText || "");
+          const cleanedOrig = sanitizeSttLine(seg?.origText || "");
           if (!cleanedOrig || isKnownHallucinationText(cleanedOrig)) {
             droppedInChunk++;
             continue;
@@ -1168,27 +1191,32 @@ async function runMediaPipeline(fileOrBlob, sourceKind, mediaKey, originalLinkUr
 
     const translatedAll = [];
     let recentContext = "";
+    let batchCounter = 0;
     for (let s = 0; s < flatRawSegments.length; s += TRANSLATE_BATCH_SIZE) {
       if (token !== cancelToken) return;
       const batch = flatRawSegments.slice(s, s + TRANSLATE_BATCH_SIZE);
       const batchText = batch.map((b) => b.origText).join("\n");
       const glossarySlice = buildGlossaryPromptSlice(activeGlossaryMap, batchText);
-      setReadyStatus(`Translating ${Math.min(flatRawSegments.length, s + batch.length)}/${flatRawSegments.length} lines...`, "busy");
+      setReadyStatus(`Translating ${Math.min(flatRawSegments.length, s + batch.length)}/${flatRawSegments.length} lines (Gemini · ${geminiKeys.length} key(s))...`, "busy");
       const batchOut = await translateBatchWithSlots({
         segments: batch,
         glossarySlice,
         contextHint: recentContext,
         slot3,
         slot4,
+        geminiKeys,
+        batchIndex: batchCounter++,
         srcLangLabel: srcCfg.label,
         targetLang: selectedTargetLang,
         checkCancelled: () => token !== cancelToken,
         logLine
       });
-      const cleanBatchOut = (batchOut || []).filter((x) => {
-        const t = cleanSttLine(x?.myText || "");
-        return t && !isKnownHallucinationText(t);
-      }).map((x) => ({ ...x, myText: cleanSttLine(x.myText) }));
+      const cleanBatchOut = (batchOut || []).map((x) => {
+        const sanitized = sanitizeTranslatedLine(x?.myText || "", selectedTargetLang);
+        if (!sanitized || isKnownHallucinationText(sanitized)) return null;
+        return { ...x, myText: sanitized };
+      }).filter(Boolean);
+
       translatedAll.push(...cleanBatchOut);
       if (cleanBatchOut.length > 0) {
         recentContext = cleanBatchOut.slice(-2).map((x) => x.myText).join(" | ").slice(0, 120);
