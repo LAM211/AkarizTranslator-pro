@@ -9,6 +9,7 @@ import {
 
 const STORAGE_KEY = "akariz_translator_pro_state_v1_0_0_10";
 const DEFAULT_SILENCE_RMS = 0.007;
+const MAX_QUEUE = 10;
 
 const state = {
   groqKey1: "",
@@ -23,14 +24,24 @@ const state = {
   batchSize: 12,
   glossary: "",
   chunkSec: 0,
-  timingOffset: 0,
-  subtitleFontSize: 18,
   gapThresholdSec: 6.0,
   silenceRmsThreshold: DEFAULT_SILENCE_RMS,
-  videoUrl: "",
+  skipSilentChunks: true,
+
+  subtitleFontSize: 14,
+  subtitleDisplayMode: "dual",
+  fontColor: "#ffffff",
+  myanmarFont: '"Noto Sans Myanmar", "Padauk", system-ui, sans-serif',
+  bgColor: "#000000",
+  bgOpacity: 85,
+  bottomOffset: 58,
+  timingOffset: 0,
+
+  links: [""],
   workerUrl: "",
   cookiesText: "",
-  cues: []
+  cues: [],
+  totalMediaSec: 0
 };
 
 let abortController = null;
@@ -45,6 +56,13 @@ const el = {
   navItems: document.querySelectorAll(".nav-item"),
   pages: document.querySelectorAll(".page"),
 
+  queueSummaryText: document.getElementById("queueSummaryText"),
+  addLinkBtn: document.getElementById("addLinkBtn"),
+  batchTxtInput: document.getElementById("batchTxtInput"),
+  clearLinksBtn: document.getElementById("clearLinksBtn"),
+  clearPlayerBtn: document.getElementById("clearPlayerBtn"),
+  linkQueueList: document.getElementById("linkQueueList"),
+
   mediaPlayer: document.getElementById("mediaPlayer"),
   subtitleOverlay: document.getElementById("subtitleOverlay"),
   runPipelineBtn: document.getElementById("runPipelineBtn"),
@@ -54,14 +72,20 @@ const el = {
   localSrtInput: document.getElementById("localSrtInput"),
   exportSrtBtn: document.getElementById("exportSrtBtn"),
   progressText: document.getElementById("progressText"),
-  cueList: document.getElementById("cueList"),
-  consoleLog: document.getElementById("consoleLog"),
-  copyLogBtn: document.getElementById("copyLogBtn"),
-  clearLogBtn: document.getElementById("clearLogBtn"),
 
-  timingOffsetInput: document.getElementById("timingOffsetInput"),
   subtitleFontSizeInput: document.getElementById("subtitleFontSizeInput"),
-  silenceRmsInput: document.getElementById("silenceRmsInput"),
+  subtitleDisplayModeSelect: document.getElementById("subtitleDisplayModeSelect"),
+  fontColorSelect: document.getElementById("fontColorSelect"),
+  fontColorPicker: document.getElementById("fontColorPicker"),
+  myanmarFontSelect: document.getElementById("myanmarFontSelect"),
+  bgColorSelect: document.getElementById("bgColorSelect"),
+  bgOpacityRange: document.getElementById("bgOpacityRange"),
+  bgOpacityVal: document.getElementById("bgOpacityVal"),
+  bottomOffsetRange: document.getElementById("bottomOffsetRange"),
+  bottomOffsetVal: document.getElementById("bottomOffsetVal"),
+  timingOffsetRange: document.getElementById("timingOffsetRange"),
+  timingOffsetVal: document.getElementById("timingOffsetVal"),
+  skipSilentCheckbox: document.getElementById("skipSilentCheckbox"),
   savePlayerSettingBtn: document.getElementById("savePlayerSettingBtn"),
 
   groqKey1Input: document.getElementById("groqKey1Input"),
@@ -76,16 +100,19 @@ const el = {
   chunkSecInput: document.getElementById("chunkSecInput"),
   gapThresholdInput: document.getElementById("gapThresholdInput"),
   batchSizeInput: document.getElementById("batchSizeInput"),
+  silenceRmsInput: document.getElementById("silenceRmsInput"),
   glossaryInput: document.getElementById("glossaryInput"),
   fourSlotsContainer: document.getElementById("fourSlotsContainer"),
   savePipelineBtn: document.getElementById("savePipelineBtn"),
   testApisBtn: document.getElementById("testApisBtn"),
 
-  videoUrlInput: document.getElementById("videoUrlInput"),
   workerUrlInput: document.getElementById("workerUrlInput"),
   cookiesInput: document.getElementById("cookiesInput"),
-  loadUrlFromExtractorBtn: document.getElementById("loadUrlFromExtractorBtn"),
-  saveExtractorBtn: document.getElementById("saveExtractorBtn")
+  saveExtractorBtn: document.getElementById("saveExtractorBtn"),
+
+  consoleLog: document.getElementById("consoleLog"),
+  copyLogBtn: document.getElementById("copyLogBtn"),
+  clearLogBtn: document.getElementById("clearLogBtn")
 };
 
 function log(msg) {
@@ -112,6 +139,156 @@ function switchPage(pageKey) {
   el.navItems.forEach((btn) => btn.classList.toggle("active", btn.dataset.page === pageKey));
   el.pages.forEach((sec) => sec.classList.toggle("active", sec.id === `page-${pageKey}`));
   closeDrawer();
+}
+
+function formatClock(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, "0")}`;
+}
+
+function updateQueueSummary() {
+  const filledCount = state.links.filter((u) => u && u.trim()).length;
+  el.queueSummaryText.textContent = `Queue: ${filledCount}/${MAX_QUEUE} · Total ${formatClock(state.totalMediaSec)}/25:00 · Stream <= 250MB · Local <= 450MB`;
+}
+
+function resolveMediaUrl(rawUrl) {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed) return "";
+  if (state.workerUrl) {
+    return `${state.workerUrl.replace(/\/+$/, "")}?url=${encodeURIComponent(trimmed)}`;
+  }
+  return trimmed;
+}
+
+function loadLinkIntoPlayer(rawUrl, idx) {
+  const url = (rawUrl || "").trim();
+  if (!url) {
+    log(`Link #${idx + 1} is empty.`);
+    return;
+  }
+  const finalUrl = resolveMediaUrl(url);
+  el.mediaPlayer.src = finalUrl;
+  log(`Loaded #${idx + 1} into player: ${finalUrl}`);
+  setProgress(`Loaded #${idx + 1} stream.`);
+}
+
+function renderLinkQueueInputs() {
+  if (!Array.isArray(state.links) || state.links.length === 0) {
+    state.links = [""];
+  }
+  if (state.links.length > MAX_QUEUE) {
+    state.links = state.links.slice(0, MAX_QUEUE);
+  }
+
+  el.linkQueueList.innerHTML = "";
+  state.links.forEach((val, idx) => {
+    const wrap = document.createElement("div");
+    wrap.style.marginBottom = "8px";
+
+    const badge = document.createElement("div");
+    badge.className = "queue-badge";
+    badge.textContent = `Link #${idx + 1}`;
+
+    const row = document.createElement("div");
+    row.className = "queue-item-row";
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = val || "";
+    input.placeholder = `#${idx + 1} Link (TikTok / FB / URL / Direct)`;
+    input.addEventListener("input", (e) => {
+      state.links[idx] = e.target.value;
+      updateQueueSummary();
+    });
+
+    const loadBtn = document.createElement("button");
+    loadBtn.type = "button";
+    loadBtn.className = "btn btn-sm";
+    loadBtn.textContent = "Load";
+    loadBtn.addEventListener("click", () => loadLinkIntoPlayer(state.links[idx], idx));
+
+    row.appendChild(input);
+    row.appendChild(loadBtn);
+    wrap.appendChild(badge);
+    wrap.appendChild(row);
+    el.linkQueueList.appendChild(wrap);
+  });
+
+  updateQueueSummary();
+}
+
+function addLinkSlot(prefill = "") {
+  if (state.links.length >= MAX_QUEUE) {
+    log(`Maximum queue size is ${MAX_QUEUE} links.`);
+    return;
+  }
+  const trimmed = (prefill || "").trim();
+  if (trimmed && state.links.some((item) => (item || "").trim() === trimmed)) {
+    log(`Duplicate link skipped: ${trimmed}`);
+    return;
+  }
+  state.links.push(trimmed);
+  renderLinkQueueInputs();
+}
+
+function importLinksFromTxt(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const lines = String(reader.result || "")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    let added = 0;
+    let dupes = 0;
+    for (const line of lines) {
+      if (state.links.length >= MAX_QUEUE) break;
+      if (state.links.some((existing) => (existing || "").trim() === line)) {
+        dupes++;
+        continue;
+      }
+      const emptyIdx = state.links.findIndex((x) => !x || !x.trim());
+      if (emptyIdx !== -1) {
+        state.links[emptyIdx] = line;
+      } else {
+        state.links.push(line);
+      }
+      added++;
+    }
+    renderLinkQueueInputs();
+    log(`TXT import: +${added} links added${dupes ? `, ${dupes} duplicates skipped` : ""}.`);
+  };
+  reader.readAsText(file);
+}
+
+function hexToRgba(hex, opacityPercent) {
+  const clean = (hex || "#000000").replace("#", "");
+  const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean.padEnd(6, "0");
+  const r = parseInt(full.slice(0, 2), 16) || 0;
+  const g = parseInt(full.slice(2, 4), 16) || 0;
+  const b = parseInt(full.slice(4, 6), 16) || 0;
+  const a = Math.max(0, Math.min(1, (Number(opacityPercent) || 0) / 100));
+  return `rgba(${r}, ${g}, ${b}, ${a.toFixed(2)})`;
+}
+
+function applyPlayerVisualSettings() {
+  const px = Math.max(10, Math.min(48, Number(state.subtitleFontSize) || 14));
+  const opacity = Math.max(0, Math.min(100, Number(state.bgOpacity) ?? 85));
+  const bottomPx = Math.max(10, Math.min(220, Number(state.bottomOffset) ?? 58));
+  const offsetSec = Number(state.timingOffset) || 0;
+
+  el.subtitleOverlay.style.fontSize = `${px}px`;
+  el.subtitleOverlay.style.fontFamily = state.myanmarFont;
+  el.subtitleOverlay.style.color = state.fontColor || "#ffffff";
+  el.subtitleOverlay.style.backgroundColor = hexToRgba(state.bgColor || "#000000", opacity);
+  el.subtitleOverlay.style.bottom = `${bottomPx}px`;
+
+  el.bgOpacityVal.textContent = `${opacity}%`;
+  el.bottomOffsetVal.textContent = `${bottomPx}px`;
+  el.timingOffsetVal.textContent = `${offsetSec >= 0 ? "+" : ""}${offsetSec.toFixed(1)}s`;
 }
 
 function populateSelect(selectEl, options, selectedValue) {
@@ -155,11 +332,6 @@ function renderFourSlotsUi() {
   }
 }
 
-function applyOverlayFontSize() {
-  const px = Math.max(12, Math.min(42, Number(state.subtitleFontSize) || 18));
-  el.subtitleOverlay.style.fontSize = `${px}px`;
-}
-
 function syncUiFromState() {
   populateSelect(el.sttModel1Select, getModelsForProvider("groq", "stt"), state.sttModel1);
   populateSelect(el.sttModel2Select, getModelsForProvider("groq", "stt"), state.sttModel2);
@@ -175,19 +347,29 @@ function syncUiFromState() {
   el.chunkSecInput.value = state.chunkSec;
   el.gapThresholdInput.value = state.gapThresholdSec;
   el.batchSizeInput.value = state.batchSize;
+  el.silenceRmsInput.value = state.silenceRmsThreshold;
   el.glossaryInput.value = state.glossary;
 
-  el.timingOffsetInput.value = state.timingOffset;
   el.subtitleFontSizeInput.value = state.subtitleFontSize;
-  el.silenceRmsInput.value = state.silenceRmsThreshold;
+  el.subtitleDisplayModeSelect.value = state.subtitleDisplayMode;
+  el.fontColorPicker.value = state.fontColor;
+  const presetMatch = Array.from(el.fontColorSelect.options).find(
+    (o) => o.value.toLowerCase() === (state.fontColor || "").toLowerCase()
+  );
+  if (presetMatch) el.fontColorSelect.value = presetMatch.value;
+  el.myanmarFontSelect.value = state.myanmarFont;
+  el.bgColorSelect.value = state.bgColor;
+  el.bgOpacityRange.value = state.bgOpacity;
+  el.bottomOffsetRange.value = state.bottomOffset;
+  el.timingOffsetRange.value = state.timingOffset;
+  el.skipSilentCheckbox.checked = Boolean(state.skipSilentChunks);
 
-  el.videoUrlInput.value = state.videoUrl;
   el.workerUrlInput.value = state.workerUrl;
   el.cookiesInput.value = state.cookiesText;
 
-  applyOverlayFontSize();
+  renderLinkQueueInputs();
+  applyPlayerVisualSettings();
   renderFourSlotsUi();
-  renderCuesList();
 }
 
 function readUiToState() {
@@ -205,21 +387,28 @@ function readUiToState() {
   state.chunkSec = Math.max(0, Number(el.chunkSecInput.value) || 0);
   state.gapThresholdSec = Math.max(2, Number(el.gapThresholdInput.value) || 6);
   state.batchSize = Math.max(4, Math.min(40, Number(el.batchSizeInput.value) || 12));
+  state.silenceRmsThreshold = Math.max(0.0005, Number(el.silenceRmsInput.value) || DEFAULT_SILENCE_RMS);
   state.glossary = el.glossaryInput.value;
 
-  state.timingOffset = Number(el.timingOffsetInput.value) || 0;
-  state.subtitleFontSize = Math.max(12, Math.min(42, Number(el.subtitleFontSizeInput.value) || 18));
-  state.silenceRmsThreshold = Math.max(0.0005, Number(el.silenceRmsInput.value) || DEFAULT_SILENCE_RMS);
+  state.subtitleFontSize = Math.max(10, Math.min(48, Number(el.subtitleFontSizeInput.value) || 14));
+  state.subtitleDisplayMode = el.subtitleDisplayModeSelect.value || "dual";
+  state.fontColor = el.fontColorPicker.value || "#ffffff";
+  state.myanmarFont = el.myanmarFontSelect.value;
+  state.bgColor = el.bgColorSelect.value || "#000000";
+  state.bgOpacity = Math.max(0, Math.min(100, Number(el.bgOpacityRange.value) ?? 85));
+  state.bottomOffset = Math.max(10, Math.min(220, Number(el.bottomOffsetRange.value) ?? 58));
+  state.timingOffset = Number(el.timingOffsetRange.value) || 0;
+  state.skipSilentChunks = Boolean(el.skipSilentCheckbox.checked);
 
-  state.videoUrl = el.videoUrlInput.value.trim();
   state.workerUrl = el.workerUrlInput.value.trim();
   state.cookiesText = el.cookiesInput.value.trim();
 }
 
 function saveStateToStorage(message = "Settings saved.") {
   readUiToState();
-  applyOverlayFontSize();
+  applyPlayerVisualSettings();
   renderFourSlotsUi();
+  updateSubtitleOverlay();
   const payload = {
     groqKey1: state.groqKey1,
     groqKey2: state.groqKey2,
@@ -233,11 +422,18 @@ function saveStateToStorage(message = "Settings saved.") {
     batchSize: state.batchSize,
     glossary: state.glossary,
     chunkSec: state.chunkSec,
-    timingOffset: state.timingOffset,
-    subtitleFontSize: state.subtitleFontSize,
     gapThresholdSec: state.gapThresholdSec,
     silenceRmsThreshold: state.silenceRmsThreshold,
-    videoUrl: state.videoUrl,
+    skipSilentChunks: state.skipSilentChunks,
+    subtitleFontSize: state.subtitleFontSize,
+    subtitleDisplayMode: state.subtitleDisplayMode,
+    fontColor: state.fontColor,
+    myanmarFont: state.myanmarFont,
+    bgColor: state.bgColor,
+    bgOpacity: state.bgOpacity,
+    bottomOffset: state.bottomOffset,
+    timingOffset: state.timingOffset,
+    links: state.links,
     workerUrl: state.workerUrl,
     cookiesText: state.cookiesText
   };
@@ -255,25 +451,15 @@ function loadStateFromStorage() {
   }
 }
 
-function renderCuesList() {
-  el.cueList.innerHTML = "";
-  if (!state.cues.length) {
-    el.cueList.innerHTML = `<div class="slot-sub">No subtitles yet.</div>`;
-    return;
-  }
-  for (const c of state.cues) {
-    const row = document.createElement("div");
-    row.className = "cue-item";
-    row.innerHTML = `<div class="cue-time">[${c.start.toFixed(2)}s -> ${c.end.toFixed(2)}s]</div><div>${c.text}</div>`;
-    el.cueList.appendChild(row);
-  }
-}
-
 function updateSubtitleOverlay() {
   const t = el.mediaPlayer.currentTime || 0;
   const active = state.cues.find((c) => t >= c.start && t <= c.end);
   if (active && active.text) {
-    el.subtitleOverlay.textContent = active.text;
+    if (state.subtitleDisplayMode === "dual" && active.originalText) {
+      el.subtitleOverlay.innerHTML = `${active.text}<span class="sub-orig">${active.originalText}</span>`;
+    } else {
+      el.subtitleOverlay.textContent = active.text;
+    }
     el.subtitleOverlay.classList.add("show");
   } else {
     el.subtitleOverlay.textContent = "";
@@ -297,7 +483,13 @@ function exportSubtitlesSrt() {
     return;
   }
   const srt = state.cues
-    .map((c, idx) => `${idx + 1}\n${formatSrtTime(c.start)} --> ${formatSrtTime(c.end)}\n${c.text}\n`)
+    .map((c, idx) => {
+      const body =
+        state.subtitleDisplayMode === "dual" && c.originalText
+          ? `${c.text}\n${c.originalText}`
+          : c.text;
+      return `${idx + 1}\n${formatSrtTime(c.start)} --> ${formatSrtTime(c.end)}\n${body}\n`;
+    })
     .join("\n");
   const blob = new Blob([srt], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -325,8 +517,10 @@ function parseSrtContent(content) {
     if (parts.length < 2) continue;
     const start = toSec(parts[0]);
     const end = toSec(parts[1]);
-    const text = lines.slice(timeIdx + 1).join(" ").trim();
-    if (text) parsed.push({ start, end, text });
+    const textLines = lines.slice(timeIdx + 1);
+    const text = (textLines[0] || "").trim();
+    const originalText = textLines.slice(1).join(" ").trim();
+    if (text) parsed.push({ start, end, text, originalText });
   }
   return parsed;
 }
@@ -442,29 +636,21 @@ async function extractChunkedMonoWavInMemory(arrayBuffer, chunkDurationSec = 60)
   return { durationSec: totalSec, chunks };
 }
 
-function loadUrlToPlayerAndSwitch() {
-  saveStateToStorage("Saved extractor & URL settings.");
-  if (!state.videoUrl) {
-    log("Please enter a Video / Stream URL.");
-    return;
-  }
-  const finalUrl = state.workerUrl
-    ? `${state.workerUrl.replace(/\/+$/, "")}?url=${encodeURIComponent(state.videoUrl)}`
-    : state.videoUrl;
-  el.mediaPlayer.src = finalUrl;
-  log(`Loaded URL into player: ${finalUrl}`);
-  setProgress("Loaded stream URL.");
-  switchPage("player");
-}
-
 async function fetchMediaArrayBufferForPipeline() {
   const currentSrc = el.mediaPlayer.currentSrc || el.mediaPlayer.src;
-  if (!currentSrc) throw new Error("No media loaded in player.");
+  if (!currentSrc) {
+    const firstValid = state.links.find((u) => u && u.trim());
+    if (firstValid) {
+      el.mediaPlayer.src = resolveMediaUrl(firstValid);
+    }
+  }
+  const activeSrc = el.mediaPlayer.currentSrc || el.mediaPlayer.src;
+  if (!activeSrc) throw new Error("No media loaded in player.");
   const headers = {};
   if (state.cookiesText) {
     headers["X-Custom-Cookie"] = state.cookiesText;
   }
-  const res = await fetch(currentSrc, { headers, signal: abortController?.signal });
+  const res = await fetch(activeSrc, { headers, signal: abortController?.signal });
   if (!res.ok) throw new Error(`Failed to fetch media bytes: HTTP ${res.status}`);
   return res.arrayBuffer();
 }
@@ -498,12 +684,14 @@ async function runMediaPipeline() {
     await probeCtx.close();
 
     const { durationSec, chunks } = await extractChunkedMonoWavInMemory(arrayBuffer, effectiveChunkSec);
+    state.totalMediaSec = durationSec;
+    updateQueueSummary();
     log(`Extracted ${chunks.length} chunks (${effectiveChunkSec}s each, total ${durationSec.toFixed(1)}s).`);
 
     const allRawSegments = [];
     for (const ch of chunks) {
       if (signal.aborted) break;
-      if (ch.rms < state.silenceRmsThreshold) {
+      if (state.skipSilentChunks && ch.rms < state.silenceRmsThreshold) {
         log(`[Chunk #${ch.index + 1}] Skipped silence (rms=${ch.rms.toFixed(5)})`);
         continue;
       }
@@ -555,7 +743,6 @@ async function runMediaPipeline() {
     });
 
     state.cues = applyTimingOffsetAndSanitize(translated, state.timingOffset);
-    renderCuesList();
     updateSubtitleOverlay();
     setProgress(`Complete! ${state.cues.length} Burmese cues ready.`);
     log(`Finished with ${state.cues.length} valid cues.`);
@@ -639,6 +826,27 @@ function bindEvents() {
     btn.addEventListener("click", () => switchPage(btn.dataset.page));
   });
 
+  el.addLinkBtn.addEventListener("click", () => addLinkSlot(""));
+  el.batchTxtInput.addEventListener("change", (e) => {
+    importLinksFromTxt(e.target.files?.[0]);
+    e.target.value = "";
+  });
+  el.clearLinksBtn.addEventListener("click", () => {
+    state.links = [""];
+    renderLinkQueueInputs();
+    log("Cleared link queue.");
+  });
+  el.clearPlayerBtn.addEventListener("click", () => {
+    el.mediaPlayer.pause();
+    el.mediaPlayer.removeAttribute("src");
+    el.mediaPlayer.load();
+    state.totalMediaSec = 0;
+    updateQueueSummary();
+    updateSubtitleOverlay();
+    setProgress("Ready.");
+    log("Cleared player media.");
+  });
+
   el.localVideoInput.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -652,7 +860,6 @@ function bindEvents() {
     if (!file) return;
     const text = await file.text();
     state.cues = applyTimingOffsetAndSanitize(parseSrtContent(text), state.timingOffset);
-    renderCuesList();
     updateSubtitleOverlay();
     log(`Imported ${state.cues.length} cues from ${file.name}`);
   });
@@ -662,24 +869,68 @@ function bindEvents() {
   el.stopPipelineBtn.addEventListener("click", stopPipeline);
   el.clearCuesBtn.addEventListener("click", () => {
     state.cues = [];
-    renderCuesList();
     updateSubtitleOverlay();
     log("Cleared subtitles.");
   });
+
+  el.mediaPlayer.addEventListener("loadedmetadata", () => {
+    if (Number.isFinite(el.mediaPlayer.duration) && el.mediaPlayer.duration > 0) {
+      state.totalMediaSec = el.mediaPlayer.duration;
+      updateQueueSummary();
+    }
+  });
+  el.mediaPlayer.addEventListener("timeupdate", updateSubtitleOverlay);
+
+  // Live preview for Player Setting sliders & pickers
+  el.fontColorSelect.addEventListener("change", () => {
+    el.fontColorPicker.value = el.fontColorSelect.value;
+    state.fontColor = el.fontColorPicker.value;
+    applyPlayerVisualSettings();
+    updateSubtitleOverlay();
+  });
+  el.fontColorPicker.addEventListener("input", () => {
+    state.fontColor = el.fontColorPicker.value;
+    applyPlayerVisualSettings();
+    updateSubtitleOverlay();
+  });
+  el.subtitleFontSizeInput.addEventListener("input", () => {
+    state.subtitleFontSize = Number(el.subtitleFontSizeInput.value) || 14;
+    applyPlayerVisualSettings();
+  });
+  el.subtitleDisplayModeSelect.addEventListener("change", () => {
+    state.subtitleDisplayMode = el.subtitleDisplayModeSelect.value;
+    updateSubtitleOverlay();
+  });
+  el.myanmarFontSelect.addEventListener("change", () => {
+    state.myanmarFont = el.myanmarFontSelect.value;
+    applyPlayerVisualSettings();
+  });
+  el.bgColorSelect.addEventListener("change", () => {
+    state.bgColor = el.bgColorSelect.value;
+    applyPlayerVisualSettings();
+  });
+  el.bgOpacityRange.addEventListener("input", () => {
+    state.bgOpacity = Number(el.bgOpacityRange.value);
+    applyPlayerVisualSettings();
+  });
+  el.bottomOffsetRange.addEventListener("input", () => {
+    state.bottomOffset = Number(el.bottomOffsetRange.value);
+    applyPlayerVisualSettings();
+  });
+  el.timingOffsetRange.addEventListener("input", () => {
+    state.timingOffset = Number(el.timingOffsetRange.value) || 0;
+    applyPlayerVisualSettings();
+  });
+
+  el.savePlayerSettingBtn.addEventListener("click", () => saveStateToStorage("Saved player settings."));
+  el.savePipelineBtn.addEventListener("click", () => saveStateToStorage("Saved AI Pipeline settings."));
+  el.testApisBtn.addEventListener("click", testApis);
+  el.saveExtractorBtn.addEventListener("click", () => saveStateToStorage("Saved extractor settings."));
 
   el.copyLogBtn.addEventListener("click", copyConsoleLog);
   el.clearLogBtn.addEventListener("click", () => {
     el.consoleLog.textContent = "";
   });
-
-  el.mediaPlayer.addEventListener("timeupdate", updateSubtitleOverlay);
-
-  el.savePlayerSettingBtn.addEventListener("click", () => saveStateToStorage("Saved player settings."));
-  el.savePipelineBtn.addEventListener("click", () => saveStateToStorage("Saved AI Pipeline settings."));
-  el.testApisBtn.addEventListener("click", testApis);
-
-  el.loadUrlFromExtractorBtn.addEventListener("click", loadUrlToPlayerAndSwitch);
-  el.saveExtractorBtn.addEventListener("click", () => saveStateToStorage("Saved extractor settings."));
 }
 
 loadStateFromStorage();
