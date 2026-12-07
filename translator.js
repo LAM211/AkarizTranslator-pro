@@ -1,4 +1,4 @@
-// translator.js — Groq 3-Step Smart Dual-Pass STT + Gemini Tiered Translation
+// translator.js — Groq 3-Step Smart Dual-Pass STT + Gemini 3-Way Parallel Tiered Translation
 
 const CJK_RE = /[\u4E00-\u9FFF]/;
 const MYANMAR_CHAR_RE = /[\u1000-\u109F]/;
@@ -57,7 +57,6 @@ export function normalizeAndInspectTargetLine(line, targetLangCode = "my") {
     !MYANMAR_CHAR_RE.test(normalized) &&
     !/^[0-9\s.,!?'"()\-–—:;/]+$/.test(normalized);
 
-  // If broken Burmese clusters appear, collapse excessive stacked marks so it stays readable while re-translating
   if (hasBrokenGlyphs && targetLangCode === "my") {
     normalized = normalized
       .replace(/[\u25CC\uFFFD]/g, "")
@@ -79,7 +78,10 @@ export function sanitizeTranslatedLine(line, targetLangCode = "my") {
   const inspected = normalizeAndInspectTargetLine(line, targetLangCode);
   const cleaned = inspected.text;
   if (!cleaned) return "";
-  if (/^[\[\(【（].*[\]\)】）]$/.test(cleaned) && !/[\u1000-\u109F\u0E00-\u0E7F\u4E00-\u9FFF\uAC00-\uD7AF\u3040-\u30FF]/.test(cleaned)) {
+  if (
+    /^[\[\(【（].*[\]\)】）]$/.test(cleaned) &&
+    !/[\u1000-\u109F\u0E00-\u0E7F\u4E00-\u9FFF\uAC00-\uD7AF\u3040-\u30FF]/.test(cleaned)
+  ) {
     return "";
   }
   return cleaned;
@@ -106,11 +108,12 @@ export function applyTimingOffsetAndSanitize(cues, offsetSec = 0, targetLangCode
 }
 
 function normalizeSegmentsFromGroqResponse(data, chunkStartSec, chunkDurationSec) {
-  const rawSegments = Array.isArray(data?.segments) && data.segments.length > 0
-    ? data.segments
-    : data?.text
-      ? [{ start: 0, end: chunkDurationSec, text: data.text }]
-      : [];
+  const rawSegments =
+    Array.isArray(data?.segments) && data.segments.length > 0
+      ? data.segments
+      : data?.text
+        ? [{ start: 0, end: chunkDurationSec, text: data.text }]
+        : [];
 
   const out = [];
   for (const seg of rawSegments) {
@@ -288,7 +291,7 @@ export async function transcribeChunkWithGroqDualPass({
     return fallbackSegments;
   }
 
-  const minExpectedLines = Math.max(1, Math.floor((Number(chunkDurationSec) || 0) / 18));
+  const minExpectedLines = Math.max(1, Math.floor((Number(chunkDurationSec) || 0) / 20));
   const chunkEndSec = chunkStartSec + Math.max(1, Number(chunkDurationSec) || 1);
   const gaps = findGapIntervals(primarySegments, chunkStartSec, chunkEndSec, gapThresholdSec);
   const lowLineCount = primarySegments.length < minExpectedLines;
@@ -303,7 +306,7 @@ export async function transcribeChunkWithGroqDualPass({
       .join(" + ");
 
     try {
-      const recoveryHint = `${glossaryPrompt ? glossaryPrompt + ". " : ""}Transcribe all spoken dialogue clearly including quiet or fast speech.`;
+      const recoveryHint = `${glossaryPrompt ? glossaryPrompt + ". " : ""}Transcribe all spoken dialogue clearly.`;
       const data2 = await callGroqWhisper({
         apiKey: key2,
         model: model2,
@@ -337,23 +340,37 @@ function getTargetLanguageName(targetLangCode = "my") {
   return map[targetLangCode] || "Burmese (Myanmar)";
 }
 
+function resolveAutoBatchSize(totalSegments, configuredBatchSize, workerCount) {
+  const num = Number(configuredBatchSize) || 0;
+  if (num > 0) {
+    return Math.max(4, Math.min(40, num));
+  }
+  const slots = Math.max(1, workerCount || 3);
+  if (totalSegments <= 28) {
+    return Math.max(10, Math.ceil(totalSegments / Math.min(2, slots)));
+  }
+  if (totalSegments <= 75) {
+    return Math.max(14, Math.ceil(totalSegments / slots));
+  }
+  return 20;
+}
+
 function buildTranslationPrompt(lines, glossaryText = "", contextAnchorSummary = "", targetLangCode = "my", strictFix = false) {
   const targetName = getTargetLanguageName(targetLangCode);
   const numbered = lines.map((line, idx) => `[${idx}] ${line}`).join("\n");
   return [
-    `You are an expert subtitle translator translating dialogue into natural, clear, well-formed ${targetName}.`,
+    `Translate every numbered dialogue line into natural, accurate, well-formed ${targetName} subtitles.`,
     "Rules:",
-    `1. Translate every numbered line accurately into natural spoken ${targetName} suitable for short dramas.`,
-    "2. Keep character names and glossary terms consistent.",
+    `1. Keep natural spoken ${targetName} tone and preserve character/glossary names consistently.`,
     targetLangCode === "my"
-      ? "3. Output clean, standard Myanmar Unicode characters without malformed stacked characters or untranslated Chinese characters."
-      : "3. Output clean, natural target-language lines without untranslated source characters.",
+      ? "2. Write clean, valid Myanmar Unicode without malformed stacked characters or untranslated Chinese text."
+      : "2. Write clean target-language subtitles without untranslated source text.",
     strictFix
-      ? "4. CRITICAL: Previous output had untranslated text or malformed characters. Re-translate EVERY line cleanly into natural target text."
-      : "4. Output ONLY lines formatted strictly as [index] translation. No extra commentary.",
+      ? "3. Fix any untranslated source text or malformed characters cleanly."
+      : "3. Output ONLY lines formatted as [index] translation.",
     glossaryText ? `Glossary:\n${glossaryText.trim()}` : "",
-    contextAnchorSummary ? `Story Context Anchor:\n${contextAnchorSummary.trim()}` : "",
-    "Lines to translate:",
+    contextAnchorSummary ? `Context Anchor:\n${contextAnchorSummary.trim()}` : "",
+    "Lines:",
     numbered
   ]
     .filter(Boolean)
@@ -413,26 +430,13 @@ function sleepAbortable(ms, signal) {
   });
 }
 
-function hasQualityIssues(sourceLines, translatedLines, targetLangCode = "my") {
-  if (!Array.isArray(translatedLines) || translatedLines.length !== sourceLines.length) {
-    return true;
-  }
-  let validCount = 0;
-  for (let i = 0; i < translatedLines.length; i++) {
-    const inspected = normalizeAndInspectTargetLine(translatedLines[i], targetLangCode);
-    if (inspected.text && !inspected.needsRetranslate) {
-      validCount++;
-    }
-  }
-  return validCount < Math.ceil(sourceLines.length * 0.8);
-}
-
 async function callGeminiTranslate({ apiKey, model, prompt, signal, onLog = () => {} }) {
   if (!apiKey) throw new Error("Missing Gemini API key");
   const cleanModel = String(model || "gemini-2.5-flash").replace(/^models\//, "");
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const maxAttempts = 3;
+  // Fast single retry on transient 503/429 so short videos finish quickly
+  const maxAttempts = 2;
   let lastErr = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -442,21 +446,20 @@ async function callGeminiTranslate({ apiKey, model, prompt, signal, onLog = () =
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.25 }
+          generationConfig: { temperature: 0.2 }
         }),
         signal
       });
 
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
-        const err = new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 180)}`);
+        const err = new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 140)}`);
         err.status = res.status;
         lastErr = err;
 
         if ((res.status === 503 || res.status === 429 || res.status >= 500) && attempt < maxAttempts) {
-          const waitMs = 900 * attempt;
-          onLog(`[Gemini Retry ${attempt}/${maxAttempts - 1} · ${cleanModel}] HTTP ${res.status}, waiting ${waitMs}ms...`);
-          await sleepAbortable(waitMs, signal);
+          onLog(`[Gemini Fast Retry · ${cleanModel}] HTTP ${res.status}`);
+          await sleepAbortable(450, signal);
           continue;
         }
         throw err;
@@ -471,9 +474,7 @@ async function callGeminiTranslate({ apiKey, model, prompt, signal, onLog = () =
       if (signal?.aborted || err?.name === "AbortError") throw err;
       lastErr = err;
       if (attempt < maxAttempts) {
-        const waitMs = 900 * attempt;
-        onLog(`[Gemini Retry ${attempt}/${maxAttempts - 1} · ${cleanModel}] ${err.message}`);
-        await sleepAbortable(waitMs, signal);
+        await sleepAbortable(450, signal);
         continue;
       }
       throw lastErr;
@@ -481,29 +482,6 @@ async function callGeminiTranslate({ apiKey, model, prompt, signal, onLog = () =
   }
 
   throw lastErr || new Error("Gemini translation failed");
-}
-
-async function runWithKeyCandidates({ candidates, prompt, targetLanguage, signal, onLog }) {
-  let lastErr = null;
-  for (const cand of candidates) {
-    if (!cand?.apiKey) continue;
-    try {
-      const raw = await callGeminiTranslate({
-        apiKey: cand.apiKey,
-        model: cand.model,
-        prompt,
-        signal,
-        onLog
-      });
-      const parsed = parseNumberedTranslations(raw, prompt.split("\nLines to translate:\n")[1]?.split("\n").length || 0, targetLanguage);
-      return { raw, parsed, used: cand };
-    } catch (err) {
-      if (signal?.aborted || err?.name === "AbortError") throw err;
-      lastErr = err;
-      onLog(`[Gemini Candidate Skip · ${cand.model}] ${err.message}`);
-    }
-  }
-  throw lastErr || new Error("All Gemini candidates failed");
 }
 
 export async function translateSegmentsWithGeminiTiered({
@@ -521,19 +499,18 @@ export async function translateSegmentsWithGeminiTiered({
   const qualityKey3 = (translateConfig.qualityKey3 || "").trim();
   const liteModel = translateConfig.speedModel || "gemini-2.5-flash-lite";
   const qualityModel = translateConfig.qualityModel || "gemini-2.5-flash";
-  const batchSize = Math.max(4, Math.min(40, Number(translateConfig.batchSize) || 12));
 
-  const availableKeys = [liteKey1, liteKey2, qualityKey3].filter(Boolean);
-  if (availableKeys.length === 0) {
+  const workers = [
+    liteKey1 ? { apiKey: liteKey1, model: liteModel, label: `${liteModel} #1` } : null,
+    liteKey2 ? { apiKey: liteKey2, model: liteModel, label: `${liteModel} #2` } : null,
+    qualityKey3 ? { apiKey: qualityKey3, model: qualityModel, label: `${qualityModel} #3` } : null
+  ].filter(Boolean);
+
+  if (workers.length === 0) {
     throw new Error("At least one Gemini API key is required for translation.");
   }
 
-  const candidatePool = [
-    qualityKey3 ? { apiKey: qualityKey3, model: qualityModel } : null,
-    liteKey1 ? { apiKey: liteKey1, model: liteModel } : null,
-    liteKey2 ? { apiKey: liteKey2, model: liteModel } : null
-  ].filter(Boolean);
-
+  const batchSize = resolveAutoBatchSize(segments.length, translateConfig.batchSize, workers.length);
   const batches = [];
   for (let i = 0; i < segments.length; i += batchSize) {
     batches.push({
@@ -542,22 +519,19 @@ export async function translateSegmentsWithGeminiTiered({
       items: segments.slice(i, i + batchSize)
     });
   }
+  onLog(`[Auto Batch] ${segments.length} lines -> ${batches.length} batch(es) of ~${batchSize} across ${workers.length} key slot(s)`);
 
   const translatedByIndex = new Array(segments.length).fill("");
   let contextAnchorSummary = "";
 
-  // Batch #0 (Anchor): try quality model first, then fallback across lite keys/models if 503/error
+  // Batch #0 (Anchor): prefer Key #3 quality model first with fast fallback to available workers
   const firstBatch = batches[0];
   const firstSourceLines = firstBatch.items.map((s) => s.text);
   const firstPrompt = buildTranslationPrompt(firstSourceLines, glossaryText, "", targetLanguage, false);
-  const anchorOrder = [
-    qualityKey3 ? { apiKey: qualityKey3, model: qualityModel } : null,
-    liteKey1 ? { apiKey: liteKey1, model: liteModel } : null,
-    liteKey2 ? { apiKey: liteKey2, model: liteModel } : null,
-    qualityKey3 && liteModel !== qualityModel ? { apiKey: qualityKey3, model: liteModel } : null
-  ].filter(Boolean);
+  const anchorOrder = qualityKey3
+    ? [{ apiKey: qualityKey3, model: qualityModel, label: `${qualityModel} #3 (Anchor)` }, ...workers.filter((w) => w.apiKey !== qualityKey3)]
+    : workers;
 
-  let anchorSucceeded = false;
   for (const cand of anchorOrder) {
     try {
       const raw0 = await callGeminiTranslate({
@@ -571,159 +545,94 @@ export async function translateSegmentsWithGeminiTiered({
       for (let j = 0; j < firstSourceLines.length; j++) {
         translatedByIndex[firstBatch.startIdx + j] = parsed0[j] || "";
       }
-      contextAnchorSummary = parsed0.filter(Boolean).slice(0, 6).join(" / ");
-      onLog(`[Translate Batch #0 · Anchor (${cand.model})] ${firstSourceLines.length} lines`);
-      anchorSucceeded = true;
+      contextAnchorSummary = parsed0.filter(Boolean).slice(0, 5).join(" / ");
+      onLog(`[Translate Batch #0 · ${cand.label}] ${firstSourceLines.length} lines`);
       break;
     } catch (err0) {
       if (signal?.aborted || err0?.name === "AbortError") throw err0;
-      onLog(`[Translate Batch #0 Warning · ${cand.model}] ${err0.message} -> trying next fallback`);
+      onLog(`[Translate Batch #0 · ${cand.label}] ${err0.message} -> next key`);
     }
   }
 
-  if (!anchorSucceeded) {
-    onLog(`[Translate Batch #0 Notice] All anchor attempts hit high demand/error; continuing & re-translating`);
-  }
+  // Remaining batches run in 3-way parallel waves across Key #1, Key #2, and Key #3
+  const remaining = batches.slice(1);
+  const waveSize = workers.length;
 
-  const processSingleBatch = async (batch, slotNum) => {
-    const sourceLines = batch.items.map((s) => s.text);
-    const prompt = buildTranslationPrompt(sourceLines, glossaryText, contextAnchorSummary, targetLanguage, false);
+  for (let i = 0; i < remaining.length; i += waveSize) {
+    if (signal?.aborted) break;
+    const wave = remaining.slice(i, i + waveSize);
 
-    const primaryLiteKey = slotNum === 0 ? liteKey1 || liteKey2 || qualityKey3 : liteKey2 || liteKey1 || qualityKey3;
-    const secondaryLiteKey = slotNum === 0 ? liteKey2 || qualityKey3 : liteKey1 || qualityKey3;
+    await Promise.all(
+      wave.map(async (batch, slotIdx) => {
+        const primaryWorker = workers[slotIdx % workers.length];
+        const sourceLines = batch.items.map((s) => s.text);
+        const prompt = buildTranslationPrompt(sourceLines, glossaryText, contextAnchorSummary, targetLanguage, false);
 
-    let parsed = null;
-    let usedRescue = false;
+        const tryOrder = [
+          primaryWorker,
+          ...workers.filter((_, idx) => idx !== slotIdx % workers.length)
+        ];
 
-    try {
-      const rawLite = await callGeminiTranslate({
-        apiKey: primaryLiteKey,
-        model: primaryLiteKey === qualityKey3 ? qualityModel : liteModel,
-        prompt,
-        signal,
-        onLog
-      });
-      parsed = parseNumberedTranslations(rawLite, sourceLines.length, targetLanguage);
-
-      if (hasQualityIssues(sourceLines, parsed, targetLanguage) && candidatePool.length > 0) {
-        onLog(`[Translate Batch #${batch.batchIndex} · Quality Check] Re-translating/rescuing`);
-        const rescuePrompt = buildTranslationPrompt(sourceLines, glossaryText, contextAnchorSummary, targetLanguage, true);
-        const rescueOrder = [
-          qualityKey3 ? { apiKey: qualityKey3, model: qualityModel } : null,
-          ...candidatePool
-        ].filter(Boolean);
-
-        for (const rCand of rescueOrder) {
+        for (const w of tryOrder) {
           try {
-            const rawRescue = await callGeminiTranslate({
-              apiKey: rCand.apiKey,
-              model: rCand.model,
-              prompt: rescuePrompt,
+            const raw = await callGeminiTranslate({
+              apiKey: w.apiKey,
+              model: w.model,
+              prompt,
               signal,
               onLog
             });
-            const rescued = parseNumberedTranslations(rawRescue, sourceLines.length, targetLanguage);
-            parsed = parsed || new Array(sourceLines.length).fill("");
-            for (let k = 0; k < sourceLines.length; k++) {
-              if (rescued[k]) parsed[k] = rescued[k];
+            const parsed = parseNumberedTranslations(raw, sourceLines.length, targetLanguage);
+            for (let j = 0; j < sourceLines.length; j++) {
+              translatedByIndex[batch.startIdx + j] = parsed[j] || "";
             }
-            usedRescue = true;
-            break;
-          } catch (resErr) {
-            if (signal?.aborted || resErr?.name === "AbortError") throw resErr;
+            onLog(`[Translate Batch #${batch.batchIndex} · ${w.label}] ${sourceLines.length} lines`);
+            return;
+          } catch (err) {
+            if (signal?.aborted || err?.name === "AbortError") throw err;
           }
         }
-      }
-    } catch (liteErr) {
-      if (signal?.aborted || liteErr?.name === "AbortError") throw liteErr;
-      onLog(`[Translate Batch #${batch.batchIndex} Lite Error] ${liteErr.message} -> backup/rescue`);
-
-      const backupCandidates = [
-        secondaryLiteKey ? { apiKey: secondaryLiteKey, model: secondaryLiteKey === qualityKey3 ? qualityModel : liteModel } : null,
-        qualityKey3 ? { apiKey: qualityKey3, model: qualityModel } : null,
-        ...candidatePool
-      ].filter(Boolean);
-
-      for (const cand of backupCandidates) {
-        try {
-          const rawCand = await callGeminiTranslate({
-            apiKey: cand.apiKey,
-            model: cand.model,
-            prompt,
-            signal,
-            onLog
-          });
-          parsed = parseNumberedTranslations(rawCand, sourceLines.length, targetLanguage);
-          usedRescue = cand.model === qualityModel;
-          break;
-        } catch (candErr) {
-          if (signal?.aborted || candErr?.name === "AbortError") throw candErr;
-        }
-      }
-    }
-
-    if (!parsed) {
-      parsed = new Array(sourceLines.length).fill("");
-    }
-
-    for (let j = 0; j < sourceLines.length; j++) {
-      translatedByIndex[batch.startIdx + j] = parsed[j] || "";
-    }
-
-    const modeTag = usedRescue ? `${qualityModel} Rescue` : `${liteModel} #${slotNum + 1}`;
-    onLog(`[Translate Batch #${batch.batchIndex} · ${modeTag}] ${sourceLines.length} lines`);
-  };
-
-  const remaining = batches.slice(1);
-  for (let i = 0; i < remaining.length; i += 2) {
-    if (signal?.aborted) break;
-    const pair = remaining.slice(i, i + 2);
-    await Promise.all(pair.map((b, idx) => processSingleBatch(b, idx)));
+        onLog(`[Translate Batch #${batch.batchIndex}] Fallback to clean source/normalize`);
+      })
+    );
   }
 
-  // Targeted normalization & re-translation pass for any line with broken glyphs or untranslated source text
-  const problematicIndices = [];
+  // Single quick normalization & re-translation pass only for lines with source leak or broken clusters
+  const fixIndices = [];
   for (let i = 0; i < segments.length; i++) {
     const inspected = normalizeAndInspectTargetLine(translatedByIndex[i], targetLanguage);
     if (!inspected.text || inspected.needsRetranslate) {
-      problematicIndices.push(i);
+      fixIndices.push(i);
     } else {
       translatedByIndex[i] = inspected.text;
     }
   }
 
-  if (problematicIndices.length > 0 && !signal?.aborted) {
-    onLog(`[Refine Pass] Inspecting & re-translating ${problematicIndices.length} line(s) for clean script & accuracy...`);
-    for (let i = 0; i < problematicIndices.length; i += 10) {
-      if (signal?.aborted) break;
-      const sliceIdx = problematicIndices.slice(i, i + 10);
-      const srcSubset = sliceIdx.map((idx) => segments[idx].text);
-      const fixPrompt = buildTranslationPrompt(srcSubset, glossaryText, contextAnchorSummary, targetLanguage, true);
+  if (fixIndices.length > 0 && !signal?.aborted) {
+    const fixWorker = workers[workers.length - 1] || workers[0];
+    const srcSubset = fixIndices.map((idx) => segments[idx].text);
+    const fixPrompt = buildTranslationPrompt(srcSubset, glossaryText, contextAnchorSummary, targetLanguage, true);
+    onLog(`[Quick Fix Pass · ${fixWorker.label}] ${fixIndices.length} line(s)`);
 
-      for (const cand of candidatePool) {
-        try {
-          const rawFix = await callGeminiTranslate({
-            apiKey: cand.apiKey,
-            model: cand.model,
-            prompt: fixPrompt,
-            signal,
-            onLog
-          });
-          const fixedArr = parseNumberedTranslations(rawFix, srcSubset.length, targetLanguage);
-          for (let k = 0; k < sliceIdx.length; k++) {
-            const targetIdx = sliceIdx[k];
-            const candidateLine = normalizeAndInspectTargetLine(fixedArr[k], targetLanguage);
-            if (candidateLine.text && !candidateLine.needsRetranslate) {
-              translatedByIndex[targetIdx] = candidateLine.text;
-            } else if (candidateLine.text) {
-              translatedByIndex[targetIdx] = candidateLine.text;
-            }
-          }
-          break;
-        } catch (fixErr) {
-          if (signal?.aborted || fixErr?.name === "AbortError") throw fixErr;
+    try {
+      const rawFix = await callGeminiTranslate({
+        apiKey: fixWorker.apiKey,
+        model: fixWorker.model,
+        prompt: fixPrompt,
+        signal,
+        onLog
+      });
+      const fixedArr = parseNumberedTranslations(rawFix, srcSubset.length, targetLanguage);
+      for (let k = 0; k < fixIndices.length; k++) {
+        const targetIdx = fixIndices[k];
+        const inspectedFix = normalizeAndInspectTargetLine(fixedArr[k], targetLanguage);
+        if (inspectedFix.text) {
+          translatedByIndex[targetIdx] = inspectedFix.text;
         }
       }
+    } catch (fixErr) {
+      if (signal?.aborted || fixErr?.name === "AbortError") throw fixErr;
+      onLog(`[Quick Fix Pass Notice] ${fixErr.message}`);
     }
   }
 
