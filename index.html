@@ -15,7 +15,9 @@
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.14);
       --gold: #fbbf24;
+      --gold-soft: rgba(251, 191, 36, 0.14);
       --success: #22c55e;
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
@@ -127,58 +129,123 @@
     }
 
     /* Main Content */
-    .main-wrap { max-width: 960px; margin: 0 auto; padding: 14px; }
+    .main-wrap { max-width: 960px; margin: 0 auto; padding: 12px; }
     .page { display: none; }
     .page.active { display: block; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
     }
     .card-header { font-weight: 700; font-size: 15px; color: var(--accent); margin-bottom: 4px; }
     .card-desc { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-top: 8px; margin-bottom: 4px; }
-    input, select, textarea {
+
+    /* Compact select & input controls */
+    input, textarea {
       width: 100%;
-      padding: 10px;
+      padding: 9px 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      font-size: 14px;
+      font-size: 13px;
+    }
+    select.compact-select {
+      width: 100%;
+      padding: 6px 26px 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      height: 32px;
     }
     input[type="range"] { padding: 4px 0; accent-color: var(--accent); }
-    input[type="color"] { padding: 2px; height: 38px; width: 54px; cursor: pointer; }
-    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
-    textarea { min-height: 84px; resize: vertical; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    input[type="color"] { padding: 2px; height: 32px; width: 46px; cursor: pointer; }
+    input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
+    textarea { min-height: 76px; resize: vertical; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
     .btn {
-      padding: 9px 14px;
+      padding: 8px 12px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
       font-weight: 600;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
     }
     .btn-primary { background: var(--accent); color: #05111a; border-color: var(--accent); }
     .btn-success { background: var(--success); color: #05140a; border-color: var(--success); }
-    .btn-sm { padding: 6px 10px; font-size: 12px; }
-
-    .queue-top { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
-    .queue-item-row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 8px;
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
     }
-    .queue-badge { font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 3px; }
+    .btn-sm { padding: 5px 9px; font-size: 11px; }
 
+    /* Link Queue (#1 to #10) */
+    .queue-top { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .queue-scroll {
+      max-height: 190px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .queue-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      margin-bottom: 6px;
+    }
+    .queue-row.active-link {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+    .queue-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 26px;
+    }
+    .queue-row.active-link .queue-num { color: var(--gold); }
+    .queue-row input {
+      padding: 6px 8px;
+      font-size: 12px;
+      background: var(--bg);
+    }
+    .queue-status-tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .tag-done {
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+    }
+    .tag-active {
+      background: rgba(251, 191, 36, 0.22);
+      color: var(--gold);
+    }
+
+    .lang-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    /* Player & Full View Subtitles */
     .video-frame {
       position: relative;
       background: #000;
@@ -186,7 +253,36 @@
       overflow: hidden;
       border: 1px solid var(--border);
     }
-    video { width: 100%; max-height: 420px; display: block; }
+    .video-frame.pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      max-height: 100vh;
+      z-index: 90;
+      border-radius: 0;
+      border: none;
+    }
+    .video-frame:fullscreen,
+    .video-frame:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+    }
+    .video-frame:fullscreen video,
+    .video-frame:-webkit-full-screen video,
+    .video-frame.pseudo-fullscreen video {
+      width: 100%;
+      height: 100%;
+      max-height: 100vh;
+      object-fit: contain;
+    }
+    video {
+      width: 100%;
+      max-height: 360px;
+      display: block;
+      transition: transform 0.2s ease;
+    }
     .sub-overlay {
       position: absolute;
       left: 6%;
@@ -202,6 +298,7 @@
       font-weight: 600;
       display: none;
       line-height: 1.4;
+      z-index: 25;
     }
     .sub-overlay.show { display: block; }
     .sub-orig { display: block; font-size: 0.82em; opacity: 0.85; margin-top: 2px; }
@@ -215,18 +312,18 @@
     }
     .slider-label-row label { margin: 0; }
     .slider-val { font-size: 12px; font-family: monospace; color: var(--muted); }
-    .color-row { display: flex; align-items: center; gap: 10px; }
+    .color-row { display: flex; align-items: center; gap: 8px; }
     .checkbox-row {
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-top: 14px;
-      padding: 10px;
+      margin-top: 12px;
+      padding: 9px 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--surface-2);
     }
-    .checkbox-row label { margin: 0; font-size: 14px; color: var(--text); cursor: pointer; }
+    .checkbox-row label { margin: 0; font-size: 13px; color: var(--text); cursor: pointer; }
 
     .log-toolbar {
       display: flex;
@@ -260,6 +357,30 @@
       font-size: 13px;
       color: var(--accent);
     }
+
+    .key-test-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+    .key-status-badge {
+      font-family: monospace;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--muted);
+    }
+    .status-ok { color: #86efac; background: rgba(34, 197, 94, 0.16); }
+    .status-err { color: #fca5a5; background: rgba(239, 68, 68, 0.16); }
+
     .slot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
     .slot-box {
       padding: 10px;
@@ -300,25 +421,43 @@
     <section id="page-player" class="page active">
       <div class="card">
         <div id="queueSummaryText" class="queue-top">Queue: 0/10 · Total 0:00/25:00 · Stream &lt;= 250MB · Local &lt;= 450MB</div>
-        <div class="actions" style="margin-top:0; margin-bottom:10px;">
+        <div class="actions" style="margin-top:0; margin-bottom:8px;">
           <button class="btn btn-sm" id="addLinkBtn">+ Add Link</button>
           <label class="btn btn-sm" for="batchTxtInput" style="margin:0;">+ TXT</label>
           <input id="batchTxtInput" type="file" accept=".txt,text/plain" style="display:none;" />
           <button class="btn btn-sm" id="clearLinksBtn">Clear Links</button>
           <button class="btn btn-sm" id="clearPlayerBtn">Clear Player</button>
         </div>
-        <div id="linkQueueList"></div>
+        <div id="linkQueueList" class="queue-scroll"></div>
       </div>
 
       <div class="card">
-        <div class="video-frame">
+        <div class="lang-bar">
+          <div>
+            <label for="sourceLangSelect" style="margin-top:0;">Source Language</label>
+            <select id="sourceLangSelect" class="compact-select"></select>
+          </div>
+          <div>
+            <label for="targetLangSelect" style="margin-top:0;">Target Language</label>
+            <select id="targetLangSelect" class="compact-select"></select>
+          </div>
+        </div>
+
+        <div id="videoFrame" class="video-frame">
           <video id="mediaPlayer" controls playsinline></video>
           <div id="subtitleOverlay" class="sub-overlay"></div>
         </div>
+
         <div class="actions">
-          <button class="btn btn-success" id="runPipelineBtn">Start STT + Translate</button>
+          <button class="btn btn-sm" id="prevLinkBtn">&lt; Prev</button>
+          <button class="btn btn-sm" id="nextLinkBtn">Next &gt;</button>
+          <button class="btn btn-sm" id="rotatePlayerBtn">Rotate</button>
+          <button class="btn btn-sm" id="fullViewBtn">Full View</button>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-success" id="runPipelineBtn">AI Translate</button>
           <button class="btn" id="stopPipelineBtn">Stop</button>
-          <button class="btn" id="clearCuesBtn">Clear Cues</button>
           <label class="btn" for="localVideoInput" style="margin:0;">Local Video</label>
           <input id="localVideoInput" type="file" accept="video/*,audio/*" style="display:none;" />
           <label class="btn" for="localSrtInput" style="margin:0;">Import SRT</label>
@@ -339,14 +478,14 @@
         <input id="subtitleFontSizeInput" type="number" min="10" max="48" value="14" />
 
         <label for="subtitleDisplayModeSelect">Subtitle Display Mode</label>
-        <select id="subtitleDisplayModeSelect">
+        <select id="subtitleDisplayModeSelect" class="compact-select">
           <option value="dual" selected>Dual (Burmese + Original)</option>
-          <option value="burmese">Burmese Only</option>
+          <option value="burmese">Target Language Only</option>
         </select>
 
         <label for="fontColorSelect">Font Color</label>
         <div class="color-row">
-          <select id="fontColorSelect">
+          <select id="fontColorSelect" class="compact-select">
             <option value="#ffffff" selected>White</option>
             <option value="#fde047">Yellow</option>
             <option value="#38bdf8">Cyan</option>
@@ -356,14 +495,14 @@
         </div>
 
         <label for="myanmarFontSelect">Myanmar Font</label>
-        <select id="myanmarFontSelect">
+        <select id="myanmarFontSelect" class="compact-select">
           <option value='"Noto Sans Myanmar", "Padauk", system-ui, sans-serif' selected>Noto Sans Myanmar (Recommended)</option>
           <option value='"Pyidaungsu", "Noto Sans Myanmar", sans-serif'>Pyidaungsu</option>
           <option value='"Zawgyi-One", "Zawgyi One", sans-serif'>Zawgyi-One</option>
         </select>
 
         <label for="bgColorSelect">Background Color</label>
-        <select id="bgColorSelect">
+        <select id="bgColorSelect" class="compact-select">
           <option value="#000000" selected>Black</option>
           <option value="#111827">Dark Slate</option>
           <option value="#1e293b">Navy</option>
@@ -414,18 +553,18 @@
           </div>
           <div>
             <label for="sttModel1Select">Groq Key #1 Model</label>
-            <select id="sttModel1Select"></select>
+            <select id="sttModel1Select" class="compact-select"></select>
           </div>
           <div>
             <label for="sttModel2Select">Groq Key #2 Model</label>
-            <select id="sttModel2Select"></select>
+            <select id="sttModel2Select" class="compact-select"></select>
           </div>
         </div>
       </div>
 
       <div class="card">
         <div class="card-header">2. Gemini Translation (Anchor + 2-Way Parallel Flash-Lite + Rescue)</div>
-        <div class="card-desc">Batch #0 Anchor &amp; Rescue via Quality Flash (Key #3) + 2-way parallel Flash-Lite (Key #1 &amp; #2).</div>
+        <div class="card-desc">Select any Gemini 4 / 3 / 2.5 model or enter a Custom Model ID.</div>
         <div class="grid-2">
           <div>
             <label for="geminiKey1Input">Gemini Key #1 (Flash-Lite Speed A)</label>
@@ -441,11 +580,13 @@
           </div>
           <div>
             <label for="translateLiteModelSelect">Flash-Lite Speed Model (Key #1 &amp; #2)</label>
-            <select id="translateLiteModelSelect"></select>
+            <select id="translateLiteModelSelect" class="compact-select"></select>
+            <input id="translateLiteCustomInput" type="text" placeholder="Custom speed model ID..." style="display:none; margin-top:6px;" />
           </div>
           <div>
             <label for="translateQualityModelSelect">Standard Flash Quality Model (Key #3)</label>
-            <select id="translateQualityModelSelect"></select>
+            <select id="translateQualityModelSelect" class="compact-select"></select>
+            <input id="translateQualityCustomInput" type="text" placeholder="Custom quality model ID..." style="display:none; margin-top:6px;" />
           </div>
         </div>
 
@@ -473,15 +614,22 @@
       </div>
 
       <div class="card">
-        <div class="card-header">3. Glossary &amp; Slot Status</div>
+        <div class="card-header">3. Glossary, Per-Key Test &amp; Slot Status</div>
         <label for="glossaryInput">Character / Term Glossary (one per line, e.g. Name=Burmese)</label>
         <textarea id="glossaryInput" placeholder="Name=Burmese"></textarea>
+
+        <div style="margin-top:12px;">
+          <div class="card-desc" style="margin-bottom:6px;">Individual API Key Test &amp; Live Status:</div>
+          <div id="perKeyTestContainer"></div>
+        </div>
+
         <div style="margin-top:12px;">
           <div id="fourSlotsContainer" class="slot-grid"></div>
         </div>
+
         <div class="actions">
           <button class="btn btn-primary" id="savePipelineBtn">Save Pipeline</button>
-          <button class="btn" id="testApisBtn">Test Keys</button>
+          <button class="btn" id="testApisBtn">Test All Keys</button>
         </div>
       </div>
     </section>
