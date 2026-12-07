@@ -1,4 +1,4 @@
-// models.js — Provider & Model definitions (Groq Dual-Pass STT + Gemini Tiered Translate)
+// models.js — Provider & Model definitions for V1.0.0.10
 
 export const PROVIDERS = {
   groq: {
