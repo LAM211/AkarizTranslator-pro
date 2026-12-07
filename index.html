@@ -2,288 +2,316 @@
 <html lang="my">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AkarizTranslator-pro V1.0.0.10</title>
-  <link rel="manifest" href="./manifest.json?v=1.0.0.10" />
-<meta name="theme-color" content="#0d1117" />
-  <link rel="stylesheet" href="./style.css?v=1.0.0.10" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AkarizTranslator-pro · V1.0.0.10</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #192232;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #93a4bc;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    nav {
+      display: flex;
+      gap: 8px;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #061018;
+      border-color: var(--accent);
+    }
+    main { max-width: 980px; margin: 0 auto; padding: 16px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card-title { font-weight: 700; margin-bottom: 8px; color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; margin-top: 8px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 14px;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button.action {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.action.primary {
+      background: var(--accent);
+      color: #061018;
+      border-color: var(--accent);
+    }
+    button.action.success {
+      background: var(--accent-2);
+      color: #05130a;
+      border-color: var(--accent-2);
+    }
+    .video-wrap {
+      position: relative;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    video { width: 100%; max-height: 420px; display: block; }
+    .sub-overlay {
+      position: absolute;
+      left: 5%;
+      right: 5%;
+      bottom: 10%;
+      text-align: center;
+      pointer-events: none;
+      background: rgba(0, 0, 0, 0.68);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: 600;
+      display: none;
+    }
+    .sub-overlay.visible { display: block; }
+    .log-box {
+      background: #070b11;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      max-height: 280px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .cue-list { max-height: 280px; overflow-y: auto; font-size: 13px; }
+    .cue-item { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    .cue-time { color: var(--accent); font-size: 11px; font-family: monospace; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  </style>
 </head>
 <body>
-  <header class="app-header">
-    <div class="header-left">
-      <button type="button" id="menuOpenBtn" class="menu-btn" aria-label="Menu" onclick="toggleDrawer(true)">&#9776;</button>
-      <div class="brand-title">AkarizTranslator-<span id="headerProTrigger" class="pro-secret-trigger" onclick="event.stopPropagation();handleProSecretTap()">pro</span></div>
+  <header>
+    <div class="brand">
+      <span>AkarizTranslator-pro</span>
+      <span class="badge">V1.0.0.10</span>
     </div>
-    <div class="ver-badge">V1.0.0.10</div>
+    <div id="pipelineStatus" class="hint">Groq Dual-Pass STT + Gemini Tiered Translate</div>
   </header>
 
-  <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
-  <aside id="navDrawer" class="nav-drawer">
-    <div class="drawer-top">
-      <div class="brand-title">AkarizTranslator-<span id="drawerProTrigger" class="pro-secret-trigger" onclick="event.stopPropagation();handleProSecretTap()">pro</span></div>
-      <button type="button" id="drawerCloseBtn" class="drawer-close" onclick="toggleDrawer(false)">&#10005;</button>
-    </div>
-    <button type="button" class="nav-item active" data-tab="player" onclick="switchTab('player', this)">Player</button>
-    <button type="button" class="nav-item" data-tab="playerSetting" onclick="switchTab('playerSetting', this)">Player Setting</button>
-    <button type="button" class="nav-item" data-tab="aiPipeline" onclick="switchTab('aiPipeline', this)">AI Pipeline</button>
-    <button type="button" class="nav-item" data-tab="extractorCookies" onclick="switchTab('extractorCookies', this)">Extractor &amp; Cookies</button>
-  </aside>
+  <nav>
+    <button class="tab-btn active" data-tab="player">Player & Pipeline</button>
+    <button class="tab-btn" data-tab="pipeline">AI Pipeline (Keys & Slots)</button>
+    <button class="tab-btn" data-tab="glossary">Glossary & Timing</button>
+  </nav>
 
-  <main class="main-wrap">
+  <main>
     <!-- TAB 1: PLAYER -->
-    <section id="tab-player" class="tab-view active">
-      <div class="section-label">Player</div>
-      <div class="advice-banner">
-        <strong>အကြံပြုသတိပေးချက်:</strong> File size ကြီးသော ဗီဒီယိုများနှင့် ဇာတ်လမ်းရှည်များအတွက် Online Link မှ တိုက်ရိုက်ဘာသာပြန်ခြင်းထက် ဖုန်းထဲသို့ အရင် Download ဆွဲပြီး <strong>Local Video</strong> ခလုတ်ဖြင့် ဘာသာပြန်ခြင်းက ပိုမိုမြန်ဆန်တိကျပြီး အထစ်အငေါ့မရှိ လုပ်ဆောင်နိုင်ပါသည်။
-      </div>
-
+    <section id="tab-player" class="tab-panel active">
       <div class="card">
-        <div class="queue-meta" id="queueMetaText">
-          Queue: 0/10 &middot; Total 0:00/25:00 &middot; Stream &le;250MB &middot; Local &le;450MB
-        </div>
-
-        <div class="btn-row">
-          <button type="button" id="btnAddLink" class="pill-btn" onclick="addLinkToQueue()">+ Add Link</button>
-          <button type="button" id="btnImportTxt" class="pill-btn" onclick="triggerFilePick('txtLinksInput')">+ TXT</button>
-          <input id="txtLinksInput" class="hidden-input" type="file" accept=".txt,text/plain" onchange="importLinksFromTxt(event)" />
-          <button type="button" id="btnClearLinks" class="pill-btn" onclick="clearLinksQueue()">Clear Links</button>
-          <button type="button" id="btnClearPlayer" class="pill-btn" onclick="clearPlayerAll()">Clear Player</button>
-        </div>
-
-        <div id="linkQueueChips" class="queue-chips"></div>
-
-        <div class="link-translate-row">
-          <input id="linkInputBox" class="dark-input" type="text" placeholder="#1 Link (TikTok / FB / URL / Direct MP4)" onkeydown="if(event.key==='Enter'){event.preventDefault();addLinkToQueue();}" oninput="saveAllSettings(true)" />
-          <button type="button" id="btnAiTranslate" class="pill-btn btn-translate" onclick="handleMainAiTranslate()">AI Translate</button>
-        </div>
-
-        <div class="media-action-row">
-          <div class="btn-row">
-            <button type="button" id="btnPickLocalVideo" class="pill-btn btn-local-active" onclick="triggerFilePick('localVideoInput')">Local Video</button>
-            <input id="localVideoInput" class="hidden-input" type="file" accept="video/*" onchange="onLocalVideoPicked(event)" />
-
-            <button type="button" id="btnPickLocalAudio" class="pill-btn" onclick="triggerFilePick('localAudioInput')">Audio File</button>
-            <input id="localAudioInput" class="hidden-input" type="file" accept="audio/*" onchange="onLocalAudioPicked(event)" />
-
-            <button type="button" id="btnLoadSrtFile" class="pill-btn btn-srt-load" onclick="triggerFilePick('localSrtInput')">Load .SRT</button>
-            <input id="localSrtInput" class="hidden-input" type="file" accept=".srt,text/plain" onchange="onLocalSrtPicked(event)" />
-
-            <button type="button" id="btnClearLocalMedia" class="pill-btn btn-danger" title="Clear Media" onclick="clearLocalMediaOnly()">&#128465;</button>
-          </div>
-
-          <div class="lang-pair-group">
-            <div class="lang-pop-wrap">
-              <button type="button" id="sourceLangBtn" class="lang-chip-btn" onclick="event.stopPropagation();toggleLangPopover('source')">Src: Auto Detect</button>
-              <div id="sourceLangMenu" class="lang-pop-menu" role="menu"></div>
-            </div>
-            <div class="lang-pop-wrap">
-              <button type="button" id="targetLangBtn" class="lang-chip-btn" onclick="event.stopPropagation();toggleLangPopover('target')">Burmese</button>
-              <div id="targetLangMenu" class="lang-pop-menu" role="menu"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="btn-row btn-row-spaced">
-          <button type="button" id="btnSaveFullOrigAudio" class="pill-btn btn-amber btn-sm" disabled onclick="saveFullOriginalAudioManual()">Save Full Original Audio</button>
-          <button type="button" id="btnCancelRun" class="pill-btn btn-danger btn-sm" disabled onclick="cancelActivePipeline()">Cancel</button>
-          <span id="localMediaBadge" class="media-badge"></span>
-        </div>
-      </div>
-
-      <div id="playerFrame" class="player-card">
-        <div class="player-top-controls">
-          <div class="player-nav-group">
-            <button type="button" id="btnPrevQueueItem" class="overlay-chip-btn nav-sign-btn" aria-label="Previous" disabled onclick="stepQueueSelection(-1)">&#8249;</button>
-            <span id="playerQueueBadge" class="player-ep-badge">#1/1</span>
-            <button type="button" id="btnNextQueueItem" class="overlay-chip-btn nav-sign-btn" aria-label="Next" disabled onclick="stepQueueSelection(1)">&#8250;</button>
-          </div>
-          <div class="player-view-group">
-            <button type="button" id="btnRotatePlayer" class="overlay-chip-btn" onclick="toggleRotatePlayer()">Rotate</button>
-            <button type="button" id="btnFullViewPlayer" class="overlay-chip-btn" onclick="toggleFullViewPlayer()">Full View</button>
-          </div>
-        </div>
-
-        <div id="playerHudToast" class="player-hud-toast">
-          <div id="playerHudPill" class="player-hud-pill">Ready</div>
-        </div>
-
-        <div id="playerEmptyHint" class="player-empty-hint">
-          <div>Select <strong>Local Video</strong> + <strong>Load .SRT</strong> or paste a Link to play</div>
-        </div>
-
-        <div id="playerStage" class="player-stage">
-          <video id="mainVideoPlayer" controls controlsList="nodownload nofullscreen" playsinline ontimeupdate="refreshSubtitleAtCurrentTime();persistPlaybackPosition(false)" onpause="persistPlaybackPosition(true)" onseeked="refreshSubtitleAtCurrentTime();persistPlaybackPosition(true)" onplay="refreshSubtitleAtCurrentTime()" onended="refreshSubtitleAtCurrentTime();handleQueueVideoEnded()"></video>
-          <div id="videoSubOverlay" class="sub-overlay">
-            <div id="overlayLineMy" class="sub-my"></div>
-            <div id="overlayLineOrig" class="sub-orig"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="mini-progress">
-        <div id="pipelineProgFill" class="mini-progress-bar"></div>
-      </div>
-      <div class="ready-bar">
-        <div class="ready-left">
-          <span id="statusDot" class="dot"></span>
-          <span id="statusText">Ready</span>
-        </div>
-        <div class="ready-right">
-          <button type="button" id="btnExportSrt" class="pill-btn btn-xs" disabled onclick="exportSubtitlesSrt()">Export .SRT</button>
-          <span id="elapsedLabel" class="elapsed-text">0.0s</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: PLAYER SETTING -->
-    <section id="tab-playerSetting" class="tab-view">
-      <div class="section-label">Player Setting</div>
-      <div class="card">
+        <div class="card-title">Media Source & Subtitles</div>
         <div class="grid-2">
-          <div class="field-group">
-            <label for="subFontSizeInput">Subtitle Font Size (px)</label>
-            <input id="subFontSizeInput" class="dark-input" type="number" min="11" max="28" value="14" onchange="applyPlayerPrefs();saveAllSettings(false)" />
+          <div>
+            <label for="videoUrlInput">Online Video / Stream URL</label>
+            <input id="videoUrlInput" type="text" placeholder="https://..." />
           </div>
-          <div class="field-group">
-            <label for="subDisplayMode">Subtitle Display Mode</label>
-            <select id="subDisplayMode" class="dark-select" onchange="applyPlayerPrefs();saveAllSettings(false)">
-              <option value="dual" selected>Dual (Burmese + Original)</option>
-              <option value="translated">Translated Only (Burmese)</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label for="subFontColorSelect">Font Color</label>
-            <div class="color-row">
-              <select id="subFontColorSelect" class="dark-select" onchange="syncFontColorFromPreset();applyPlayerPrefs();saveAllSettings(false)">
-                <option value="#ffffff" selected>White</option>
-                <option value="#facc15">Yellow</option>
-                <option value="#22d3ee">Cyan</option>
-                <option value="#4ade80">Light Green</option>
-                <option value="custom">Custom</option>
-              </select>
-              <input id="subFontColorPicker" class="color-picker-box" type="color" value="#ffffff" oninput="syncFontColorFromPicker();applyPlayerPrefs()" onchange="saveAllSettings(false)" />
-            </div>
-          </div>
-          <div class="field-group">
-            <label for="myFontFamilySelect">Myanmar Font</label>
-            <select id="myFontFamilySelect" class="dark-select" onchange="applyPlayerPrefs();saveAllSettings(false)">
-              <option value="'Noto Sans Myanmar', 'Padauk', 'Myanmar3', sans-serif" selected>Noto Sans Myanmar (Recommended)</option>
-              <option value="'Padauk', 'Noto Sans Myanmar', sans-serif">Padauk</option>
-              <option value="'Myanmar3', 'Noto Sans Myanmar', sans-serif">Myanmar3</option>
-              <option value="system-ui, -apple-system, 'Noto Sans Myanmar', sans-serif">System Default</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label for="subBgColorSelect">Background Color</label>
-            <select id="subBgColorSelect" class="dark-select" onchange="applyPlayerPrefs();saveAllSettings(false)">
-              <option value="0, 0, 0" selected>Black</option>
-              <option value="15, 23, 42">Dark Slate</option>
-              <option value="24, 24, 27">Charcoal</option>
-              <option value="20, 83, 45">Dark Green</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label for="subBgOpacityRange">Background Opacity</label>
-            <div class="range-wrap">
-              <input id="subBgOpacityRange" type="range" min="0" max="100" step="5" value="85" oninput="applyPlayerPrefs()" onchange="saveAllSettings(false)" />
-              <span id="subBgOpacityLabel" class="range-val">85%</span>
-            </div>
+          <div>
+            <label for="workerUrlInput">Extractor / Proxy URL (Optional)</label>
+            <input id="workerUrlInput" type="text" placeholder="https://your-worker.workers.dev" />
           </div>
         </div>
-
-        <div class="field-group">
-          <label for="subBottomOffsetRange">Vertical Position / Bottom Offset</label>
-          <div class="range-wrap">
-            <input id="subBottomOffsetRange" type="range" min="10" max="150" step="2" value="58" oninput="applyPlayerPrefs()" onchange="saveAllSettings(false)" />
-            <span id="subBottomOffsetLabel" class="range-val">58px</span>
-          </div>
+        <div class="btn-row">
+          <button class="action primary" id="loadUrlBtn">Load URL</button>
+          <label class="action" for="localVideoInput" style="margin:0;">Pick Local Video</label>
+          <input id="localVideoInput" type="file" accept="video/*,audio/*" style="display:none;" />
+          <label class="action" for="localSrtInput" style="margin:0;">Load SRT</label>
+          <input id="localSrtInput" type="file" accept=".srt,.vtt,text/plain" style="display:none;" />
+          <button class="action" id="exportSrtBtn">Export SRT</button>
         </div>
+      </div>
 
-        <div class="field-group">
-          <label for="subTimingOffsetRange">Subtitle Timing Offset (sec)</label>
-          <div class="range-wrap">
-            <input id="subTimingOffsetRange" type="range" min="-5" max="15" step="0.1" value="0" oninput="applyPlayerPrefs()" onchange="saveAllSettings(false)" />
-            <span id="subTimingOffsetLabel" class="range-val">0.0s</span>
-          </div>
+      <div class="card">
+        <div class="video-wrap">
+          <video id="mediaPlayer" controls playsinline></video>
+          <div id="subtitleOverlay" class="sub-overlay"></div>
         </div>
+        <div class="btn-row">
+          <button class="action success" id="runPipelineBtn">Run STT + Translate</button>
+          <button class="action" id="stopPipelineBtn">Stop</button>
+          <button class="action" id="clearCuesBtn">Clear Subtitles</button>
+        </div>
+        <div id="progressText" class="hint">Ready.</div>
+      </div>
 
-        <div class="btn-row btn-row-top">
-          <label class="chk-pill">
-            <input type="checkbox" id="chkSkipSilence" checked onchange="saveAllSettings(false)" />
-            Skip Silent Audio Chunks
-          </label>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Translated Subtitles (Burmese)</div>
+          <div id="cueList" class="cue-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Pipeline Console Log</div>
+          <div id="consoleLog" class="log-box"></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: AI PIPELINE -->
-    <section id="tab-aiPipeline" class="tab-view">
-      <div class="section-label">AI Pipeline (5 Keys &middot; Groq STT + Backup &middot; Gemini Fallback &amp; Translate)</div>
+    <!-- TAB 2: AI PIPELINE -->
+    <section id="tab-pipeline" class="tab-panel">
       <div class="card">
-        <div id="fourSlotContainer"></div>
-
+        <div class="card-title">Groq Dual-Pass STT (Groq Key #1 + Groq Key #2)</div>
+        <div class="hint">
+          Pass 1 (Key #1, temp=0) ဖြင့် အခြေခံ ဖမ်းယူပြီး၊ line နည်းခြင်း သို့မဟုတ် 6s ကျော် gap ရှိလျှင် Pass 2 (Key #2, temp=0.2) ဖြင့် ပြတ်ကျန် segment များ ဖြည့်စွက်ပါမည်။
+        </div>
         <div class="grid-2">
-          <div class="field-group">
-            <label for="whisperTempInput">Whisper Temperature (0.0 - 1.0)</label>
-            <input id="whisperTempInput" class="dark-input" type="number" min="0" max="1" step="0.1" value="0" onchange="saveAllSettings(false)" />
+          <div>
+            <label for="groqKey1Input">Groq API Key #1 (Primary STT)</label>
+            <input id="groqKey1Input" type="password" placeholder="gsk_..." autocomplete="off" />
           </div>
-          <div class="field-group">
-            <label for="sttFallbackModeSelect">STT Fallback Trigger</label>
-            <select id="sttFallbackModeSelect" class="dark-select" onchange="saveAllSettings(false)">
-              <option value="auto_suspicious" selected>Auto (Skip / Tail Suspect)</option>
-              <option value="always">Always Use Slot #2 Fallback</option>
-              <option value="never">Disabled (Slot #1 Only)</option>
-            </select>
+          <div>
+            <label for="groqKey2Input">Groq API Key #2 (Dual-Pass Recovery / Fallback)</label>
+            <input id="groqKey2Input" type="password" placeholder="gsk_..." autocomplete="off" />
           </div>
-        </div>
-
-        <div class="field-group">
-          <label for="whisperExtraPromptInput">Whisper Extra Prompt (Optional Dialogue / Scene Hint)</label>
-          <input id="whisperExtraPromptInput" class="dark-input" type="text" placeholder="e.g. Short drama dialogue, fast speech, don't skip opening" onchange="saveAllSettings(true)" />
-        </div>
-
-        <div class="field-group">
-          <label for="chunkDurationSec">Audio Chunk Length (Seconds &middot; Auto by Duration)</label>
-          <input id="chunkDurationSec" class="dark-input" type="number" min="30" max="300" step="30" value="120" oninput="userManualChunkOverride=true;saveAllSettings(true)" onchange="userManualChunkOverride=true;saveAllSettings(true)" />
-        </div>
-
-        <div class="field-group">
-          <label for="glossaryInput">Character / Sect / Term Glossary (One mapping per line, e.g. စီမာရူ = Sima Ru)</label>
-          <textarea id="glossaryInput" class="dark-input" rows="3" placeholder="时空管理局 = အချိန်-နေရာ စီမံခန့်ခွဲရေးဌာန"></textarea>
-        </div>
-
-        <div class="btn-row">
-          <button type="button" id="btnSaveAiSettings" class="pill-btn btn-translate" onclick="saveAllSettings(false)">Save AI Slots &amp; Settings</button>
-          <button type="button" id="btnTestApis" class="pill-btn btn-amber" onclick="testAllConfiguredApis()">Test APIs</button>
+          <div>
+            <label for="sttModel1Select">Groq Key #1 Model</label>
+            <select id="sttModel1Select"></select>
+          </div>
+          <div>
+            <label for="sttModel2Select">Groq Key #2 Model</label>
+            <select id="sttModel2Select"></select>
+          </div>
         </div>
       </div>
 
       <div class="card">
-        <div class="log-header">
-          <strong class="card-title">Pipeline Console Log</strong>
-          <div class="btn-row" style="gap:6px;">
-            <button type="button" id="btnCopyLog" class="pill-btn" onclick="copyConsoleLog(this)">Copy</button>
-            <button type="button" id="btnClearLog" class="pill-btn btn-log-clear" onclick="clearConsoleLog()">Clear</button>
+        <div class="card-title">Gemini Tiered Translation (2-Way Parallel Flash-Lite + Anchor/Rescue Flash)</div>
+        <div class="hint">
+          Batch #0 ကို Quality Flash (Key #3) ဖြင့် context anchor ယူပြီး၊ နောက် batch များကို Flash-Lite (Key #1 & #2) ဖြင့် 2-way parallel ဘာသာပြန်ပါမည်။ ပြဿနာရှိလျှင် Key #3 မှ rescue လုပ်ပါမည်။
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="geminiKey1Input">Gemini API Key #1 (Flash-Lite Speed A)</label>
+            <input id="geminiKey1Input" type="password" placeholder="AIza..." autocomplete="off" />
+          </div>
+          <div>
+            <label for="geminiKey2Input">Gemini API Key #2 (Flash-Lite Speed B)</label>
+            <input id="geminiKey2Input" type="password" placeholder="AIza..." autocomplete="off" />
+          </div>
+          <div>
+            <label for="geminiKey3Input">Gemini API Key #3 (Standard Flash Anchor & Rescue)</label>
+            <input id="geminiKey3Input" type="password" placeholder="AIza..." autocomplete="off" />
+          </div>
+          <div>
+            <label for="translateLiteModelSelect">Flash-Lite Speed Model (Key #1 & #2)</label>
+            <select id="translateLiteModelSelect"></select>
+          </div>
+          <div>
+            <label for="translateQualityModelSelect">Standard Flash Quality Model (Key #3)</label>
+            <select id="translateQualityModelSelect"></select>
+          </div>
+          <div>
+            <label for="batchSizeInput">Batch Size (Lines per Batch)</label>
+            <input id="batchSizeInput" type="number" min="4" max="40" value="12" />
           </div>
         </div>
-        <div id="consoleLogBox" class="log-area"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Active Slot Summary</div>
+        <div id="fourSlotsContainer" class="grid-2"></div>
+        <div class="btn-row">
+          <button class="action primary" id="savePipelineBtn">Save AI Pipeline Settings</button>
+          <button class="action" id="testApisBtn">Test Groq & Gemini Keys</button>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 4: EXTRACTOR & COOKIES -->
-    <section id="tab-extractorCookies" class="tab-view">
-      <div class="section-label">Extractor &amp; Cookies</div>
+    <!-- TAB 3: GLOSSARY & TIMING -->
+    <section id="tab-glossary" class="tab-panel">
       <div class="card">
-        <div id="workerSecretGroup" class="field-group">
-          <label for="workerEndpointInput">Cloudflare Worker Extractor URL</label>
-          <input id="workerEndpointInput" class="dark-input" type="text" value="https://akariz-extractor.laminn238265.workers.dev" />
-        </div>
-        <div class="field-group">
-          <label for="cookiesTextInput">Optional Cookies (Netscape / Header format for TikTok/FB &le;25m)</label>
-          <textarea id="cookiesTextInput" class="dark-input" rows="4" placeholder="Paste cookies here if needed..."></textarea>
+        <div class="card-title">Glossary & Timing Tuning</div>
+        <label for="glossaryInput">Glossary (one term or `Source=Burmese` per line)</label>
+        <textarea id="glossaryInput" placeholder="Example:&#10;Jiang=ကျန်း&#10;Lin=လင်း"></textarea>
+        <div class="grid-2">
+          <div>
+            <label for="chunkSecInput">Chunk Duration (seconds, 0 = Auto)</label>
+            <input id="chunkSecInput" type="number" min="0" max="300" value="0" />
+          </div>
+          <div>
+            <label for="timingOffsetInput">Subtitle Timing Offset (seconds)</label>
+            <input id="timingOffsetInput" type="number" step="0.1" value="0" />
+          </div>
+          <div>
+            <label for="gapThresholdInput">Groq Dual-Pass Gap Threshold (seconds)</label>
+            <input id="gapThresholdInput" type="number" step="0.5" min="2" max="30" value="6" />
+          </div>
+          <div>
+            <label for="silenceRmsInput">Silence RMS Threshold</label>
+            <input id="silenceRmsInput" type="number" step="0.001" min="0.001" max="0.1" value="0.007" />
+          </div>
         </div>
         <div class="btn-row">
-          <button type="button" id="btnSaveExtractor" class="pill-btn btn-translate" onclick="saveAllSettings(false);hideWorkerUrlField()">Save Extractor Settings</button>
+          <button class="action primary" id="saveTuningBtn">Save Glossary & Timing</button>
         </div>
       </div>
     </section>
