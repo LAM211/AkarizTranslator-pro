@@ -76,6 +76,8 @@ let isRunning = false;
 let audioCtx = null;
 let rotationDeg = 0;
 let activeObjectUrl = null;
+let viewingLinkIndex = 0;
+let activePipelineLinkIndex = null;
 
 const el = {
   menuOpenBtn: document.getElementById("menuOpenBtn"),
@@ -96,6 +98,9 @@ const el = {
   targetLangSelect: document.getElementById("targetLangSelect"),
 
   videoFrame: document.getElementById("videoFrame"),
+  fullviewHud: document.getElementById("fullviewHud"),
+  fullviewHudBadge: document.getElementById("fullviewHudBadge"),
+  fullviewHudText: document.getElementById("fullviewHudText"),
   mediaPlayer: document.getElementById("mediaPlayer"),
   subtitleOverlay: document.getElementById("subtitleOverlay"),
   prevLinkBtn: document.getElementById("prevLinkBtn"),
@@ -158,6 +163,21 @@ const el = {
   clearLogBtn: document.getElementById("clearLogBtn")
 };
 
+function updateFullviewHud(msg, badge = null) {
+  if (el.fullviewHudText) {
+    el.fullviewHudText.textContent = msg || "Ready.";
+  }
+  if (el.fullviewHudBadge) {
+    if (badge) {
+      el.fullviewHudBadge.textContent = badge;
+    } else if (isRunning && Number.isInteger(activePipelineLinkIndex)) {
+      el.fullviewHudBadge.textContent = `BG #${activePipelineLinkIndex + 1} · VIEW #${viewingLinkIndex + 1}`;
+    } else {
+      el.fullviewHudBadge.textContent = `VIEW #${viewingLinkIndex + 1}`;
+    }
+  }
+}
+
 function log(msg) {
   const stamp = new Date().toLocaleTimeString("en-GB", { hour12: false });
   if (el.consoleLog) {
@@ -170,6 +190,7 @@ function setProgress(msg) {
   if (el.progressText) {
     el.progressText.textContent = msg;
   }
+  updateFullviewHud(msg);
 }
 
 function openDrawer() {
@@ -268,14 +289,14 @@ function tryRestoreCachedCuesForUrl(rawUrl, idx) {
   const key = getCacheKeyForLink(rawUrl);
   if (!key || !completedLinkCache.has(key)) return false;
   const cached = completedLinkCache.get(key);
-  state.cues = applyTimingOffsetAndSanitize(cached.cues, state.timingOffset);
+  state.cues = applyTimingOffsetAndSanitize(cached.cues, state.timingOffset, state.targetLanguage);
   if (cached.durationSec > 0) {
     state.totalMediaSec = cached.durationSec;
     updateQueueSummary();
   }
   updateSubtitleOverlay();
-  setProgress(`Link #${idx + 1} already translated (loaded from cache).`);
-  log(`[Cache Hit · Link #${idx + 1}] Restored ${state.cues.length} cues without re-running STT/Translate.`);
+  setProgress(`Link #${idx + 1} loaded from cache (${state.cues.length} cues).`);
+  log(`[Cache Hit · Link #${idx + 1}] Restored ${state.cues.length} cues.`);
   return true;
 }
 
@@ -296,7 +317,6 @@ async function fetchMediaBlobForLink(rawUrl, signal) {
 
   if (!res.ok) {
     const errJson = await res.json().catch(() => ({}));
-    // Fallback to /extract JSON mediaUrl if /audio endpoint is unavailable
     const extractRes = await fetch(extractorUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -330,7 +350,9 @@ function setPlayerBlob(blob, { autoPlay = false } = {}) {
 
 async function loadLinkIntoPlayer(rawUrl, idx, { autoPlay = false } = {}) {
   const url = (rawUrl || "").trim();
+  viewingLinkIndex = idx;
   setActiveLinkIndicator(idx);
+  updateFullviewHud(el.progressText?.textContent || "Ready.");
 
   if (!url) {
     log(`Link #${idx + 1} is empty.`);
@@ -391,12 +413,16 @@ function deleteLinkSlot(idx) {
     if (removed) completedLinkCache.delete(getCacheKeyForLink(removed));
     state.links = [""];
     state.activeLinkIndex = 0;
+    viewingLinkIndex = 0;
   } else {
     const removed = (state.links[idx] || "").trim();
     if (removed) completedLinkCache.delete(getCacheKeyForLink(removed));
     state.links.splice(idx, 1);
     if (state.activeLinkIndex >= state.links.length) {
       state.activeLinkIndex = state.links.length - 1;
+    }
+    if (viewingLinkIndex >= state.links.length) {
+      viewingLinkIndex = state.links.length - 1;
     }
   }
   renderLinkQueueInputs();
@@ -421,6 +447,10 @@ function renderLinkQueueInputs() {
 
     const row = document.createElement("div");
     row.className = `queue-row${isActive ? " active-link" : ""}`;
+
+    const numSpan = document.createElement("span");
+    numSpan.className = "queue-index-num";
+    numSpan.textContent = String(idx + 1);
 
     const input = document.createElement("input");
     input.type = "text";
@@ -457,9 +487,10 @@ function renderLinkQueueInputs() {
     loadBtn.className = "btn btn-sm";
     loadBtn.textContent = "Load";
     loadBtn.addEventListener("click", async () => {
-      await loadLinkIntoPlayer(state.links[idx], idx);
-      if (state.links[idx] && !completedLinkCache.has(getCacheKeyForLink(state.links[idx]))) {
-        runMediaPipeline({ targetIndex: idx, autoContinueQueue: true });
+      const trimmedVal = (state.links[idx] || "").trim();
+      await loadLinkIntoPlayer(trimmedVal, idx, { autoPlay: isDone });
+      if (trimmedVal && !completedLinkCache.has(getCacheKeyForLink(trimmedVal)) && !isRunning) {
+        runMediaPipeline({ targetIndex: idx, autoContinueQueue: true, switchViewToPipeline: true });
       }
     });
 
@@ -473,6 +504,7 @@ function renderLinkQueueInputs() {
     rightGroup.appendChild(loadBtn);
     rightGroup.appendChild(delBtn);
 
+    row.appendChild(numSpan);
     row.appendChild(input);
     row.appendChild(rightGroup);
     el.linkQueueList.appendChild(row);
@@ -978,10 +1010,12 @@ async function extractChunkedMonoWavInMemory(arrayBuffer, chunkDurationSec = 60)
   return { durationSec: totalSec, chunks };
 }
 
-async function fetchMediaArrayBufferForPipeline(rawUrl, signal) {
+async function fetchMediaArrayBufferForPipeline(rawUrl, signal, { loadIntoPlayer = true } = {}) {
   if (rawUrl) {
     const blob = await fetchMediaBlobForLink(rawUrl, signal);
-    setPlayerBlob(blob, { autoPlay: false });
+    if (loadIntoPlayer) {
+      setPlayerBlob(blob, { autoPlay: false });
+    }
     return blob.arrayBuffer();
   }
   const activeSrc = el.mediaPlayer.currentSrc || el.mediaPlayer.src;
@@ -991,31 +1025,40 @@ async function fetchMediaArrayBufferForPipeline(rawUrl, signal) {
   return res.arrayBuffer();
 }
 
-async function runSingleLinkPipeline(linkIndex) {
+async function runSingleLinkPipeline(linkIndex, { shouldLoadIntoPlayer = true } = {}) {
   const rawUrl = (state.links[linkIndex] || "").trim();
+  activePipelineLinkIndex = linkIndex;
   setActiveLinkIndicator(linkIndex);
 
   if (rawUrl && tryRestoreCachedCuesForUrl(rawUrl, linkIndex)) {
+    if (shouldLoadIntoPlayer && !el.mediaPlayer.src) {
+      await loadLinkIntoPlayer(rawUrl, linkIndex, { autoPlay: true });
+    }
     return;
   }
 
   const signal = abortController.signal;
   setProgress(`Link #${linkIndex + 1}: Fetching media & decoding audio...`);
-  const arrayBuffer = await fetchMediaArrayBufferForPipeline(rawUrl, signal);
+  const arrayBuffer = await fetchMediaArrayBufferForPipeline(rawUrl, signal, { loadIntoPlayer: shouldLoadIntoPlayer });
   const probeCtx = new (window.AudioContext || window.webkitAudioContext)();
   const probeBuffer = await probeCtx.decodeAudioData(arrayBuffer.slice(0));
   const effectiveChunkSec = applyAutoChunkByDuration(probeBuffer.duration);
   await probeCtx.close();
 
   const { durationSec, chunks } = await extractChunkedMonoWavInMemory(arrayBuffer, effectiveChunkSec);
-  state.totalMediaSec = durationSec;
-  updateQueueSummary();
+  if (shouldLoadIntoPlayer) {
+    state.totalMediaSec = durationSec;
+    updateQueueSummary();
+  }
   log(`[Link #${linkIndex + 1}] Extracted ${chunks.length} chunks (${effectiveChunkSec}s each, ${durationSec.toFixed(1)}s).`);
 
   const allRawSegments = [];
   for (const ch of chunks) {
     if (signal.aborted) break;
-    if (state.skipSilentChunks && ch.rms < state.silenceRmsThreshold) {
+    // Never skip the opening chunk (#0) when speech may start right from 0:00
+    const isOpeningChunk = ch.index === 0;
+    const effectiveThreshold = Math.min(state.silenceRmsThreshold, 0.0025);
+    if (!isOpeningChunk && state.skipSilentChunks && ch.rms < effectiveThreshold) {
       log(`[Link #${linkIndex + 1} · Chunk #${ch.index + 1}] Skipped silence (rms=${ch.rms.toFixed(5)})`);
       continue;
     }
@@ -1064,21 +1107,29 @@ async function runSingleLinkPipeline(linkIndex) {
     onLog: log
   });
 
-  state.cues = applyTimingOffsetAndSanitize(translated, state.timingOffset);
+  const sanitizedCues = applyTimingOffsetAndSanitize(translated, state.timingOffset, state.targetLanguage);
   if (rawUrl) {
     completedLinkCache.set(getCacheKeyForLink(rawUrl), {
-      cues: state.cues.map((c) => ({ ...c })),
+      cues: sanitizedCues.map((c) => ({ ...c })),
       durationSec
     });
   }
+
+  // Only update live player cues/playback if this link is the one currently being viewed
+  if (shouldLoadIntoPlayer || viewingLinkIndex === linkIndex) {
+    state.cues = sanitizedCues;
+    updateSubtitleOverlay();
+    if (shouldLoadIntoPlayer) {
+      el.mediaPlayer.play().catch(() => {});
+    }
+  }
+
   renderLinkQueueInputs();
-  updateSubtitleOverlay();
-  setProgress(`Link #${linkIndex + 1} complete! ${state.cues.length} cues ready.`);
-  log(`[Link #${linkIndex + 1}] Finished with ${state.cues.length} cues.`);
-  el.mediaPlayer.play().catch(() => {});
+  setProgress(`Link #${linkIndex + 1} complete! ${sanitizedCues.length} cues ready.`);
+  log(`[Link #${linkIndex + 1}] Finished with ${sanitizedCues.length} cues.`);
 }
 
-async function runMediaPipeline({ targetIndex = null, autoContinueQueue = true } = {}) {
+async function runMediaPipeline({ targetIndex = null, autoContinueQueue = true, switchViewToPipeline = false } = {}) {
   if (isRunning) {
     log("Pipeline is already running.");
     return;
@@ -1105,13 +1156,19 @@ async function runMediaPipeline({ targetIndex = null, autoContinueQueue = true }
       .map((x) => x.i);
 
     if (filledIndices.length === 0) {
-      await runSingleLinkPipeline(startIdx);
-    } else if (!autoContinueQueue || Number.isInteger(targetIndex)) {
-      await runSingleLinkPipeline(startIdx);
+      await runSingleLinkPipeline(startIdx, { shouldLoadIntoPlayer: true });
+    } else if (!autoContinueQueue) {
+      await runSingleLinkPipeline(startIdx, { shouldLoadIntoPlayer: true });
     } else {
-      for (const idx of filledIndices) {
+      for (let k = 0; k < filledIndices.length; k++) {
         if (abortController.signal.aborted) break;
-        await runSingleLinkPipeline(idx);
+        const idx = filledIndices[k];
+        const isFirst = k === 0;
+        const shouldLoad = isFirst && (switchViewToPipeline || !el.mediaPlayer.src);
+        if (shouldLoad) {
+          viewingLinkIndex = idx;
+        }
+        await runSingleLinkPipeline(idx, { shouldLoadIntoPlayer: shouldLoad });
       }
     }
 
@@ -1129,18 +1186,21 @@ async function runMediaPipeline({ targetIndex = null, autoContinueQueue = true }
     }
   } finally {
     isRunning = false;
+    activePipelineLinkIndex = null;
     abortController = null;
+    updateFullviewHud(el.progressText?.textContent || "Ready.", `VIEW #${viewingLinkIndex + 1}`);
   }
 }
 
 function stopPipeline() {
   if (abortController) abortController.abort();
   isRunning = false;
+  activePipelineLinkIndex = null;
   setProgress("Stopped.");
 }
 
 function stepQueueLink(delta) {
-  const nextIdx = state.activeLinkIndex + delta;
+  const nextIdx = viewingLinkIndex + delta;
   if (nextIdx < 0 || nextIdx >= state.links.length) {
     log("Reached queue boundary.");
     return;
@@ -1155,6 +1215,7 @@ function rotatePlayerVideo() {
 }
 
 async function toggleFullView() {
+  updateFullviewHud(el.progressText?.textContent || "Ready.");
   try {
     if (document.fullscreenElement) {
       await document.exitFullscreen();
@@ -1276,6 +1337,7 @@ function bindEvents() {
     completedLinkCache.clear();
     state.links = [""];
     state.activeLinkIndex = 0;
+    viewingLinkIndex = 0;
     renderLinkQueueInputs();
     log("Cleared link queue and translation cache.");
   });
@@ -1313,13 +1375,15 @@ function bindEvents() {
     const file = e.target.files?.[0];
     if (!file) return;
     const text = await file.text();
-    state.cues = applyTimingOffsetAndSanitize(parseSrtContent(text), state.timingOffset);
+    state.cues = applyTimingOffsetAndSanitize(parseSrtContent(text), state.timingOffset, state.targetLanguage);
     updateSubtitleOverlay();
     log(`Imported ${state.cues.length} cues from ${file.name}`);
   });
 
   el.exportSrtBtn.addEventListener("click", exportSubtitlesSrt);
-  el.runPipelineBtn.addEventListener("click", () => runMediaPipeline({ autoContinueQueue: true }));
+  el.runPipelineBtn.addEventListener("click", () =>
+    runMediaPipeline({ autoContinueQueue: true, switchViewToPipeline: false })
+  );
   el.stopPipelineBtn.addEventListener("click", stopPipeline);
 
   el.mediaPlayer.addEventListener("loadedmetadata", () => {
@@ -1330,12 +1394,16 @@ function bindEvents() {
   });
   el.mediaPlayer.addEventListener("timeupdate", updateSubtitleOverlay);
   el.mediaPlayer.addEventListener("ended", async () => {
-    const nextIdx = state.activeLinkIndex + 1;
-    if (!isRunning && nextIdx < state.links.length && (state.links[nextIdx] || "").trim()) {
+    if (isRunning) {
+      // Do not hijack playback while background queue translation is running
+      return;
+    }
+    const nextIdx = viewingLinkIndex + 1;
+    if (nextIdx < state.links.length && (state.links[nextIdx] || "").trim()) {
       log(`Auto-advancing to Link #${nextIdx + 1}...`);
       await loadLinkIntoPlayer(state.links[nextIdx], nextIdx, { autoPlay: true });
       if (!completedLinkCache.has(getCacheKeyForLink(state.links[nextIdx]))) {
-        runMediaPipeline({ targetIndex: nextIdx, autoContinueQueue: true });
+        runMediaPipeline({ targetIndex: nextIdx, autoContinueQueue: true, switchViewToPipeline: true });
       }
     }
   });
@@ -1419,8 +1487,10 @@ bindDrawerAndLogsSafe();
 
 try {
   loadStateFromStorage();
+  viewingLinkIndex = Math.max(0, Math.min(state.activeLinkIndex || 0, (state.links?.length || 1) - 1));
   syncUiFromState();
   bindEvents();
+  updateFullviewHud("Ready.", `VIEW #${viewingLinkIndex + 1}`);
   log("AkarizTranslator-pro V1.0.0.10 initialized.");
 } catch (initErr) {
   log(`Init Error: ${initErr.message}`);
