@@ -6,112 +6,103 @@
   <title>AkarizTranslator-pro · V1.0.0.10</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --panel: #131a26;
-      --panel-2: #192232;
-      --border: #263248;
-      --text: #e6edf7;
-      --muted: #93a4bc;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
+      --bg: #0a0d14;
+      --card: #121824;
+      --card-alt: #182030;
+      --border: #253047;
+      --text: #e8eef8;
+      --muted: #8fa1bc;
+      --primary: #38bdf8;
+      --success: #22c55e;
       --warn: #f59e0b;
-      --danger: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    header {
+    .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 12px 16px;
-      background: var(--panel);
+      background: var(--card);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 10;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-    .badge {
+    .brand-wrap { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .version-pill {
       font-size: 12px;
       padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent);
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
-    nav {
+    .nav-tabs {
       display: flex;
       gap: 8px;
       padding: 10px 16px;
-      background: var(--panel);
+      background: var(--card);
       border-bottom: 1px solid var(--border);
       overflow-x: auto;
     }
     .tab-btn {
-      background: var(--panel-2);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 8px;
       padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--muted);
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
     }
     .tab-btn.active {
-      background: var(--accent);
-      color: #061018;
-      border-color: var(--accent);
+      background: var(--primary);
+      color: #051018;
+      border-color: var(--primary);
     }
-    main { max-width: 980px; margin: 0 auto; padding: 16px; }
+    .container { max-width: 980px; margin: 0 auto; padding: 16px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
     .card {
-      background: var(--panel);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px;
       margin-bottom: 14px;
     }
-    .card-title { font-weight: 700; margin-bottom: 8px; color: var(--accent); }
+    .section-title { font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+    .sub-hint { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; margin-top: 8px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 8px; margin-bottom: 4px; }
     input, select, textarea {
       width: 100%;
       padding: 9px 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--panel-2);
+      background: var(--card-alt);
       color: var(--text);
       font-size: 14px;
     }
     textarea { min-height: 76px; resize: vertical; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    button.action {
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btn {
       padding: 9px 14px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--panel-2);
+      background: var(--card-alt);
       color: var(--text);
       font-weight: 600;
       cursor: pointer;
     }
-    button.action.primary {
-      background: var(--accent);
-      color: #061018;
-      border-color: var(--accent);
-    }
-    button.action.success {
-      background: var(--accent-2);
-      color: #05130a;
-      border-color: var(--accent-2);
-    }
-    .video-wrap {
+    .btn-primary { background: var(--primary); color: #051018; border-color: var(--primary); }
+    .btn-success { background: var(--success); color: #05140a; border-color: var(--success); }
+    .player-box {
       position: relative;
       background: #000;
       border-radius: 10px;
@@ -119,109 +110,119 @@
       border: 1px solid var(--border);
     }
     video { width: 100%; max-height: 420px; display: block; }
-    .sub-overlay {
+    .subtitle-overlay {
       position: absolute;
-      left: 5%;
-      right: 5%;
+      left: 6%;
+      right: 6%;
       bottom: 10%;
       text-align: center;
       pointer-events: none;
-      background: rgba(0, 0, 0, 0.68);
+      background: rgba(0, 0, 0, 0.7);
       padding: 6px 12px;
       border-radius: 8px;
       font-size: 18px;
       font-weight: 600;
       display: none;
     }
-    .sub-overlay.visible { display: block; }
-    .log-box {
-      background: #070b11;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
+    .subtitle-overlay.active { display: block; }
+    .cue-box, .log-box {
       max-height: 280px;
       overflow-y: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      padding: 10px;
+      font-size: 13px;
+    }
+    .log-box {
+      background: #070a10;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
       white-space: pre-wrap;
     }
-    .cue-list { max-height: 280px; overflow-y: auto; font-size: 13px; }
-    .cue-item { padding: 6px 8px; border-bottom: 1px solid var(--border); }
-    .cue-time { color: var(--accent); font-size: 11px; font-family: monospace; }
-    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .cue-row { padding: 6px 4px; border-bottom: 1px solid var(--border); }
+    .cue-ts { font-family: monospace; font-size: 11px; color: var(--primary); }
+    .slot-card {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+    }
+    .slot-title { font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+    .slot-meta { font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
+  <header class="topbar">
+    <div class="brand-wrap">
       <span>AkarizTranslator-pro</span>
-      <span class="badge">V1.0.0.10</span>
+      <span class="version-pill">V1.0.0.10</span>
     </div>
-    <div id="pipelineStatus" class="hint">Groq Dual-Pass STT + Gemini Tiered Translate</div>
+    <div class="slot-meta">Groq Dual-Pass STT + Gemini Tiered Translate</div>
   </header>
 
-  <nav>
-    <button class="tab-btn active" data-tab="player">Player & Pipeline</button>
+  <nav class="nav-tabs">
+    <button class="tab-btn active" data-tab="player">Player & Subtitles</button>
     <button class="tab-btn" data-tab="pipeline">AI Pipeline (Keys & Slots)</button>
     <button class="tab-btn" data-tab="glossary">Glossary & Timing</button>
   </nav>
 
-  <main>
-    <!-- TAB 1: PLAYER -->
+  <main class="container">
+    <!-- PLAYER TAB -->
     <section id="tab-player" class="tab-panel active">
       <div class="card">
-        <div class="card-title">Media Source & Subtitles</div>
+        <div class="section-title">Video / Stream Source</div>
         <div class="grid-2">
           <div>
-            <label for="videoUrlInput">Online Video / Stream URL</label>
+            <label for="videoUrlInput">Video / Stream URL</label>
             <input id="videoUrlInput" type="text" placeholder="https://..." />
           </div>
           <div>
-            <label for="workerUrlInput">Extractor / Proxy URL (Optional)</label>
+            <label for="workerUrlInput">Extractor / Worker URL</label>
             <input id="workerUrlInput" type="text" placeholder="https://your-worker.workers.dev" />
           </div>
         </div>
-        <div class="btn-row">
-          <button class="action primary" id="loadUrlBtn">Load URL</button>
-          <label class="action" for="localVideoInput" style="margin:0;">Pick Local Video</label>
+        <div class="btn-group">
+          <button class="btn btn-primary" id="loadUrlBtn">Load URL</button>
+          <label class="btn" for="localVideoInput" style="margin:0;">Local Video</label>
           <input id="localVideoInput" type="file" accept="video/*,audio/*" style="display:none;" />
-          <label class="action" for="localSrtInput" style="margin:0;">Load SRT</label>
+          <label class="btn" for="localSrtInput" style="margin:0;">Import SRT</label>
           <input id="localSrtInput" type="file" accept=".srt,.vtt,text/plain" style="display:none;" />
-          <button class="action" id="exportSrtBtn">Export SRT</button>
+          <button class="btn" id="exportSrtBtn">Export SRT</button>
         </div>
       </div>
 
       <div class="card">
-        <div class="video-wrap">
+        <div class="player-box">
           <video id="mediaPlayer" controls playsinline></video>
-          <div id="subtitleOverlay" class="sub-overlay"></div>
+          <div id="subtitleOverlay" class="subtitle-overlay"></div>
         </div>
-        <div class="btn-row">
-          <button class="action success" id="runPipelineBtn">Run STT + Translate</button>
-          <button class="action" id="stopPipelineBtn">Stop</button>
-          <button class="action" id="clearCuesBtn">Clear Subtitles</button>
+        <div class="btn-group">
+          <button class="btn btn-success" id="runPipelineBtn">Start STT + Translate</button>
+          <button class="btn" id="stopPipelineBtn">Stop</button>
+          <button class="btn" id="clearCuesBtn">Clear Cues</button>
         </div>
-        <div id="progressText" class="hint">Ready.</div>
+        <div id="progressText" class="sub-hint" style="margin-top:8px;">Ready.</div>
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <div class="card-title">Translated Subtitles (Burmese)</div>
-          <div id="cueList" class="cue-list"></div>
+          <div class="section-title">Burmese Subtitles</div>
+          <div id="cueList" class="cue-box"></div>
         </div>
         <div class="card">
-          <div class="card-title">Pipeline Console Log</div>
+          <div class="section-title">Execution Log</div>
           <div id="consoleLog" class="log-box"></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: AI PIPELINE -->
+    <!-- AI PIPELINE TAB -->
     <section id="tab-pipeline" class="tab-panel">
       <div class="card">
-        <div class="card-title">Groq Dual-Pass STT (Groq Key #1 + Groq Key #2)</div>
-        <div class="hint">
-          Pass 1 (Key #1, temp=0) ဖြင့် အခြေခံ ဖမ်းယူပြီး၊ line နည်းခြင်း သို့မဟုတ် 6s ကျော် gap ရှိလျှင် Pass 2 (Key #2, temp=0.2) ဖြင့် ပြတ်ကျန် segment များ ဖြည့်စွက်ပါမည်။
+        <div class="section-title">Groq STT Keys (3-Step Smart Dual-Pass)</div>
+        <div class="sub-hint">
+          Key #1 (temp=0) ဖြင့် အဓိက ဖမ်းယူပြီး၊ line နည်းခြင်း သို့မဟုတ် 6s ကျော် gap ရှိလျှင် Key #2 (temp=0.2) ဖြင့် ပြတ်ကျန် segment များ ဖြည့်စွက်ပါမည်။
         </div>
         <div class="grid-2">
           <div>
@@ -244,8 +245,8 @@
       </div>
 
       <div class="card">
-        <div class="card-title">Gemini Tiered Translation (2-Way Parallel Flash-Lite + Anchor/Rescue Flash)</div>
-        <div class="hint">
+        <div class="section-title">Gemini Translation Keys (Anchor + 2-Way Parallel Flash-Lite + Rescue)</div>
+        <div class="sub-hint">
           Batch #0 ကို Quality Flash (Key #3) ဖြင့် context anchor ယူပြီး၊ နောက် batch များကို Flash-Lite (Key #1 & #2) ဖြင့် 2-way parallel ဘာသာပြန်ပါမည်။ ပြဿနာရှိလျှင် Key #3 မှ rescue လုပ်ပါမည်။
         </div>
         <div class="grid-2">
@@ -277,41 +278,41 @@
       </div>
 
       <div class="card">
-        <div class="card-title">Active Slot Summary</div>
+        <div class="section-title">4-Slot Configuration Overview</div>
         <div id="fourSlotsContainer" class="grid-2"></div>
-        <div class="btn-row">
-          <button class="action primary" id="savePipelineBtn">Save AI Pipeline Settings</button>
-          <button class="action" id="testApisBtn">Test Groq & Gemini Keys</button>
+        <div class="btn-group">
+          <button class="btn btn-primary" id="savePipelineBtn">Save Pipeline</button>
+          <button class="btn" id="testApisBtn">Test Keys</button>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: GLOSSARY & TIMING -->
+    <!-- GLOSSARY & TIMING TAB -->
     <section id="tab-glossary" class="tab-panel">
       <div class="card">
-        <div class="card-title">Glossary & Timing Tuning</div>
-        <label for="glossaryInput">Glossary (one term or `Source=Burmese` per line)</label>
-        <textarea id="glossaryInput" placeholder="Example:&#10;Jiang=ကျန်း&#10;Lin=လင်း"></textarea>
+        <div class="section-title">Glossary & Timing</div>
+        <label for="glossaryInput">Glossary Terms (one per line, e.g. Name=Burmese)</label>
+        <textarea id="glossaryInput" placeholder="Name=Burmese"></textarea>
         <div class="grid-2">
           <div>
-            <label for="chunkSecInput">Chunk Duration (seconds, 0 = Auto)</label>
+            <label for="chunkSecInput">Chunk Duration (sec, 0 = Auto)</label>
             <input id="chunkSecInput" type="number" min="0" max="300" value="0" />
           </div>
           <div>
-            <label for="timingOffsetInput">Subtitle Timing Offset (seconds)</label>
+            <label for="timingOffsetInput">Timing Offset (sec)</label>
             <input id="timingOffsetInput" type="number" step="0.1" value="0" />
           </div>
           <div>
-            <label for="gapThresholdInput">Groq Dual-Pass Gap Threshold (seconds)</label>
+            <label for="gapThresholdInput">Dual-Pass Gap Threshold (sec)</label>
             <input id="gapThresholdInput" type="number" step="0.5" min="2" max="30" value="6" />
           </div>
           <div>
             <label for="silenceRmsInput">Silence RMS Threshold</label>
-            <input id="silenceRmsInput" type="number" step="0.001" min="0.001" max="0.1" value="0.007" />
+            <input id="silenceRmsInput" type="number" step="0.001" min="0.0005" max="0.1" value="0.007" />
           </div>
         </div>
-        <div class="btn-row">
-          <button class="action primary" id="saveTuningBtn">Save Glossary & Timing</button>
+        <div class="btn-group">
+          <button class="btn btn-primary" id="saveTuningBtn">Save Settings</button>
         </div>
       </div>
     </section>
