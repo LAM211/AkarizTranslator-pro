@@ -261,7 +261,10 @@
       <div class="card">
         <div class="log-header">
           <strong class="card-title">Pipeline Console Log</strong>
-          <button type="button" id="btnClearLog" class="pill-btn btn-log-clear" onclick="clearConsoleLog()">Clear</button>
+          <div class="btn-row" style="gap:6px;">
+            <button type="button" id="btnCopyLog" class="pill-btn" onclick="copyConsoleLog(this)">Copy</button>
+            <button type="button" id="btnClearLog" class="pill-btn btn-log-clear" onclick="clearConsoleLog()">Clear</button>
+          </div>
         </div>
         <div id="consoleLogBox" class="log-area"></div>
       </div>
