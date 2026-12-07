@@ -1,6 +1,13 @@
 // app.js — Main controller for AkarizTranslator-pro V1.0.0.10
 
-import { getModelsForProvider, normalizeSlotConfig } from "./models.js?v=1.0.0.10";
+import {
+  CUSTOM_MODEL_VALUE,
+  SOURCE_LANGUAGES,
+  TARGET_LANGUAGES,
+  getModelsForProvider,
+  normalizeSlotConfig,
+  resolveModelId
+} from "./models.js?v=1.0.0.10";
 import {
   applyTimingOffsetAndSanitize,
   transcribeChunkWithGroqDualPass,
@@ -12,6 +19,9 @@ const DEFAULT_SILENCE_RMS = 0.007;
 const MAX_QUEUE = 10;
 
 const state = {
+  sourceLanguage: "auto",
+  targetLanguage: "my",
+
   groqKey1: "",
   groqKey2: "",
   sttModel1: "whisper-large-v3",
@@ -20,7 +30,9 @@ const state = {
   geminiKey2: "",
   geminiKey3: "",
   translateLiteModel: "gemini-2.5-flash-lite",
+  translateLiteCustomModel: "",
   translateQualityModel: "gemini-2.5-flash",
+  translateQualityCustomModel: "",
   batchSize: 12,
   glossary: "",
   chunkSec: 0,
@@ -38,15 +50,27 @@ const state = {
   timingOffset: 0,
 
   links: [""],
+  activeLinkIndex: 0,
   workerUrl: "",
   cookiesText: "",
   cues: [],
   totalMediaSec: 0
 };
 
+// In-memory completed translation cache per link signature (cleared on link removal/clear or page reload)
+const completedLinkCache = new Map();
+const keyTestStatuses = {
+  groq1: "Untested",
+  groq2: "Untested",
+  gemini1: "Untested",
+  gemini2: "Untested",
+  gemini3: "Untested"
+};
+
 let abortController = null;
 let isRunning = false;
 let audioCtx = null;
+let rotationDeg = 0;
 
 const el = {
   menuOpenBtn: document.getElementById("menuOpenBtn"),
@@ -63,11 +87,19 @@ const el = {
   clearPlayerBtn: document.getElementById("clearPlayerBtn"),
   linkQueueList: document.getElementById("linkQueueList"),
 
+  sourceLangSelect: document.getElementById("sourceLangSelect"),
+  targetLangSelect: document.getElementById("targetLangSelect"),
+
+  videoFrame: document.getElementById("videoFrame"),
   mediaPlayer: document.getElementById("mediaPlayer"),
   subtitleOverlay: document.getElementById("subtitleOverlay"),
+  prevLinkBtn: document.getElementById("prevLinkBtn"),
+  nextLinkBtn: document.getElementById("nextLinkBtn"),
+  rotatePlayerBtn: document.getElementById("rotatePlayerBtn"),
+  fullViewBtn: document.getElementById("fullViewBtn"),
+
   runPipelineBtn: document.getElementById("runPipelineBtn"),
   stopPipelineBtn: document.getElementById("stopPipelineBtn"),
-  clearCuesBtn: document.getElementById("clearCuesBtn"),
   localVideoInput: document.getElementById("localVideoInput"),
   localSrtInput: document.getElementById("localSrtInput"),
   exportSrtBtn: document.getElementById("exportSrtBtn"),
@@ -96,12 +128,15 @@ const el = {
   geminiKey2Input: document.getElementById("geminiKey2Input"),
   geminiKey3Input: document.getElementById("geminiKey3Input"),
   translateLiteModelSelect: document.getElementById("translateLiteModelSelect"),
+  translateLiteCustomInput: document.getElementById("translateLiteCustomInput"),
   translateQualityModelSelect: document.getElementById("translateQualityModelSelect"),
+  translateQualityCustomInput: document.getElementById("translateQualityCustomInput"),
   chunkSecInput: document.getElementById("chunkSecInput"),
   gapThresholdInput: document.getElementById("gapThresholdInput"),
   batchSizeInput: document.getElementById("batchSizeInput"),
   silenceRmsInput: document.getElementById("silenceRmsInput"),
   glossaryInput: document.getElementById("glossaryInput"),
+  perKeyTestContainer: document.getElementById("perKeyTestContainer"),
   fourSlotsContainer: document.getElementById("fourSlotsContainer"),
   savePipelineBtn: document.getElementById("savePipelineBtn"),
   testApisBtn: document.getElementById("testApisBtn"),
@@ -162,16 +197,64 @@ function resolveMediaUrl(rawUrl) {
   return trimmed;
 }
 
-function loadLinkIntoPlayer(rawUrl, idx) {
+function getCacheKeyForLink(rawUrl) {
+  return `${(rawUrl || "").trim()}::${state.targetLanguage}`;
+}
+
+function tryRestoreCachedCuesForUrl(rawUrl, idx) {
+  const key = getCacheKeyForLink(rawUrl);
+  if (!key || !completedLinkCache.has(key)) return false;
+  const cached = completedLinkCache.get(key);
+  state.cues = applyTimingOffsetAndSanitize(cached.cues, state.timingOffset);
+  if (cached.durationSec > 0) {
+    state.totalMediaSec = cached.durationSec;
+    updateQueueSummary();
+  }
+  updateSubtitleOverlay();
+  setProgress(`Link #${idx + 1} already translated (loaded from cache).`);
+  log(`[Cache Hit · Link #${idx + 1}] Restored ${state.cues.length} cues without re-running STT/Translate.`);
+  return true;
+}
+
+function loadLinkIntoPlayer(rawUrl, idx, { autoPlay = false } = {}) {
   const url = (rawUrl || "").trim();
+  state.activeLinkIndex = idx;
+  renderLinkQueueInputs();
+
   if (!url) {
     log(`Link #${idx + 1} is empty.`);
     return;
   }
   const finalUrl = resolveMediaUrl(url);
   el.mediaPlayer.src = finalUrl;
+  const restored = tryRestoreCachedCuesForUrl(url, idx);
+  if (!restored) {
+    state.cues = [];
+    updateSubtitleOverlay();
+    setProgress(`Loaded #${idx + 1} stream.`);
+  }
   log(`Loaded #${idx + 1} into player: ${finalUrl}`);
-  setProgress(`Loaded #${idx + 1} stream.`);
+  if (autoPlay) {
+    el.mediaPlayer.play().catch(() => {});
+  }
+}
+
+function deleteLinkSlot(idx) {
+  if (state.links.length <= 1) {
+    const removed = (state.links[0] || "").trim();
+    if (removed) completedLinkCache.delete(getCacheKeyForLink(removed));
+    state.links = [""];
+    state.activeLinkIndex = 0;
+  } else {
+    const removed = (state.links[idx] || "").trim();
+    if (removed) completedLinkCache.delete(getCacheKeyForLink(removed));
+    state.links.splice(idx, 1);
+    if (state.activeLinkIndex >= state.links.length) {
+      state.activeLinkIndex = state.links.length - 1;
+    }
+  }
+  renderLinkQueueInputs();
+  log(`Removed link #${idx + 1}.`);
 }
 
 function renderLinkQueueInputs() {
@@ -181,18 +264,21 @@ function renderLinkQueueInputs() {
   if (state.links.length > MAX_QUEUE) {
     state.links = state.links.slice(0, MAX_QUEUE);
   }
+  if (state.activeLinkIndex < 0 || state.activeLinkIndex >= state.links.length) {
+    state.activeLinkIndex = 0;
+  }
 
   el.linkQueueList.innerHTML = "";
   state.links.forEach((val, idx) => {
-    const wrap = document.createElement("div");
-    wrap.style.marginBottom = "8px";
-
-    const badge = document.createElement("div");
-    badge.className = "queue-badge";
-    badge.textContent = `Link #${idx + 1}`;
+    const isActive = idx === state.activeLinkIndex;
+    const isDone = val && val.trim() && completedLinkCache.has(getCacheKeyForLink(val));
 
     const row = document.createElement("div");
-    row.className = "queue-item-row";
+    row.className = `queue-row${isActive ? " active-link" : ""}`;
+
+    const num = document.createElement("span");
+    num.className = "queue-num";
+    num.textContent = `#${idx + 1}`;
 
     const input = document.createElement("input");
     input.type = "text";
@@ -202,18 +288,53 @@ function renderLinkQueueInputs() {
       state.links[idx] = e.target.value;
       updateQueueSummary();
     });
+    input.addEventListener("focus", () => {
+      state.activeLinkIndex = idx;
+      renderLinkQueueInputs();
+    });
+
+    const rightGroup = document.createElement("div");
+    rightGroup.style.display = "flex";
+    rightGroup.style.alignItems = "center";
+    rightGroup.style.gap = "5px";
+
+    if (isActive) {
+      const tag = document.createElement("span");
+      tag.className = "queue-status-tag tag-active";
+      tag.textContent = "Playing";
+      rightGroup.appendChild(tag);
+    } else if (isDone) {
+      const tag = document.createElement("span");
+      tag.className = "queue-status-tag tag-done";
+      tag.textContent = "Done";
+      rightGroup.appendChild(tag);
+    }
 
     const loadBtn = document.createElement("button");
     loadBtn.type = "button";
     loadBtn.className = "btn btn-sm";
     loadBtn.textContent = "Load";
-    loadBtn.addEventListener("click", () => loadLinkIntoPlayer(state.links[idx], idx));
+    loadBtn.addEventListener("click", () => {
+      loadLinkIntoPlayer(state.links[idx], idx);
+      if (state.links[idx] && !completedLinkCache.has(getCacheKeyForLink(state.links[idx]))) {
+        runMediaPipeline({ targetIndex: idx, autoContinueQueue: true });
+      }
+    });
 
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn btn-danger btn-sm";
+    delBtn.textContent = "✕";
+    delBtn.title = `Delete #${idx + 1}`;
+    delBtn.addEventListener("click", () => deleteLinkSlot(idx));
+
+    rightGroup.appendChild(loadBtn);
+    rightGroup.appendChild(delBtn);
+
+    row.appendChild(num);
     row.appendChild(input);
-    row.appendChild(loadBtn);
-    wrap.appendChild(badge);
-    wrap.appendChild(row);
-    el.linkQueueList.appendChild(wrap);
+    row.appendChild(rightGroup);
+    el.linkQueueList.appendChild(row);
   });
 
   updateQueueSummary();
@@ -303,15 +424,70 @@ function populateSelect(selectEl, options, selectedValue) {
   if (!selectEl.value && options[0]) selectEl.value = options[0].id;
 }
 
+function syncCustomModelInputs() {
+  const liteIsCustom = el.translateLiteModelSelect.value === CUSTOM_MODEL_VALUE;
+  el.translateLiteCustomInput.style.display = liteIsCustom ? "block" : "none";
+
+  const qualIsCustom = el.translateQualityModelSelect.value === CUSTOM_MODEL_VALUE;
+  el.translateQualityCustomInput.style.display = qualIsCustom ? "block" : "none";
+}
+
+function getEffectiveLiteModel() {
+  return resolveModelId(el.translateLiteModelSelect.value, el.translateLiteCustomInput.value);
+}
+
+function getEffectiveQualityModel() {
+  return resolveModelId(el.translateQualityModelSelect.value, el.translateQualityCustomInput.value);
+}
+
+function renderPerKeyTestRows() {
+  const items = [
+    { id: "groq1", label: "Groq Key #1 (Primary STT)", getKey: () => el.groqKey1Input.value.trim() },
+    { id: "groq2", label: "Groq Key #2 (Recovery STT)", getKey: () => el.groqKey2Input.value.trim() },
+    { id: "gemini1", label: "Gemini Key #1 (Flash-Lite A)", getKey: () => el.geminiKey1Input.value.trim() },
+    { id: "gemini2", label: "Gemini Key #2 (Flash-Lite B)", getKey: () => el.geminiKey2Input.value.trim() },
+    { id: "gemini3", label: "Gemini Key #3 (Quality Flash)", getKey: () => el.geminiKey3Input.value.trim() }
+  ];
+
+  el.perKeyTestContainer.innerHTML = "";
+  for (const item of items) {
+    const statusText = keyTestStatuses[item.id] || "Untested";
+    const statusClass = statusText.startsWith("OK")
+      ? "status-ok"
+      : statusText === "Untested"
+        ? ""
+        : "status-err";
+
+    const row = document.createElement("div");
+    row.className = "key-test-row";
+
+    const left = document.createElement("div");
+    left.innerHTML = `<strong>${item.label}</strong> <span class="key-status-badge ${statusClass}">${statusText}</span>`;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-sm";
+    btn.textContent = "Test";
+    btn.addEventListener("click", () => testSingleKey(item.id, item.label, item.getKey()));
+
+    row.appendChild(left);
+    row.appendChild(btn);
+    el.perKeyTestContainer.appendChild(row);
+  }
+}
+
 function renderFourSlotsUi() {
+  const effectiveLite = getEffectiveLiteModel();
+  const effectiveQuality = getEffectiveQualityModel();
+
   const slots = [
     normalizeSlotConfig({ id: "slot-1", model: state.sttModel1, apiKey: state.groqKey1 }, 0),
     normalizeSlotConfig({ id: "slot-2", model: state.sttModel2, apiKey: state.groqKey2 }, 1),
     normalizeSlotConfig(
-      { id: "slot-3", model: state.translateLiteModel, apiKey: state.geminiKey1, secondaryKey: state.geminiKey2 },
+      { id: "slot-3", model: effectiveLite, apiKey: state.geminiKey1, secondaryKey: state.geminiKey2 },
       2
     ),
-    normalizeSlotConfig({ id: "slot-4", model: state.translateQualityModel, apiKey: state.geminiKey3 }, 3)
+    normalizeSlotConfig({ id: "slot-4", model: effectiveQuality, apiKey: state.geminiKey3 }, 3)
   ];
 
   el.fourSlotsContainer.innerHTML = "";
@@ -333,10 +509,17 @@ function renderFourSlotsUi() {
 }
 
 function syncUiFromState() {
+  populateSelect(el.sourceLangSelect, SOURCE_LANGUAGES, state.sourceLanguage);
+  populateSelect(el.targetLangSelect, TARGET_LANGUAGES, state.targetLanguage);
+
   populateSelect(el.sttModel1Select, getModelsForProvider("groq", "stt"), state.sttModel1);
   populateSelect(el.sttModel2Select, getModelsForProvider("groq", "stt"), state.sttModel2);
   populateSelect(el.translateLiteModelSelect, getModelsForProvider("gemini", "translate"), state.translateLiteModel);
   populateSelect(el.translateQualityModelSelect, getModelsForProvider("gemini", "translate"), state.translateQualityModel);
+
+  el.translateLiteCustomInput.value = state.translateLiteCustomModel || "";
+  el.translateQualityCustomInput.value = state.translateQualityCustomModel || "";
+  syncCustomModelInputs();
 
   el.groqKey1Input.value = state.groqKey1;
   el.groqKey2Input.value = state.groqKey2;
@@ -369,10 +552,14 @@ function syncUiFromState() {
 
   renderLinkQueueInputs();
   applyPlayerVisualSettings();
+  renderPerKeyTestRows();
   renderFourSlotsUi();
 }
 
 function readUiToState() {
+  state.sourceLanguage = el.sourceLangSelect.value || "auto";
+  state.targetLanguage = el.targetLangSelect.value || "my";
+
   state.groqKey1 = el.groqKey1Input.value.trim();
   state.groqKey2 = el.groqKey2Input.value.trim();
   state.sttModel1 = el.sttModel1Select.value || "whisper-large-v3";
@@ -382,7 +569,9 @@ function readUiToState() {
   state.geminiKey2 = el.geminiKey2Input.value.trim();
   state.geminiKey3 = el.geminiKey3Input.value.trim();
   state.translateLiteModel = el.translateLiteModelSelect.value || "gemini-2.5-flash-lite";
+  state.translateLiteCustomModel = el.translateLiteCustomInput.value.trim();
   state.translateQualityModel = el.translateQualityModelSelect.value || "gemini-2.5-flash";
+  state.translateQualityCustomModel = el.translateQualityCustomInput.value.trim();
 
   state.chunkSec = Math.max(0, Number(el.chunkSecInput.value) || 0);
   state.gapThresholdSec = Math.max(2, Number(el.gapThresholdInput.value) || 6);
@@ -410,6 +599,8 @@ function saveStateToStorage(message = "Settings saved.") {
   renderFourSlotsUi();
   updateSubtitleOverlay();
   const payload = {
+    sourceLanguage: state.sourceLanguage,
+    targetLanguage: state.targetLanguage,
     groqKey1: state.groqKey1,
     groqKey2: state.groqKey2,
     sttModel1: state.sttModel1,
@@ -418,7 +609,9 @@ function saveStateToStorage(message = "Settings saved.") {
     geminiKey2: state.geminiKey2,
     geminiKey3: state.geminiKey3,
     translateLiteModel: state.translateLiteModel,
+    translateLiteCustomModel: state.translateLiteCustomModel,
     translateQualityModel: state.translateQualityModel,
+    translateQualityCustomModel: state.translateQualityCustomModel,
     batchSize: state.batchSize,
     glossary: state.glossary,
     chunkSec: state.chunkSec,
@@ -637,13 +830,6 @@ async function extractChunkedMonoWavInMemory(arrayBuffer, chunkDurationSec = 60)
 }
 
 async function fetchMediaArrayBufferForPipeline() {
-  const currentSrc = el.mediaPlayer.currentSrc || el.mediaPlayer.src;
-  if (!currentSrc) {
-    const firstValid = state.links.find((u) => u && u.trim());
-    if (firstValid) {
-      el.mediaPlayer.src = resolveMediaUrl(firstValid);
-    }
-  }
   const activeSrc = el.mediaPlayer.currentSrc || el.mediaPlayer.src;
   if (!activeSrc) throw new Error("No media loaded in player.");
   const headers = {};
@@ -655,7 +841,98 @@ async function fetchMediaArrayBufferForPipeline() {
   return res.arrayBuffer();
 }
 
-async function runMediaPipeline() {
+async function runSingleLinkPipeline(linkIndex) {
+  const rawUrl = (state.links[linkIndex] || "").trim();
+  state.activeLinkIndex = linkIndex;
+  renderLinkQueueInputs();
+
+  if (rawUrl && tryRestoreCachedCuesForUrl(rawUrl, linkIndex)) {
+    return;
+  }
+
+  if (rawUrl) {
+    el.mediaPlayer.src = resolveMediaUrl(rawUrl);
+  }
+
+  const signal = abortController.signal;
+  setProgress(`Link #${linkIndex + 1}: Decoding audio & building chunks...`);
+  const arrayBuffer = await fetchMediaArrayBufferForPipeline();
+  const probeCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const probeBuffer = await probeCtx.decodeAudioData(arrayBuffer.slice(0));
+  const effectiveChunkSec = applyAutoChunkByDuration(probeBuffer.duration);
+  await probeCtx.close();
+
+  const { durationSec, chunks } = await extractChunkedMonoWavInMemory(arrayBuffer, effectiveChunkSec);
+  state.totalMediaSec = durationSec;
+  updateQueueSummary();
+  log(`[Link #${linkIndex + 1}] Extracted ${chunks.length} chunks (${effectiveChunkSec}s each, ${durationSec.toFixed(1)}s).`);
+
+  const allRawSegments = [];
+  for (const ch of chunks) {
+    if (signal.aborted) break;
+    if (state.skipSilentChunks && ch.rms < state.silenceRmsThreshold) {
+      log(`[Link #${linkIndex + 1} · Chunk #${ch.index + 1}] Skipped silence (rms=${ch.rms.toFixed(5)})`);
+      continue;
+    }
+
+    setProgress(`Link #${linkIndex + 1}: STT Chunk #${ch.index + 1}/${chunks.length}...`);
+    const segs = await transcribeChunkWithGroqDualPass({
+      wavBlob: ch.wavBlob,
+      chunkStartSec: ch.startSec,
+      chunkDurationSec: ch.durationSec,
+      sttConfig: {
+        primaryKey: state.groqKey1,
+        recoveryKey: state.groqKey2,
+        primaryModel: state.sttModel1,
+        recoveryModel: state.sttModel2,
+        primaryTemperature: 0,
+        recoveryTemperature: 0.2,
+        gapThresholdSec: state.gapThresholdSec
+      },
+      glossaryPrompt: state.glossary,
+      sourceLanguage: state.sourceLanguage,
+      signal,
+      onLog: log
+    });
+    allRawSegments.push(...segs);
+  }
+
+  if (signal.aborted) return;
+
+  allRawSegments.sort((a, b) => a.start - b.start);
+  log(`[Link #${linkIndex + 1}] STT complete (${allRawSegments.length} segments). Translating...`);
+  setProgress(`Link #${linkIndex + 1}: Translating ${allRawSegments.length} segments...`);
+
+  const translated = await translateSegmentsWithGeminiTiered({
+    segments: allRawSegments,
+    translateConfig: {
+      liteKey1: state.geminiKey1,
+      liteKey2: state.geminiKey2,
+      qualityKey3: state.geminiKey3,
+      speedModel: getEffectiveLiteModel(),
+      qualityModel: getEffectiveQualityModel(),
+      batchSize: state.batchSize
+    },
+    glossaryText: state.glossary,
+    targetLanguage: state.targetLanguage,
+    signal,
+    onLog: log
+  });
+
+  state.cues = applyTimingOffsetAndSanitize(translated, state.timingOffset);
+  if (rawUrl) {
+    completedLinkCache.set(getCacheKeyForLink(rawUrl), {
+      cues: state.cues.map((c) => ({ ...c })),
+      durationSec
+    });
+  }
+  renderLinkQueueInputs();
+  updateSubtitleOverlay();
+  setProgress(`Link #${linkIndex + 1} complete! ${state.cues.length} cues ready.`);
+  log(`[Link #${linkIndex + 1}] Finished with ${state.cues.length} cues.`);
+}
+
+async function runMediaPipeline({ targetIndex = null, autoContinueQueue = true } = {}) {
   if (isRunning) {
     log("Pipeline is already running.");
     return;
@@ -673,81 +950,31 @@ async function runMediaPipeline() {
 
   isRunning = true;
   abortController = new AbortController();
-  const signal = abortController.signal;
 
   try {
-    setProgress("Decoding audio & building chunks...");
-    const arrayBuffer = await fetchMediaArrayBufferForPipeline();
-    const probeCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const probeBuffer = await probeCtx.decodeAudioData(arrayBuffer.slice(0));
-    const effectiveChunkSec = applyAutoChunkByDuration(probeBuffer.duration);
-    await probeCtx.close();
+    const startIdx = Number.isInteger(targetIndex) ? targetIndex : state.activeLinkIndex;
+    const filledIndices = state.links
+      .map((u, i) => ({ u: (u || "").trim(), i }))
+      .filter((x) => x.u.length > 0 && x.i >= startIdx)
+      .map((x) => x.i);
 
-    const { durationSec, chunks } = await extractChunkedMonoWavInMemory(arrayBuffer, effectiveChunkSec);
-    state.totalMediaSec = durationSec;
-    updateQueueSummary();
-    log(`Extracted ${chunks.length} chunks (${effectiveChunkSec}s each, total ${durationSec.toFixed(1)}s).`);
-
-    const allRawSegments = [];
-    for (const ch of chunks) {
-      if (signal.aborted) break;
-      if (state.skipSilentChunks && ch.rms < state.silenceRmsThreshold) {
-        log(`[Chunk #${ch.index + 1}] Skipped silence (rms=${ch.rms.toFixed(5)})`);
-        continue;
+    if (filledIndices.length === 0) {
+      await runSingleLinkPipeline(startIdx);
+    } else if (!autoContinueQueue || Number.isInteger(targetIndex)) {
+      await runSingleLinkPipeline(startIdx);
+    } else {
+      for (const idx of filledIndices) {
+        if (abortController.signal.aborted) break;
+        await runSingleLinkPipeline(idx);
       }
-
-      setProgress(`STT Chunk #${ch.index + 1}/${chunks.length}...`);
-      const segs = await transcribeChunkWithGroqDualPass({
-        wavBlob: ch.wavBlob,
-        chunkStartSec: ch.startSec,
-        chunkDurationSec: ch.durationSec,
-        sttConfig: {
-          primaryKey: state.groqKey1,
-          recoveryKey: state.groqKey2,
-          primaryModel: state.sttModel1,
-          recoveryModel: state.sttModel2,
-          primaryTemperature: 0,
-          recoveryTemperature: 0.2,
-          gapThresholdSec: state.gapThresholdSec
-        },
-        glossaryPrompt: state.glossary,
-        signal,
-        onLog: log
-      });
-      allRawSegments.push(...segs);
     }
 
-    if (signal.aborted) {
+    if (abortController.signal.aborted) {
       log("Pipeline stopped by user.");
       setProgress("Stopped.");
-      return;
     }
-
-    allRawSegments.sort((a, b) => a.start - b.start);
-    log(`STT complete (${allRawSegments.length} segments). Running Gemini tiered translation...`);
-    setProgress(`Translating ${allRawSegments.length} segments...`);
-
-    const translated = await translateSegmentsWithGeminiTiered({
-      segments: allRawSegments,
-      translateConfig: {
-        liteKey1: state.geminiKey1,
-        liteKey2: state.geminiKey2,
-        qualityKey3: state.geminiKey3,
-        speedModel: state.translateLiteModel,
-        qualityModel: state.translateQualityModel,
-        batchSize: state.batchSize
-      },
-      glossaryText: state.glossary,
-      signal,
-      onLog: log
-    });
-
-    state.cues = applyTimingOffsetAndSanitize(translated, state.timingOffset);
-    updateSubtitleOverlay();
-    setProgress(`Complete! ${state.cues.length} Burmese cues ready.`);
-    log(`Finished with ${state.cues.length} valid cues.`);
   } catch (err) {
-    if (signal.aborted) {
+    if (abortController?.signal.aborted) {
       log("Pipeline aborted.");
       setProgress("Stopped.");
     } else {
@@ -764,6 +991,92 @@ function stopPipeline() {
   if (abortController) abortController.abort();
   isRunning = false;
   setProgress("Stopped.");
+}
+
+function stepQueueLink(delta) {
+  const nextIdx = state.activeLinkIndex + delta;
+  if (nextIdx < 0 || nextIdx >= state.links.length) {
+    log("Reached queue boundary.");
+    return;
+  }
+  loadLinkIntoPlayer(state.links[nextIdx], nextIdx, { autoPlay: true });
+}
+
+function rotatePlayerVideo() {
+  rotationDeg = (rotationDeg + 90) % 360;
+  el.mediaPlayer.style.transform = `rotate(${rotationDeg}deg)`;
+  log(`Rotated video to ${rotationDeg}°`);
+}
+
+async function toggleFullView() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      log("Exited Full View.");
+      return;
+    }
+    if (el.videoFrame.requestFullscreen) {
+      await el.videoFrame.requestFullscreen();
+      log("Entered Full View.");
+      return;
+    }
+  } catch {
+    // Fallback to pseudo-fullscreen when native fullscreen is blocked in WebView
+  }
+  el.videoFrame.classList.toggle("pseudo-fullscreen");
+  log(el.videoFrame.classList.contains("pseudo-fullscreen") ? "Entered Full View." : "Exited Full View.");
+}
+
+async function testSingleKey(keyId, label, apiKey) {
+  readUiToState();
+  if (!apiKey) {
+    keyTestStatuses[keyId] = "Empty Key";
+    renderPerKeyTestRows();
+    log(`${label}: no key entered.`);
+    return;
+  }
+
+  keyTestStatuses[keyId] = "Testing...";
+  renderPerKeyTestRows();
+
+  try {
+    if (keyId === "groq1" || keyId === "groq2") {
+      const model = keyId === "groq1" ? state.sttModel1 : state.sttModel2;
+      const res = await fetch("https://api.groq.com/openai/v1/models", {
+        headers: { Authorization: `Bearer ${apiKey}` }
+      });
+      keyTestStatuses[keyId] = res.ok ? `OK (${res.status} · ${model})` : `ERR ${res.status}`;
+      log(`${label} (${model}): HTTP ${res.status}`);
+    } else {
+      const model =
+        keyId === "gemini3" ? getEffectiveQualityModel() : getEffectiveLiteModel();
+      const cleanModel = String(model).replace(/^models\//, "");
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: "Reply OK" }] }] })
+        }
+      );
+      keyTestStatuses[keyId] = res.ok ? `OK (${res.status} · ${cleanModel})` : `ERR ${res.status}`;
+      log(`${label} (${cleanModel}): HTTP ${res.status}`);
+    }
+  } catch (err) {
+    keyTestStatuses[keyId] = `ERR: ${err.message.slice(0, 28)}`;
+    log(`${label} test error: ${err.message}`);
+  }
+  renderPerKeyTestRows();
+}
+
+async function testApis() {
+  readUiToState();
+  log("Testing all configured API keys...");
+  await testSingleKey("groq1", "Groq Key #1", state.groqKey1);
+  await testSingleKey("groq2", "Groq Key #2", state.groqKey2);
+  await testSingleKey("gemini1", "Gemini Key #1", state.geminiKey1);
+  await testSingleKey("gemini2", "Gemini Key #2", state.geminiKey2);
+  await testSingleKey("gemini3", "Gemini Key #3", state.geminiKey3);
 }
 
 async function copyConsoleLog() {
@@ -786,37 +1099,6 @@ async function copyConsoleLog() {
   }
 }
 
-async function testApis() {
-  readUiToState();
-  log("Checking API keys...");
-  if (state.groqKey1) log("Groq Key #1: configured");
-  if (state.groqKey2) log("Groq Key #2: configured");
-  if (state.geminiKey1) log("Gemini Key #1 (Flash-Lite): configured");
-  if (state.geminiKey2) log("Gemini Key #2 (Flash-Lite): configured");
-  if (state.geminiKey3) log("Gemini Key #3 (Standard Flash): configured");
-
-  const testKey = state.geminiKey3 || state.geminiKey1 || state.geminiKey2;
-  const testModel = state.geminiKey3 ? state.translateQualityModel : state.translateLiteModel;
-  if (!testKey) {
-    log("No Gemini key provided for ping test.");
-    return;
-  }
-  try {
-    const cleanModel = String(testModel).replace(/^models\//, "");
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(testKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: "Reply OK" }] }] })
-      }
-    );
-    log(`Gemini ping (${cleanModel}): HTTP ${res.status}`);
-  } catch (e) {
-    log(`Gemini ping error: ${e.message}`);
-  }
-}
-
 function bindEvents() {
   el.menuOpenBtn.addEventListener("click", openDrawer);
   el.menuCloseBtn.addEventListener("click", closeDrawer);
@@ -832,20 +1114,29 @@ function bindEvents() {
     e.target.value = "";
   });
   el.clearLinksBtn.addEventListener("click", () => {
+    completedLinkCache.clear();
     state.links = [""];
+    state.activeLinkIndex = 0;
     renderLinkQueueInputs();
-    log("Cleared link queue.");
+    log("Cleared link queue and translation cache.");
   });
   el.clearPlayerBtn.addEventListener("click", () => {
     el.mediaPlayer.pause();
     el.mediaPlayer.removeAttribute("src");
     el.mediaPlayer.load();
+    rotationDeg = 0;
+    el.mediaPlayer.style.transform = "rotate(0deg)";
     state.totalMediaSec = 0;
     updateQueueSummary();
     updateSubtitleOverlay();
     setProgress("Ready.");
     log("Cleared player media.");
   });
+
+  el.prevLinkBtn.addEventListener("click", () => stepQueueLink(-1));
+  el.nextLinkBtn.addEventListener("click", () => stepQueueLink(1));
+  el.rotatePlayerBtn.addEventListener("click", rotatePlayerVideo);
+  el.fullViewBtn.addEventListener("click", toggleFullView);
 
   el.localVideoInput.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
@@ -865,13 +1156,8 @@ function bindEvents() {
   });
 
   el.exportSrtBtn.addEventListener("click", exportSubtitlesSrt);
-  el.runPipelineBtn.addEventListener("click", runMediaPipeline);
+  el.runPipelineBtn.addEventListener("click", () => runMediaPipeline({ autoContinueQueue: true }));
   el.stopPipelineBtn.addEventListener("click", stopPipeline);
-  el.clearCuesBtn.addEventListener("click", () => {
-    state.cues = [];
-    updateSubtitleOverlay();
-    log("Cleared subtitles.");
-  });
 
   el.mediaPlayer.addEventListener("loadedmetadata", () => {
     if (Number.isFinite(el.mediaPlayer.duration) && el.mediaPlayer.duration > 0) {
@@ -880,6 +1166,28 @@ function bindEvents() {
     }
   });
   el.mediaPlayer.addEventListener("timeupdate", updateSubtitleOverlay);
+  el.mediaPlayer.addEventListener("ended", () => {
+    const nextIdx = state.activeLinkIndex + 1;
+    if (!isRunning && nextIdx < state.links.length && (state.links[nextIdx] || "").trim()) {
+      log(`Auto-advancing to Link #${nextIdx + 1}...`);
+      loadLinkIntoPlayer(state.links[nextIdx], nextIdx, { autoPlay: true });
+      if (!completedLinkCache.has(getCacheKeyForLink(state.links[nextIdx]))) {
+        runMediaPipeline({ targetIndex: nextIdx, autoContinueQueue: true });
+      }
+    }
+  });
+
+  // Model custom input toggles & slot preview
+  el.translateLiteModelSelect.addEventListener("change", () => {
+    syncCustomModelInputs();
+    renderFourSlotsUi();
+  });
+  el.translateQualityModelSelect.addEventListener("change", () => {
+    syncCustomModelInputs();
+    renderFourSlotsUi();
+  });
+  el.translateLiteCustomInput.addEventListener("input", renderFourSlotsUi);
+  el.translateQualityCustomInput.addEventListener("input", renderFourSlotsUi);
 
   // Live preview for Player Setting sliders & pickers
   el.fontColorSelect.addEventListener("change", () => {
