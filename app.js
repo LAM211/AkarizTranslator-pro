@@ -17,6 +17,8 @@ import {
 const STORAGE_KEY = "akariz_translator_pro_state_v1_0_0_10";
 const DEFAULT_SILENCE_RMS = 0.007;
 const MAX_QUEUE = 10;
+const BUILTIN_EXTRACTOR_URL = "https://tiktok-extractor.onrender.com/extract";
+const FALLBACK_TEST_URL = "https://www.tiktok.com/@tiktok/video/7106594312293805358";
 
 const state = {
   sourceLanguage: "auto",
@@ -51,8 +53,9 @@ const state = {
 
   links: [""],
   activeLinkIndex: 0,
-  workerUrl: "",
+  workerUrl: BUILTIN_EXTRACTOR_URL,
   cookiesText: "",
+  cookieStatusLabel: "Not Verified",
   cues: [],
   totalMediaSec: 0
 };
@@ -71,6 +74,7 @@ let abortController = null;
 let isRunning = false;
 let audioCtx = null;
 let rotationDeg = 0;
+let activeObjectUrl = null;
 
 const el = {
   menuOpenBtn: document.getElementById("menuOpenBtn"),
@@ -143,7 +147,9 @@ const el = {
 
   workerUrlInput: document.getElementById("workerUrlInput"),
   cookiesInput: document.getElementById("cookiesInput"),
+  cookieBoxStatus: document.getElementById("cookieBoxStatus"),
   saveExtractorBtn: document.getElementById("saveExtractorBtn"),
+  resetExtractorBtn: document.getElementById("resetExtractorBtn"),
 
   consoleLog: document.getElementById("consoleLog"),
   copyLogBtn: document.getElementById("copyLogBtn"),
@@ -205,13 +211,48 @@ function updateQueueSummary() {
   el.queueSummaryText.textContent = `Queue: ${filledCount}/${MAX_QUEUE} · Total ${formatClock(state.totalMediaSec)}/25:00 · Stream <= 250MB · Local <= 450MB`;
 }
 
-function resolveMediaUrl(rawUrl) {
-  const trimmed = (rawUrl || "").trim();
-  if (!trimmed) return "";
-  if (state.workerUrl) {
-    return `${state.workerUrl.replace(/\/+$/, "")}?url=${encodeURIComponent(trimmed)}`;
+function getExtractorEndpoint() {
+  return (state.workerUrl || el.workerUrlInput?.value || BUILTIN_EXTRACTOR_URL).trim() || BUILTIN_EXTRACTOR_URL;
+}
+
+function toAudioEndpoint(extractEndpoint) {
+  const clean = (extractEndpoint || BUILTIN_EXTRACTOR_URL).trim();
+  if (/\/extract\/?$/i.test(clean)) {
+    return clean.replace(/\/extract\/?$/i, "/audio");
   }
-  return trimmed;
+  return clean.replace(/\/+$/, "") + "/audio";
+}
+
+function renderCookieBoxStatus(label = state.cookieStatusLabel) {
+  state.cookieStatusLabel = label || "Not Verified";
+  if (!el.cookieBoxStatus) return;
+  el.cookieBoxStatus.textContent = state.cookieStatusLabel;
+  el.cookieBoxStatus.classList.remove("status-ok", "status-err", "status-wait");
+
+  if (state.cookieStatusLabel.startsWith("Valid")) {
+    el.cookieBoxStatus.classList.add("status-ok");
+  } else if (state.cookieStatusLabel.startsWith("Testing")) {
+    el.cookieBoxStatus.classList.add("status-wait");
+  } else if (
+    state.cookieStatusLabel.startsWith("Invalid") ||
+    state.cookieStatusLabel.startsWith("Missing")
+  ) {
+    el.cookieBoxStatus.classList.add("status-err");
+  }
+}
+
+async function verifyCookiesViaExtractor(endpoint, cookies, sampleUrl = FALLBACK_TEST_URL) {
+  renderCookieBoxStatus("Testing...");
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url: sampleUrl, cookies })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.mediaUrl) {
+    throw new Error(data.error || `HTTP ${res.status}`);
+  }
+  return data.mediaUrl;
 }
 
 function getCacheKeyForLink(rawUrl) {
@@ -233,7 +274,56 @@ function tryRestoreCachedCuesForUrl(rawUrl, idx) {
   return true;
 }
 
-function loadLinkIntoPlayer(rawUrl, idx, { autoPlay = false } = {}) {
+async function fetchMediaBlobForLink(rawUrl, signal) {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed) throw new Error("Link is empty.");
+
+  const extractorUrl = getExtractorEndpoint();
+  const cookies = (state.cookiesText || "").trim();
+  const audioEndpoint = toAudioEndpoint(extractorUrl);
+
+  let res = await fetch(audioEndpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url: trimmed, cookies }),
+    signal
+  });
+
+  if (!res.ok) {
+    const errJson = await res.json().catch(() => ({}));
+    // Fallback to /extract JSON mediaUrl if /audio endpoint is unavailable
+    const extractRes = await fetch(extractorUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: trimmed, cookies }),
+      signal
+    });
+    const extractData = await extractRes.json().catch(() => ({}));
+    if (!extractRes.ok || !extractData.mediaUrl) {
+      throw new Error(errJson.error || extractData.error || `Extractor HTTP ${res.status}`);
+    }
+    res = await fetch(extractData.mediaUrl, { signal });
+    if (!res.ok) {
+      throw new Error(`Media HTTP ${res.status}`);
+    }
+  }
+
+  return res.blob();
+}
+
+function setPlayerBlob(blob, { autoPlay = false } = {}) {
+  if (activeObjectUrl) {
+    URL.revokeObjectURL(activeObjectUrl);
+    activeObjectUrl = null;
+  }
+  activeObjectUrl = URL.createObjectURL(blob);
+  el.mediaPlayer.src = activeObjectUrl;
+  if (autoPlay) {
+    el.mediaPlayer.play().catch(() => {});
+  }
+}
+
+async function loadLinkIntoPlayer(rawUrl, idx, { autoPlay = false } = {}) {
   const url = (rawUrl || "").trim();
   state.activeLinkIndex = idx;
   renderLinkQueueInputs();
@@ -242,17 +332,21 @@ function loadLinkIntoPlayer(rawUrl, idx, { autoPlay = false } = {}) {
     log(`Link #${idx + 1} is empty.`);
     return;
   }
-  const finalUrl = resolveMediaUrl(url);
-  el.mediaPlayer.src = finalUrl;
-  const restored = tryRestoreCachedCuesForUrl(url, idx);
-  if (!restored) {
-    state.cues = [];
-    updateSubtitleOverlay();
-    setProgress(`Loaded #${idx + 1} stream.`);
-  }
-  log(`Loaded #${idx + 1} into player: ${finalUrl}`);
-  if (autoPlay) {
-    el.mediaPlayer.play().catch(() => {});
+
+  setProgress(`Loading #${idx + 1} via extractor...`);
+  try {
+    const blob = await fetchMediaBlobForLink(url);
+    setPlayerBlob(blob, { autoPlay });
+    const restored = tryRestoreCachedCuesForUrl(url, idx);
+    if (!restored) {
+      state.cues = [];
+      updateSubtitleOverlay();
+      setProgress(`Loaded #${idx + 1} media.`);
+    }
+    log(`Loaded #${idx + 1} into player (${(blob.size / (1024 * 1024)).toFixed(2)} MB).`);
+  } catch (err) {
+    log(`Load #${idx + 1} failed: ${err.message}`);
+    setProgress(`Error loading #${idx + 1}: ${err.message}`);
   }
 }
 
@@ -293,10 +387,6 @@ function renderLinkQueueInputs() {
     const row = document.createElement("div");
     row.className = `queue-row${isActive ? " active-link" : ""}`;
 
-    const num = document.createElement("span");
-    num.className = "queue-num";
-    num.textContent = `#${idx + 1}`;
-
     const input = document.createElement("input");
     input.type = "text";
     input.value = val || "";
@@ -317,8 +407,8 @@ function renderLinkQueueInputs() {
 
     if (isActive) {
       const tag = document.createElement("span");
-      tag.className = "queue-status-tag tag-active";
-      tag.textContent = "Playing";
+      tag.className = "queue-status-tag tag-current";
+      tag.textContent = "Current";
       rightGroup.appendChild(tag);
     } else if (isDone) {
       const tag = document.createElement("span");
@@ -331,8 +421,8 @@ function renderLinkQueueInputs() {
     loadBtn.type = "button";
     loadBtn.className = "btn btn-sm";
     loadBtn.textContent = "Load";
-    loadBtn.addEventListener("click", () => {
-      loadLinkIntoPlayer(state.links[idx], idx);
+    loadBtn.addEventListener("click", async () => {
+      await loadLinkIntoPlayer(state.links[idx], idx);
       if (state.links[idx] && !completedLinkCache.has(getCacheKeyForLink(state.links[idx]))) {
         runMediaPipeline({ targetIndex: idx, autoContinueQueue: true });
       }
@@ -348,7 +438,6 @@ function renderLinkQueueInputs() {
     rightGroup.appendChild(loadBtn);
     rightGroup.appendChild(delBtn);
 
-    row.appendChild(num);
     row.appendChild(input);
     row.appendChild(rightGroup);
     el.linkQueueList.appendChild(row);
@@ -564,8 +653,9 @@ function syncUiFromState() {
   el.timingOffsetRange.value = state.timingOffset;
   el.skipSilentCheckbox.checked = Boolean(state.skipSilentChunks);
 
-  el.workerUrlInput.value = state.workerUrl;
+  el.workerUrlInput.value = state.workerUrl || BUILTIN_EXTRACTOR_URL;
   el.cookiesInput.value = state.cookiesText;
+  renderCookieBoxStatus(state.cookieStatusLabel);
 
   renderLinkQueueInputs();
   applyPlayerVisualSettings();
@@ -606,7 +696,7 @@ function readUiToState() {
   state.timingOffset = Number(el.timingOffsetRange.value) || 0;
   state.skipSilentChunks = Boolean(el.skipSilentCheckbox.checked);
 
-  state.workerUrl = el.workerUrlInput.value.trim();
+  state.workerUrl = el.workerUrlInput.value.trim() || BUILTIN_EXTRACTOR_URL;
   state.cookiesText = el.cookiesInput.value.trim();
 }
 
@@ -645,7 +735,8 @@ function saveStateToStorage(message = "Settings saved.") {
     timingOffset: state.timingOffset,
     links: state.links,
     workerUrl: state.workerUrl,
-    cookiesText: state.cookiesText
+    cookiesText: state.cookiesText,
+    cookieStatusLabel: state.cookieStatusLabel
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   log(message);
@@ -849,14 +940,15 @@ async function extractChunkedMonoWavInMemory(arrayBuffer, chunkDurationSec = 60)
   return { durationSec: totalSec, chunks };
 }
 
-async function fetchMediaArrayBufferForPipeline() {
+async function fetchMediaArrayBufferForPipeline(rawUrl, signal) {
+  if (rawUrl) {
+    const blob = await fetchMediaBlobForLink(rawUrl, signal);
+    setPlayerBlob(blob, { autoPlay: false });
+    return blob.arrayBuffer();
+  }
   const activeSrc = el.mediaPlayer.currentSrc || el.mediaPlayer.src;
   if (!activeSrc) throw new Error("No media loaded in player.");
-  const headers = {};
-  if (state.cookiesText) {
-    headers["X-Custom-Cookie"] = state.cookiesText;
-  }
-  const res = await fetch(activeSrc, { headers, signal: abortController?.signal });
+  const res = await fetch(activeSrc, { signal });
   if (!res.ok) throw new Error(`Failed to fetch media bytes: HTTP ${res.status}`);
   return res.arrayBuffer();
 }
@@ -870,13 +962,9 @@ async function runSingleLinkPipeline(linkIndex) {
     return;
   }
 
-  if (rawUrl) {
-    el.mediaPlayer.src = resolveMediaUrl(rawUrl);
-  }
-
   const signal = abortController.signal;
-  setProgress(`Link #${linkIndex + 1}: Decoding audio & building chunks...`);
-  const arrayBuffer = await fetchMediaArrayBufferForPipeline();
+  setProgress(`Link #${linkIndex + 1}: Fetching media & decoding audio...`);
+  const arrayBuffer = await fetchMediaArrayBufferForPipeline(rawUrl, signal);
   const probeCtx = new (window.AudioContext || window.webkitAudioContext)();
   const probeBuffer = await probeCtx.decodeAudioData(arrayBuffer.slice(0));
   const effectiveChunkSec = applyAutoChunkByDuration(probeBuffer.duration);
@@ -950,6 +1038,7 @@ async function runSingleLinkPipeline(linkIndex) {
   updateSubtitleOverlay();
   setProgress(`Link #${linkIndex + 1} complete! ${state.cues.length} cues ready.`);
   log(`[Link #${linkIndex + 1}] Finished with ${state.cues.length} cues.`);
+  el.mediaPlayer.play().catch(() => {});
 }
 
 async function runMediaPipeline({ targetIndex = null, autoContinueQueue = true } = {}) {
@@ -1119,6 +1208,27 @@ async function copyConsoleLog() {
   }
 }
 
+async function handleSaveAndVerifyExtractor() {
+  readUiToState();
+  const endpoint = getExtractorEndpoint();
+  const cookies = state.cookiesText;
+
+  if (!cookies) {
+    renderCookieBoxStatus("Missing Cookies");
+    saveStateToStorage("Saved extractor settings (no cookies provided).");
+    return;
+  }
+
+  try {
+    await verifyCookiesViaExtractor(endpoint, cookies);
+    renderCookieBoxStatus("Valid");
+    saveStateToStorage("Saved extractor settings. Cookies status: Valid.");
+  } catch (err) {
+    renderCookieBoxStatus("Invalid");
+    saveStateToStorage(`Saved extractor settings. Cookies status: Invalid (${err.message})`);
+  }
+}
+
 function bindEvents() {
   el.addLinkBtn.addEventListener("click", () => addLinkSlot(""));
   el.batchTxtInput.addEventListener("change", (e) => {
@@ -1136,6 +1246,10 @@ function bindEvents() {
     el.mediaPlayer.pause();
     el.mediaPlayer.removeAttribute("src");
     el.mediaPlayer.load();
+    if (activeObjectUrl) {
+      URL.revokeObjectURL(activeObjectUrl);
+      activeObjectUrl = null;
+    }
     rotationDeg = 0;
     el.mediaPlayer.style.transform = "rotate(0deg)";
     state.totalMediaSec = 0;
@@ -1153,7 +1267,7 @@ function bindEvents() {
   el.localVideoInput.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    el.mediaPlayer.src = URL.createObjectURL(file);
+    setPlayerBlob(file, { autoPlay: false });
     log(`Loaded local media: ${file.name}`);
     setProgress(`Loaded local media: ${file.name}`);
   });
@@ -1178,11 +1292,11 @@ function bindEvents() {
     }
   });
   el.mediaPlayer.addEventListener("timeupdate", updateSubtitleOverlay);
-  el.mediaPlayer.addEventListener("ended", () => {
+  el.mediaPlayer.addEventListener("ended", async () => {
     const nextIdx = state.activeLinkIndex + 1;
     if (!isRunning && nextIdx < state.links.length && (state.links[nextIdx] || "").trim()) {
       log(`Auto-advancing to Link #${nextIdx + 1}...`);
-      loadLinkIntoPlayer(state.links[nextIdx], nextIdx, { autoPlay: true });
+      await loadLinkIntoPlayer(state.links[nextIdx], nextIdx, { autoPlay: true });
       if (!completedLinkCache.has(getCacheKeyForLink(state.links[nextIdx]))) {
         runMediaPipeline({ targetIndex: nextIdx, autoContinueQueue: true });
       }
@@ -1240,10 +1354,19 @@ function bindEvents() {
     applyPlayerVisualSettings();
   });
 
+  el.cookiesInput.addEventListener("input", () => {
+    renderCookieBoxStatus("Not Verified");
+  });
+  el.saveExtractorBtn.addEventListener("click", handleSaveAndVerifyExtractor);
+  el.resetExtractorBtn.addEventListener("click", () => {
+    el.workerUrlInput.value = BUILTIN_EXTRACTOR_URL;
+    state.workerUrl = BUILTIN_EXTRACTOR_URL;
+    saveStateToStorage("Reset extractor URL to built-in default.");
+  });
+
   el.savePlayerSettingBtn.addEventListener("click", () => saveStateToStorage("Saved player settings."));
   el.savePipelineBtn.addEventListener("click", () => saveStateToStorage("Saved AI Pipeline settings."));
   el.testApisBtn.addEventListener("click", testApis);
-  el.saveExtractorBtn.addEventListener("click", () => saveStateToStorage("Saved extractor settings."));
 }
 
 window.addEventListener("error", (ev) => {
