@@ -1,10 +1,6 @@
 // app.js — Main application controller for AkarizTranslator-pro (V1.0.0.10)
 
-import {
-  DEFAULT_FOUR_SLOTS,
-  getModelsForProvider,
-  normalizeSlotConfig
-} from "./models.js?v=1.0.0.10";
+import { getModelsForProvider, normalizeSlotConfig } from "./models.js?v=1.0.0.10";
 import {
   applyTimingOffsetAndSanitize,
   transcribeChunkWithGroqDualPass,
@@ -97,83 +93,43 @@ function populateSelect(selectEl, options, selectedValue) {
     if (opt.id === selectedValue) o.selected = true;
     selectEl.appendChild(o);
   }
-  if (!selectEl.value && options[0]) {
-    selectEl.value = options[0].id;
-  }
+  if (!selectEl.value && options[0]) selectEl.value = options[0].id;
 }
 
 function renderFourSlotsUi() {
   const slots = [
+    normalizeSlotConfig({ id: "slot-1", model: state.sttModel1, apiKey: state.groqKey1 }, 0),
+    normalizeSlotConfig({ id: "slot-2", model: state.sttModel2, apiKey: state.groqKey2 }, 1),
     normalizeSlotConfig(
-      {
-        id: "slot-1",
-        model: state.sttModel1,
-        apiKey: state.groqKey1
-      },
-      0
-    ),
-    normalizeSlotConfig(
-      {
-        id: "slot-2",
-        model: state.sttModel2,
-        apiKey: state.groqKey2
-      },
-      1
-    ),
-    normalizeSlotConfig(
-      {
-        id: "slot-3",
-        model: state.translateLiteModel,
-        apiKey: state.geminiKey1,
-        secondaryKey: state.geminiKey2
-      },
+      { id: "slot-3", model: state.translateLiteModel, apiKey: state.geminiKey1, secondaryKey: state.geminiKey2 },
       2
     ),
-    normalizeSlotConfig(
-      {
-        id: "slot-4",
-        model: state.translateQualityModel,
-        apiKey: state.geminiKey3
-      },
-      3
-    )
+    normalizeSlotConfig({ id: "slot-4", model: state.translateQualityModel, apiKey: state.geminiKey3 }, 3)
   ];
 
   el.fourSlotsContainer.innerHTML = "";
   for (const s of slots) {
-    const box = document.createElement("div");
-    box.style.padding = "10px";
-    box.style.border = "1px solid var(--border)";
-    box.style.borderRadius = "8px";
-    box.style.background = "var(--panel-2)";
-
-    const keySummary =
+    const div = document.createElement("div");
+    div.className = "slot-card";
+    const keyInfo =
       s.id === "slot-3"
-        ? `Key #1: ${s.apiKey ? "Set" : "Empty"} | Key #2: ${s.secondaryKey ? "Set" : "Empty"}`
-        : `Key: ${s.apiKey ? "Set" : "Empty"}`;
+        ? `Key #1: ${s.apiKey ? "Configured" : "Empty"} · Key #2: ${s.secondaryKey ? "Configured" : "Empty"}`
+        : `Key: ${s.apiKey ? "Configured" : "Empty"}`;
 
-    box.innerHTML = `
-      <div style="font-weight:700;color:var(--accent);">${s.title}</div>
-      <div class="hint">Provider: ${s.provider.toUpperCase()} · Model: ${s.model}</div>
-      <div class="hint">${keySummary}</div>
+    div.innerHTML = `
+      <div class="slot-title">${s.title}</div>
+      <div class="slot-meta">${s.provider.toUpperCase()} · ${s.model}</div>
+      <div class="slot-meta">${keyInfo}</div>
     `;
-    el.fourSlotsContainer.appendChild(box);
+    el.fourSlotsContainer.appendChild(div);
   }
 }
 
 function syncUiFromState() {
   populateSelect(el.sttModel1Select, getModelsForProvider("groq", "stt"), state.sttModel1);
   populateSelect(el.sttModel2Select, getModelsForProvider("groq", "stt"), state.sttModel2);
-  populateSelect(
-    el.translateLiteModelSelect,
-    getModelsForProvider("gemini", "translate"),
-    state.translateLiteModel
-  );
-  populateSelect(
-    el.translateQualityModelSelect,
-    getModelsForProvider("gemini", "translate"),
-    state.translateQualityModel
-  );
+  populateSelect(el.translateLiteModelSelect, getModelsForProvider("gemini", "translate"), state.translateLiteModel);
+  populateSelect(el.translateQualityModelSelect, getModelsForProvider("gemini", "translate"), state.translateQualityModel);
 
   el.groqKey1Input.value = state.groqKey1;
   el.groqKey2Input.value = state.groqKey2;
@@ -243,8 +199,7 @@ function loadStateFromStorage() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
-    const parsed = JSON.parse(raw);
-    Object.assign(state, parsed);
+    Object.assign(state, JSON.parse(raw));
   } catch (e) {
     log(`Storage load warning: ${e.message}`);
   }
@@ -253,14 +208,14 @@ function loadStateFromStorage() {
 function renderCuesList() {
   el.cueList.innerHTML = "";
   if (!state.cues.length) {
-    el.cueList.innerHTML = `<div class="hint">No subtitles yet.</div>`;
+    el.cueList.innerHTML = `<div class="slot-meta">No subtitles yet.</div>`;
     return;
   }
   for (const c of state.cues) {
-    const div = document.createElement("div");
-    div.className = "cue-item";
-    div.innerHTML = `<div class="cue-time">[${c.start.toFixed(2)}s -> ${c.end.toFixed(2)}s]</div><div>${c.text}</div>`;
-    el.cueList.appendChild(div);
+    const row = document.createElement("div");
+    row.className = "cue-row";
+    row.innerHTML = `<div class="cue-ts">[${c.start.toFixed(2)}s -> ${c.end.toFixed(2)}s]</div><div>${c.text}</div>`;
+    el.cueList.appendChild(row);
   }
 }
 
@@ -269,10 +224,10 @@ function updateSubtitleOverlay() {
   const active = state.cues.find((c) => t >= c.start && t <= c.end);
   if (active && active.text) {
     el.subtitleOverlay.textContent = active.text;
-    el.subtitleOverlay.classList.add("visible");
+    el.subtitleOverlay.classList.add("active");
   } else {
     el.subtitleOverlay.textContent = "";
-    el.subtitleOverlay.classList.remove("visible");
+    el.subtitleOverlay.classList.remove("active");
   }
 }
 
@@ -315,12 +270,12 @@ function parseSrtContent(content) {
   for (const b of blocks) {
     const lines = b.trim().split("\n").filter(Boolean);
     if (lines.length < 2) continue;
-    const timeLineIdx = lines[0].includes("-->") ? 0 : 1;
-    const parts = (lines[timeLineIdx] || "").split("-->");
+    const timeIdx = lines[0].includes("-->") ? 0 : 1;
+    const parts = (lines[timeIdx] || "").split("-->");
     if (parts.length < 2) continue;
     const start = toSec(parts[0]);
     const end = toSec(parts[1]);
-    const text = lines.slice(timeLineIdx + 1).join(" ").trim();
+    const text = lines.slice(timeIdx + 1).join(" ").trim();
     if (text) parsed.push({ start, end, text });
   }
   return parsed;
@@ -335,7 +290,6 @@ function applyAutoChunkByDuration(durationSec) {
 }
 
 function applyVoiceFocusHighPassAndNormalize(samples, sampleRate = 16000) {
-  // Simple single-pole high-pass (~90Hz) + peak normalize
   const rc = 1 / (2 * Math.PI * 90);
   const dt = 1 / sampleRate;
   const alpha = rc / (rc + dt);
@@ -367,9 +321,7 @@ function applyVoiceFocusHighPassAndNormalize(samples, sampleRate = 16000) {
 function computeRms(samples) {
   if (!samples || samples.length === 0) return 0;
   let sumSq = 0;
-  for (let i = 0; i < samples.length; i++) {
-    sumSq += samples[i] * samples[i];
-  }
+  for (let i = 0; i < samples.length; i++) sumSq += samples[i] * samples[i];
   return Math.sqrt(sumSq / samples.length);
 }
 
@@ -379,9 +331,7 @@ function encodeMonoWav(samples, sampleRate = 16000) {
   const view = new DataView(buffer);
 
   const writeStr = (offset, str) => {
-    for (let i = 0; i < str.length; i++) {
-      view.setUint8(offset + i, str.charCodeAt(i));
-    }
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
   };
 
   writeStr(0, "RIFF");
@@ -389,8 +339,8 @@ function encodeMonoWav(samples, sampleRate = 16000) {
   writeStr(8, "WAVE");
   writeStr(12, "fmt ");
   view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // Mono
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
   view.setUint32(24, sampleRate, true);
   view.setUint32(28, sampleRate * 2, true);
   view.setUint16(32, 2, true);
@@ -436,13 +386,7 @@ async function extractChunkedMonoWavInMemory(arrayBuffer, chunkDurationSec = 60)
     const processed = applyVoiceFocusHighPassAndNormalize(slice, targetSr);
     const wavBlob = encodeMonoWav(processed, targetSr);
 
-    chunks.push({
-      index: chunks.length,
-      startSec,
-      durationSec: durSec,
-      rms,
-      wavBlob
-    });
+    chunks.push({ index: chunks.length, startSec, durationSec: durSec, rms, wavBlob });
   }
 
   return { durationSec: totalSec, chunks };
@@ -451,8 +395,7 @@ async function extractChunkedMonoWavInMemory(arrayBuffer, chunkDurationSec = 60)
 async function loadLocalMediaFile(file) {
   if (!file) return;
   state.sourceKind = "local";
-  const url = URL.createObjectURL(file);
-  el.mediaPlayer.src = url;
+  el.mediaPlayer.src = URL.createObjectURL(file);
   log(`Loaded local file: ${file.name}`);
   setProgress(`Loaded local file: ${file.name}`);
 }
@@ -475,13 +418,9 @@ async function loadUrlSource() {
 
 async function fetchMediaArrayBufferForPipeline() {
   const currentSrc = el.mediaPlayer.currentSrc || el.mediaPlayer.src;
-  if (!currentSrc) {
-    throw new Error("No media loaded in player.");
-  }
+  if (!currentSrc) throw new Error("No media loaded in player.");
   const res = await fetch(currentSrc, { signal: abortController?.signal });
-  if (!res.ok) {
-    throw new Error(`Failed to fetch media bytes: HTTP ${res.status}`);
-  }
+  if (!res.ok) throw new Error(`Failed to fetch media bytes: HTTP ${res.status}`);
   return res.arrayBuffer();
 }
 
@@ -493,11 +432,11 @@ async function runMediaPipeline() {
   readUiToState();
 
   if (!state.groqKey1 && !state.groqKey2) {
-    log("Error: Please enter Groq API Key #1 or #2 in AI Pipeline tab.");
+    log("Error: Please enter Groq API Key #1 or #2.");
     return;
   }
   if (!state.geminiKey1 && !state.geminiKey2 && !state.geminiKey3) {
-    log("Error: Please enter at least one Gemini API Key in AI Pipeline tab.");
+    log("Error: Please enter at least one Gemini API Key.");
     return;
   }
 
@@ -521,7 +460,7 @@ async function runMediaPipeline() {
     for (const ch of chunks) {
       if (signal.aborted) break;
       if (ch.rms < state.silenceRmsThreshold) {
-        log(`[Chunk #${ch.index + 1}] Skipped (silent rms=${ch.rms.toFixed(5)} < ${state.silenceRmsThreshold})`);
+        log(`[Chunk #${ch.index + 1}] Skipped (silent rms=${ch.rms.toFixed(5)})`);
         continue;
       }
 
@@ -553,8 +492,8 @@ async function runMediaPipeline() {
     }
 
     allRawSegments.sort((a, b) => a.start - b.start);
-    log(`STT complete: ${allRawSegments.length} total segments. Starting Gemini translation...`);
-    setProgress(`Translating ${allRawSegments.length} segments to Burmese...`);
+    log(`STT complete: ${allRawSegments.length} segments. Translating via Gemini...`);
+    setProgress(`Translating ${allRawSegments.length} segments...`);
 
     const translated = await translateSegmentsWithGeminiTiered({
       segments: allRawSegments,
@@ -591,16 +530,14 @@ async function runMediaPipeline() {
 }
 
 function stopPipeline() {
-  if (abortController) {
-    abortController.abort();
-  }
+  if (abortController) abortController.abort();
   isRunning = false;
   setProgress("Stopped.");
 }
 
 async function testApis() {
   readUiToState();
-  log("Testing configured keys...");
+  log("Checking configured keys...");
   if (state.groqKey1) log("Groq Key #1: configured");
   if (state.groqKey2) log("Groq Key #2: configured");
   if (state.geminiKey1) log("Gemini Key #1 (Flash-Lite): configured");
@@ -610,7 +547,7 @@ async function testApis() {
   const testKey = state.geminiKey3 || state.geminiKey1 || state.geminiKey2;
   const testModel = state.geminiKey3 ? state.translateQualityModel : state.translateLiteModel;
   if (!testKey) {
-    log("No Gemini key provided for quick ping test.");
+    log("No Gemini key provided for ping test.");
     return;
   }
   try {
@@ -672,4 +609,4 @@ function bindEvents() {
 loadStateFromStorage();
 syncUiFromState();
 bindEvents();
-log("AkarizTranslator-pro V1.0.0.10 initialized (Groq 3-Step Dual-Pass STT + Gemini Tiered Translate).");
+log("AkarizTranslator-pro V1.0.0.10 initialized.");
