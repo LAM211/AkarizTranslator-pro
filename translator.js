@@ -55,7 +55,6 @@ export function isKnownHallucinationText(text) {
   const t = String(text || "").trim();
   if (!t) return true;
   if (HALLUCINATION_PATTERNS.some((rx) => rx.test(t))) return true;
-  // Pure punctuation / symbols / emojis with no letters or numbers
   const stripped = t.replace(/[\s\p{P}\p{S}]/gu, "");
   return stripped.length === 0;
 }
@@ -75,10 +74,8 @@ export function cleanBurmeseText(text) {
   if (!text || typeof text !== "string") return "";
   let out = text.normalize("NFC");
 
-  // Remove stray non-Myanmar/non-Latin/non-digit symbols & weird unicode glyphs
   out = out.replace(/[^\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF0-9A-Za-z\s၊။!?;:(),\-–—'"…]/g, "");
 
-  // Fix broken Myanmar stacking/combining sequences
   out = out
     .replace(/\u1039+/g, "\u1039")
     .replace(/(\u1039)([\u102B-\u103E\u103A])/g, "$2")
@@ -97,8 +94,8 @@ export function clampSubtitleDurations(cues, maxDurationSec = 4.5) {
 
   for (let idx = 0; idx < cues.length; idx += 1) {
     const cue = cues[idx];
-    const cleanText = sanitizeSttLine(cue?.text || "");
-    if (!cleanText) continue;
+    const cleanText = String(cue?.text || "").trim();
+    if (!cleanText || isKnownHallucinationText(cleanText)) continue;
 
     const start = Number(cue?.start) || 0;
     let end = Number(cue?.end) || start + 2.0;
@@ -124,7 +121,7 @@ export function clampSubtitleDurations(cues, maxDurationSec = 4.5) {
 }
 
 export function buildBatchTranslatePrompt({
-  targetLang = "Burmese",
+  targetLang = "Burmese (Myanmar)",
   srcLangLabel = "Chinese",
   contextHint = "",
   glossarySlice = "",
@@ -135,11 +132,12 @@ export function buildBatchTranslatePrompt({
     : String(numberedLines || "");
 
   return (
-    `Translate EACH numbered dialogue line into natural, concise, everyday spoken ${targetLang} (Source: ${srcLangLabel}).\n` +
-    `Rules:\n` +
-    `1. Keep [index] at the start of each line and translate every spoken line clearly.\n` +
-    `2. Stay faithful to the actual line; do NOT add YouTube/TikTok "like/subscribe/share" outro lines.\n` +
-    `3. Output ONLY [index] followed by the ${targetLang} translation.\n` +
+    `Translate EACH numbered short-drama dialogue line into natural, concise, everyday spoken ${targetLang} (Source: ${srcLangLabel}).\n` +
+    `Strict Rules:\n` +
+    `1. Keep [index] at the start of every line and translate every spoken line clearly.\n` +
+    `2. Stay faithful to the actual line; NEVER add social-media outro/CTA lines (like/subscribe/share).\n` +
+    `3. If a line is pure noise or unintelligible, output [index] [skip].\n` +
+    `4. Output ONLY ${targetLang} translation text for each line.\n` +
     (contextHint ? `Recent Context: ${contextHint}\n` : "") +
     (glossarySlice ? `${glossarySlice}\n` : "") +
     joined
@@ -175,100 +173,19 @@ export function buildWhisperDialoguePrompt(basePrompt = "", extraPrompt = "", gl
     .slice(0, 20)
     .join(", ");
   return [
-    "Short drama spoken dialogue only. Transcribe exact spoken words faithfully from start to end without inventing words or adding BGM/sound effects.",
+    "Short drama spoken dialogue only. Transcribe exact spoken words faithfully without adding BGM or sound effects.",
     basePrompt || "",
-    terms ? `Key names/terms: ${terms}` : "",
+    terms ? `Key terms: ${terms}` : "",
     extraPrompt || ""
   ].filter(Boolean).join(" ").trim();
-}
-
-async function blobToBase64(blob) {
-  const buf = await blob.arrayBuffer();
-  const bytes = new Uint8Array(buf);
-  let bin = "";
-  const step = 0x8000;
-  for (let i = 0; i < bytes.length; i += step) {
-    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
-  }
-  return btoa(bin);
-}
-
-export async function transcribeWithGeminiAudio({
-  apiKey,
-  model = "gemini-3.5-transcribe",
-  audioBlob,
-  startSec = 0,
-  endSec = 0,
-  promptHint = ""
-}) {
-  if (!apiKey) throw new Error("Gemini API key missing.");
-  const b64 = await blobToBase64(audioBlob);
-  const mimeType = audioBlob.type || "audio/wav";
-  const dur = Math.max(0, (endSec || 0) - (startSec || 0));
-  const prompt = [
-    `Listen carefully to this ${dur > 0 ? dur.toFixed(1) + "s " : ""}short drama audio (${startSec.toFixed(1)}s to ${endSec.toFixed(1)}s).`,
-    "Transcribe ONLY clear spoken dialogue lines in order.",
-    "Do NOT guess or invent words for unclear/muffled audio, and skip pure music or silence.",
-    promptHint ? `Context: ${promptHint}` : "",
-    "Output one spoken line per line."
-  ].filter(Boolean).join(" ");
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ inlineData: { mimeType, data: b64 } }, { text: prompt }] }],
-      generationConfig: { temperature: 0 }
-    })
-  });
-  if (!res.ok) {
-    throw new Error(`Gemini STT HTTP ${res.status}: ${(await res.text()).slice(0, 100)}`);
-  }
-  const data = await res.json();
-  const rawText = (data?.candidates?.[0]?.content?.parts || [])
-    .map((p) => p.text || "")
-    .join("\n")
-    .trim();
-
-  const lines = rawText
-    .split(/\r?\n/)
-    .map((l) => l.replace(/^\s*[-*•\d.)\]]+\s*/, "").trim())
-    .map((l) => sanitizeSttLine(l))
-    .filter((l) => l && !isKnownHallucinationText(l));
-
-  if (lines.length === 0) return [];
-  const span = Math.max(1, dur || lines.length * 2.2);
-  const stepSec = span / lines.length;
-  return lines.map((line, i) => ({
-    start: Number((startSec + i * stepSec).toFixed(2)),
-    end: Number((startSec + Math.min(span, (i + 1) * stepSec)).toFixed(2)),
-    origText: line
-  }));
-}
-
-export function shouldFallbackStt(segments, chunkStartSec, chunkEndSec, mode = "auto_suspicious") {
-  if (mode === "never") return false;
-  if (mode === "always") return true;
-  const dur = Math.max(0, (chunkEndSec || 0) - (chunkStartSec || 0));
-  if (!Array.isArray(segments) || segments.length === 0) return dur >= 6;
-  const firstStart = Number(segments[0].start) || chunkStartSec;
-  const lastEnd = Number(segments[segments.length - 1].end) || chunkStartSec;
-  if (dur >= 12 && firstStart - chunkStartSec > 10) return true;
-  if (dur >= 12 && chunkEndSec - lastEnd > 4.5) return true;
-  return false;
 }
 
 export function filterSttHallucinations(segments) {
   const cleaned = [];
   let prev = "";
-  for (const seg of segments) {
+  for (const seg of (segments || [])) {
     const txt = sanitizeSttLine(seg.origText || "");
     if (!txt || isKnownHallucinationText(txt)) continue;
-    // Skip very short single/two-char noise fragments unless meaningful CJK/Myanmar
     const compact = txt.replace(/[^\p{L}\p{N}]/gu, "");
     if (!compact || (compact.length === 1 && !/[\u4e00-\u9fff\u1000-\u109f]/.test(compact))) continue;
     const norm = compact.toLowerCase();
@@ -294,12 +211,15 @@ export async function transcribeChunkGroqWithKeys({
   const terms = [];
   glossaryMap?.forEach((v) => { if (terms.length < 15) terms.push(v.src); });
   const prompt = buildWhisperDialoguePrompt(srcLangCfg?.whisperPrompt, extraPrompt, terms);
-  const validKeys = keys.filter(Boolean);
+  const validKeys = keys.map((k) => String(k || "").trim()).filter(Boolean);
+  if (validKeys.length === 0) throw new Error("Groq STT API key missing.");
+
   let lastErr = null;
   const safeTemp = Math.max(0, Math.min(0.4, Number(tempVal) || 0));
 
   for (let kIdx = 0; kIdx < validKeys.length; kIdx++) {
-    const key = validKeys[kIdx].trim();
+    const key = validKeys[kIdx];
+    const keyLabel = kIdx === 0 ? "Groq Key #1" : `Groq Key #${kIdx + 1} (Backup)`;
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       if (checkCancelled()) throw new Error("Cancelled");
       try {
@@ -327,17 +247,24 @@ export async function transcribeChunkGroqWithKeys({
           end: chunk.startSec + (Number(seg.end) || 0),
           origText: sanitizeSttLine(seg.text || "")
         })).filter((s) => s.origText);
-        return filterSttHallucinations(mapped);
+
+        const filtered = filterSttHallucinations(mapped);
+        if (filtered.length > 0 || kIdx === validKeys.length - 1) {
+          logLine(`Chunk #${chunk.index + 1} STT [${keyLabel}]: ${filtered.length} lines`);
+          return filtered;
+        }
+        logLine(`Chunk #${chunk.index + 1} ${keyLabel} returned 0 lines, trying next Groq key...`);
       } catch (err) {
         lastErr = err;
-        logLine(`Chunk #${chunk.index + 1} Groq key #${kIdx + 1} retry ${attempt + 1}: ${err.message}`);
+        logLine(`Chunk #${chunk.index + 1} ${keyLabel} attempt ${attempt + 1} failed: ${err.message}`);
         await new Promise((r) => setTimeout(r, 250 * (attempt + 1)));
       }
     }
   }
-  throw lastErr || new Error("Groq STT failed");
+  throw lastErr || new Error("Groq STT failed across all Groq keys.");
 }
 
+// Groq-only STT entry point (Gemini is dedicated exclusively to Translation)
 export async function transcribeChunkWithSlots({
   chunk,
   slot1,
@@ -346,81 +273,38 @@ export async function transcribeChunkWithSlots({
   glossaryMap,
   tempVal = 0,
   extraPrompt = "",
-  fallbackMode = "auto_suspicious",
   checkCancelled = () => false,
   logLine = () => {}
 }) {
-  let primarySegs = [];
-  let primaryErr = null;
-  const terms = [];
-  glossaryMap?.forEach((v) => { if (terms.length < 15) terms.push(v.src); });
-  const hintPrompt = buildWhisperDialoguePrompt(srcLangCfg?.whisperPrompt, extraPrompt, terms);
+  const groqKeys = [
+    slot1?.provider === "groq" ? slot1?.apiKey : "",
+    slot1?.backupApiKey || "",
+    slot2?.provider === "groq" ? slot2?.apiKey : "",
+    slot2?.backupApiKey || ""
+  ].map((k) => String(k || "").trim()).filter(Boolean);
 
-  try {
-    if (slot1?.provider === "gemini") {
-      primarySegs = filterSttHallucinations(await transcribeWithGeminiAudio({
-        apiKey: (slot1.apiKey || slot1.backupApiKey || "").trim(),
-        model: slot1.model || "gemini-3.5-transcribe",
-        audioBlob: chunk.blob,
-        startSec: chunk.startSec,
-        endSec: chunk.endSec,
-        promptHint: hintPrompt
-      }));
-    } else {
-      primarySegs = await transcribeChunkGroqWithKeys({
-        chunk,
-        keys: [slot1?.apiKey, slot1?.backupApiKey],
-        model: slot1?.model || "whisper-large-v3",
-        srcLangCfg,
-        glossaryMap,
-        tempVal,
-        extraPrompt,
-        checkCancelled,
-        logLine
-      });
-    }
-  } catch (err) {
-    primaryErr = err;
+  const uniqueKeys = Array.from(new Set(groqKeys));
+  if (uniqueKeys.length === 0) {
+    throw new Error("No Groq STT API key configured.");
   }
 
-  const triggerFb = Boolean(primaryErr) || shouldFallbackStt(primarySegs, chunk.startSec, chunk.endSec, fallbackMode);
-  if (triggerFb && (slot2?.apiKey || slot2?.backupApiKey) && !checkCancelled()) {
-    try {
-      const fbKey = (slot2.apiKey || slot2.backupApiKey).trim();
-      logLine(`Chunk #${chunk.index + 1}: triggering Slot #2 (${slot2.provider}/${slot2.model}) fallback...`);
-      let fbSegs = [];
-      if (slot2.provider === "gemini") {
-        fbSegs = filterSttHallucinations(await transcribeWithGeminiAudio({
-          apiKey: fbKey,
-          model: slot2.model || "gemini-3.5-transcribe",
-          audioBlob: chunk.blob,
-          startSec: chunk.startSec,
-          endSec: chunk.endSec,
-          promptHint: hintPrompt
-        }));
-      } else {
-        fbSegs = await transcribeChunkGroqWithKeys({
-          chunk,
-          keys: [fbKey],
-          model: slot2.model || "whisper-large-v3",
-          srcLangCfg,
-          glossaryMap,
-          tempVal,
-          extraPrompt,
-          checkCancelled,
-          logLine
-        });
-      }
-      if (fbSegs.length > primarySegs.length || (primaryErr && fbSegs.length > 0)) {
-        return fbSegs;
-      }
-    } catch (fbErr) {
-      logLine(`Chunk #${chunk.index + 1} fallback warning: ${fbErr.message}`);
-    }
-  }
+  const groqModel =
+    (slot1?.provider === "groq" && slot1?.model) ||
+    (slot2?.provider === "groq" && slot2?.model) ||
+    "whisper-large-v3";
 
-  if (primaryErr && primarySegs.length === 0) throw primaryErr;
-  return primarySegs;
+  return transcribeChunkGroqWithKeys({
+    chunk,
+    keys: uniqueKeys,
+    model: groqModel,
+    srcLangCfg,
+    glossaryMap,
+    tempVal,
+    extraPrompt,
+    maxRetries: 1,
+    checkCancelled,
+    logLine
+  });
 }
 
 export function sanitizeTranslatedLine(rawLine, targetLang) {
@@ -428,16 +312,13 @@ export function sanitizeTranslatedLine(rawLine, targetLang) {
   if (!line || /^\[?skip\]?$/i.test(line)) return "";
   if (line.includes("->")) line = line.split("->").pop().trim();
   line = line.replace(/^\[?\d+\]?\s*[|:\-–—.]?\s*/, "").trim();
-  line = sanitizeSttLine(line);
   if (!line) return "";
 
   if (/burmese|myanmar/i.test(String(targetLang || ""))) {
     line = cleanBurmeseText(line);
-    // Reject lines that have almost no Myanmar characters when translating into Burmese
     const mmChars = (line.match(/[\u1000-\u109F]/g) || []).length;
-    const latinChars = (line.match(/[A-Za-z]/g) || []).length;
+    const latinChars = (line.match(/[A-Za-z0-9]/g) || []).length;
     if (mmChars === 0 && latinChars === 0) return "";
-    if (mmChars === 0 && latinChars > 0) return "";
   }
 
   return (!line || isKnownHallucinationText(line)) ? "" : line;
@@ -445,20 +326,34 @@ export function sanitizeTranslatedLine(rawLine, targetLang) {
 
 export async function callGeminiTranslator(apiKey, model, prompt, checkCancelled = () => false) {
   if (checkCancelled()) throw new Error("Cancelled");
+  const cleanKey = String(apiKey || "").trim();
+  if (!cleanKey) throw new Error("Gemini API key missing.");
+  const targetModel = model || "gemini-2.5-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model || "gemini-3.5-flash-lite"
-  )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.05, maxOutputTokens: 2400 }
-    })
-  });
-  if (!res.ok) throw new Error("Gemini HTTP " + res.status);
-  const data = await res.json();
-  return (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("\n");
+    targetModel
+  )}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 25000);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 4096 }
+      })
+    });
+    if (!res.ok) {
+      const errSnippet = (await res.text().catch(() => "")).slice(0, 120);
+      throw new Error(`Gemini HTTP ${res.status}${errSnippet ? ": " + errSnippet : ""}`);
+    }
+    const data = await res.json();
+    return (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("\n");
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 export async function translateBatchWithSlots({
@@ -467,37 +362,103 @@ export async function translateBatchWithSlots({
   contextHint = "",
   slot3,
   slot4,
+  geminiKeys = [],
+  batchIndex = 0,
   srcLangLabel = "Auto Detect",
   targetLang = "Burmese (Myanmar)",
   checkCancelled = () => false,
   logLine = () => {}
 }) {
   if (!segments || segments.length === 0) return [];
-  const joined = segments.map((s, i) => `[${i}] ${s.origText}`).join("\n");
+
+  const numberedLines = segments.map((s, i) => `[${i}] ${s.origText}`);
   const prompt = buildBatchTranslatePrompt({
     targetLang,
     srcLangLabel,
     contextHint,
     glossarySlice,
-    numberedLines: segments.map((s, i) => `[${i}] ${s.origText}`)
+    numberedLines
   });
 
-  let rawOut = "";
-  const k3 = (slot3?.apiKey || "").trim();
-  const k4 = (slot4?.apiKey || "").trim();
-  if (!k3 && !k4) throw new Error("Gemini translation key missing.");
+  const pool = [];
+  if (Array.isArray(geminiKeys)) {
+    for (const entry of geminiKeys) {
+      if (typeof entry === "string" && entry.trim()) {
+        pool.push({
+          key: entry.trim(),
+          model: slot3?.model || slot4?.model || "gemini-2.5-flash",
+          label: "Gemini Key"
+        });
+      } else if (entry && entry.key && String(entry.key).trim()) {
+        pool.push({
+          key: String(entry.key).trim(),
+          model: entry.model || slot3?.model || slot4?.model || "gemini-2.5-flash",
+          label: entry.label || "Gemini Key"
+        });
+      }
+    }
+  }
 
-  try {
-    if (!k3) throw new Error("Primary translate key empty");
-    rawOut = await callGeminiTranslator(k3, slot3.model || "gemini-3.5-flash-lite", prompt, checkCancelled);
-  } catch (err) {
-    if (!k4) throw err;
-    logLine(`Slot #3 fallback to Slot #4 (${slot4.model || "gemini-3.5-flash"}): ${err.message}`);
-    rawOut = await callGeminiTranslator(k4, slot4.model || "gemini-3.5-flash", prompt, checkCancelled);
+  if (pool.length === 0) {
+    if ((slot3?.apiKey || "").trim()) {
+      pool.push({ key: slot3.apiKey.trim(), model: slot3.model || "gemini-2.5-flash", label: "Gemini Key #1" });
+    }
+    if ((slot3?.backupApiKey || "").trim()) {
+      pool.push({ key: slot3.backupApiKey.trim(), model: slot3.model || "gemini-2.5-flash", label: "Gemini Key #2" });
+    }
+    if ((slot4?.apiKey || "").trim()) {
+      pool.push({ key: slot4.apiKey.trim(), model: slot4.model || "gemini-2.5-flash", label: "Gemini Key #3" });
+    }
+    if ((slot4?.backupApiKey || "").trim()) {
+      pool.push({ key: slot4.backupApiKey.trim(), model: slot4.model || "gemini-2.5-flash", label: "Gemini Key #4" });
+    }
+  }
+
+  const dedupedPool = [];
+  const seenKeys = new Set();
+  for (const item of pool) {
+    if (!seenKeys.has(item.key)) {
+      seenKeys.add(item.key);
+      dedupedPool.push({ ...item, label: `Gemini Key #${dedupedPool.length + 1}` });
+    }
+  }
+
+  if (dedupedPool.length === 0) {
+    throw new Error("Gemini translation API key missing.");
+  }
+
+  const startIdx = Math.abs(Number(batchIndex) || 0) % dedupedPool.length;
+  const orderedPool = [
+    ...dedupedPool.slice(startIdx),
+    ...dedupedPool.slice(0, startIdx)
+  ];
+
+  let rawOut = "";
+  let lastErr = null;
+  let usedLabel = "";
+
+  for (let i = 0; i < orderedPool.length; i++) {
+    if (checkCancelled()) throw new Error("Cancelled");
+    const candidate = orderedPool[i];
+    try {
+      rawOut = await callGeminiTranslator(candidate.key, candidate.model, prompt, checkCancelled);
+      if (String(rawOut || "").trim()) {
+        usedLabel = `${candidate.label} (${candidate.model})`;
+        break;
+      }
+      throw new Error("Empty response from Gemini.");
+    } catch (err) {
+      lastErr = err;
+      logLine(`Batch #${Number(batchIndex) + 1} ${candidate.label} failed: ${err.message}`);
+    }
+  }
+
+  if (!String(rawOut || "").trim()) {
+    throw lastErr || new Error("All Gemini translation keys failed.");
   }
 
   const lines = String(rawOut || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  logLine(`Gemini raw lines received: ${lines.length} for ${segments.length} segments`);
+  logLine(`Batch #${Number(batchIndex) + 1} [${usedLabel}] raw lines: ${lines.length} for ${segments.length} segments`);
 
   const map = new Map();
   const fallbackPool = [];
@@ -515,7 +476,6 @@ export async function translateBatchWithSlots({
         continue;
       }
     }
-    // Only pool unindexed lines if they look like clean sentences (avoid raw symbols/garbled fragments)
     if (!ln.startsWith("[") && ln.length >= 2) {
       const cleanedAny = sanitizeTranslatedLine(ln, targetLang);
       if (cleanedAny) fallbackPool.push(cleanedAny);
